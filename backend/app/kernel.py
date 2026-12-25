@@ -116,3 +116,25 @@ class AgentKernel:
         ev("conclusion", "结论已生成，待审批交付" if not escalated else "部分结论，已转人工")
         self.memory.write(employee["id"], f"任务：{message[:40]}→{confidence}", source="kernel")
         return KernelResult(draft, citations, confidence, escalated, events)
+
+
+# ---- 内核插件化：可换内核，治理不变 ----
+KERNEL_ADAPTERS: dict[str, dict[str, Any]] = {
+    "self": {"name": "StaffOS 自研内核", "status": "built-in"},
+    "codex": {"name": "Codex", "status": "adapter-planned"},
+    "claude-code": {"name": "Claude Code", "status": "adapter-planned"},
+    "opencode": {"name": "OpenCode", "status": "adapter-planned"},
+    "pi": {"name": "Pi", "status": "adapter-planned"},
+    "hermes": {"name": "Hermes", "status": "adapter-planned"},
+    "deepseek-harness": {"name": "DeepSeek Harness", "status": "adapter-planned"},
+}
+
+
+def select_kernel(name: str | None = None) -> tuple[str, AgentKernel]:
+    """选择内核：外部适配器未接入时降级自研并标注，禁止静默失败。"""
+    import os
+
+    chosen = (name or os.environ.get("STAFFOS_KERNEL", "self")).lower()
+    if chosen not in KERNEL_ADAPTERS or KERNEL_ADAPTERS[chosen]["status"] != "built-in":
+        return f"self（{chosen} 未接入已降级）", AgentKernel()
+    return chosen, AgentKernel()

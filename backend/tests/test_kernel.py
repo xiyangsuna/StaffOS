@@ -31,3 +31,11 @@ def test_kernel_loop_events_and_partial():
     assert [e["kind"] for e in r.events] == ["intent", "plan", "tool", "reflect", "conclusion"]
     r2 = k.run(emp, "查利润", "metric_query", lambda: ("无口径", [], "partial"))
     assert r2.escalated
+
+
+def test_kernel_selection_and_fallback():
+    from app.kernel import KERNEL_ADAPTERS, select_kernel
+    assert select_kernel("self")[0] == "self"
+    name, _ = select_kernel("codex")
+    assert "降级" in name
+    assert {"codex", "claude-code", "opencode", "pi", "hermes", "deepseek-harness"} <= set(KERNEL_ADAPTERS)
