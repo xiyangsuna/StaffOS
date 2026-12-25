@@ -50,3 +50,7 @@
 ## 2026-12-25 21:43 Agent 内核调研
 - 依据：雇主问别人的内核是否手搓。实查 Codex/Cline/Aider/Continue/SWE-agent/LangGraph star 与架构。
 - 结论：产品内核均手搓，框架只做原语。落 borrowing-research.md，待雇主确认后写 ADR-0007。
+
+## 2026-12-25 21:44 手搓内核落地
+- 依据：内核调研 + 雇主「那就手搓出来内核」。OpenSpec staffos-agent-kernel 先行 validate 通过。
+- 实现 kernel.py 并接入五岗任务路径，网关/审批不变。测试 45 passed。ADR-0006 选型、ADR-0007 内核边界定版。

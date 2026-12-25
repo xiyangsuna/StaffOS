@@ -23,7 +23,9 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from . import kernel as kernel_mod
 from . import llm, roles
+KERNEL = kernel_mod.AgentKernel()
 from .approvals import DecideReq, new_approval, prepare_decision
 from .state_support import employee_history, state_lock, write_snapshot
 
@@ -395,9 +397,12 @@ def create_task(req: TaskReq):
             escalated, confidence = True, "partial"
             draft = "该动作超出岗位授权，已拦截并转人工；我只能生成草稿供审批。"
         else:
-            draft, citations, confidence = gateway_call(emp, tool, lambda: handler(msg))
-            ev("tool", f"{emp['template_name']}工具 {tool}")
-            escalated = confidence == "partial"
+            result = KERNEL.run(emp, msg, tool, lambda: gateway_call(emp, tool, lambda: handler(msg)))
+            draft, citations, confidence, escalated = result.draft, result.citations, result.confidence, result.escalated
+            for e in result.events:
+                if e["kind"] in ("plan", "reflect"):
+                    ev(e["kind"], e["text"])
+            ev("tool", f"{emp['template_name']}工具 {tool}（手搓内核主循环）")
     elif emp["template_id"] == "sales_assistant":
         if any(w in msg for w in ("发给客户", "发邮件", "外发", "直接发")):
             try:
