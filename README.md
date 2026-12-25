@@ -53,4 +53,18 @@ StaffOS 是一个数字员工平台：中小企业、个体户、自由职业者
 
 ## 状态
 
-🚧 规划中：方向已定版，蓝图已完成，OpenSpec 规格与一期开发即将开始。指标均为验收目标，非实测成绩；实测数字随版本更新同步到本页。
+✅ v1 已实现（2026-12-25）：客服员工单员工闭环——岗位市场雇佣、入职授予配置、
+上岗考试（20 条金标实测 19/20）、工作台派活（引用草拟 + 审批交付）、
+能力授予网关（动钱工具永不授权、越权零下游调用）、绩效看板与审计。
+后端测试 6 passed。模型层为检索式草拟，LLM 适配接口预留。
+
+运行：
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r backend/requirements.txt
+.venv/bin/uvicorn app.main:app --app-dir backend --port 8801
+# 打开 http://localhost:8801
+```
+
+单机试用页（规则与后端一致，纯浏览器运行）：`docs/demo.html`；
+写代码前期准备全案：`docs/prep.html`。

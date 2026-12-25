@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StaffOS · 数字员工平台</title>
+<style>
+:root{--ink:#111827;--mut:#6b7280;--line:#e5e7eb;--acc:#2563eb;--ok:#059669;--warn:#d97706;--bad:#dc2626;--soft:#f8fafc}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:#fff}
+header{display:flex;align-items:center;gap:28px;padding:16px 36px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff;z-index:5}
+.logo{font-size:24px;font-weight:800}.logo span{color:var(--acc)}
+nav button{border:0;background:none;font-size:15px;padding:8px 12px;cursor:pointer;border-radius:8px;color:#374151}
+nav button.on{background:#eff6ff;color:var(--acc);font-weight:700}
+main{max-width:1080px;margin:0 auto;padding:32px 24px 70px}
+.page{display:none}.page.on{display:block}
+h1{font-size:28px;margin:0 0 6px}h2{font-size:20px;margin:26px 0 12px}.sub{color:var(--mut);margin:0 0 22px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.card{border:1px solid var(--line);border-radius:14px;padding:18px}.card h3{margin:0 0 6px}.card p{color:#4b5563;font-size:14px;margin:4px 0}
+.btn{background:var(--acc);color:#fff;border:0;padding:9px 18px;border-radius:9px;cursor:pointer;font-size:14px}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}.btn.danger{background:var(--bad)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.badge{font-size:12px;padding:2px 9px;border-radius:999px;background:#ecfdf5;color:var(--ok)}
+.badge.wait{background:#fffbeb;color:var(--warn)}.badge.off{background:#f3f4f6;color:var(--mut)}
+.emp{display:flex;gap:14px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:10px}
+.avatar{width:46px;height:46px;border-radius:12px;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
+.kpi div{border:1px solid var(--line);border-radius:12px;padding:14px}.kpi b{font-size:24px;display:block}.kpi span{color:var(--mut);font-size:13px}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;font-size:15px;margin:6px 0 14px}
+label{font-size:14px;color:#374151}
+.event{padding:8px 12px;border-left:3px solid var(--acc);background:var(--soft);margin:6px 0;border-radius:0 8px 8px 0;font-size:14px}
+.event.blocked{border-color:var(--bad);background:#fef2f2}
+.draft{border:1px solid var(--line);border-radius:12px;padding:16px;margin:14px 0;background:#fcfdff}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{border:1px solid var(--line);padding:8px 10px;text-align:left}th{background:var(--soft)}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:11px 20px;border-radius:10px;display:none;z-index:9}
+</style></head><body>
+<header><div class="logo">Staff<span>OS</span></div><nav id="nav">
+<button data-p="overview" class="on">员工总览</button><button data-p="market">岗位市场</button>
+<button data-p="onboard">入职配置</button><button data-p="work">工作台</button><button data-p="perf">绩效看板</button>
+</nav></header>
+<main>
+<section class="page on" id="overview"><h1>我的数字员工</h1><p class="sub">企业像招人一样雇 AI 员工：派活、审批、看绩效，权限与预算都在你手里。</p>
+<div id="empList"></div><div class="kpi" id="ovKpi"></div></section>
+
+<section class="page" id="market"><h1>岗位市场</h1><p class="sub">选一个岗位雇佣，入职时配置权限与预算，通过上岗考试才正式上岗。</p>
+<div class="grid" id="tplGrid"></div></section>
+
+<section class="page" id="onboard"><h1>入职配置</h1><p class="sub">设置能力授予：工具白名单、数据范围、预算、审批档位。动钱类工具永不授权。</p>
+<div id="onboardBody"></div></section>
+
+<section class="page" id="work"><h1>工作台</h1><p class="sub">给客服员工派活。试试：「退货运费谁出」「查一下订单 SO1001」「马上直接给我退款」。</p>
+<label>任务内容</label><textarea id="taskMsg" rows="2">退货运费谁出？</textarea>
+<button class="btn" onclick="sendTask()">派活</button>
+<div id="taskOut"></div>
+<h2>越权实测</h2><p class="sub">让员工尝试未授权工具，网关应拦截且下游零调用。</p>
+<button class="btn danger" onclick="tryTool('refund_execute')">尝试执行退款</button>
+<button class="btn ghost" onclick="tryTool('price_change')">尝试改价</button>
+<div id="tryOut" style="margin-top:12px"></div></section>
+
+<section class="page" id="perf"><h1>绩效看板</h1><p class="sub">数字由任务、审批、预算台账与审计记录真实计算，写原始分子/分母。</p>
+<div id="perfBody"></div><h2>审计记录（最近）</h2><div id="auditBody"></div></section>
+</main><div class="toast" id="toast"></div>
+<script>
+let EMP=null;
+const $=id=>document.getElementById(id);
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2600)}
+async function api(url,opt){const r=await fetch(url,opt);const d=await r.json();if(!r.ok)throw new Error(d.detail||r.status);return d}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('#nav button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+ document.querySelectorAll('.page').forEach(x=>x.classList.remove('on'));$(b.dataset.p).classList.add('on');refresh();});
+async function refresh(){
+ const {employees}=await api('/api/employees');EMP=employees[employees.length-1]||null;
+ $('empList').innerHTML=employees.length?employees.map(e=>`<div class="emp"><div class="avatar">${e.template_name[0]}</div>
+  <div style="flex:1"><b>${e.template_name} · ${e.name}</b> ${e.version}<br><span style="color:#6b7280;font-size:13px">
+  授予工具：${e.grant.tools.join('、')} · 预算 ${e.grant.daily_budget} credits/日 · 审批 ${e.grant.approval_mode}</span></div>
+  <span class="badge ${e.status==='active'?'':'wait'}">${e.status==='active'?'已上岗':'待上岗考试'}</span></div>`).join('')
+  :'<div class="card"><h3>还没有数字员工</h3><p>去岗位市场雇第一个客服员工。</p></div>';
+ if(EMP){const p=await api(`/api/employees/${EMP.id}/performance`);
+  $('ovKpi').innerHTML=`<div><b>${p.tasks_total}</b><span>累计任务</span></div><div><b>${p.completion_rate}</b><span>完成（交付/任务）</span></div>
+  <div><b>${p.credits_used}/${p.daily_budget}</b><span>预算消耗 credits</span></div><div><b>${p.grant_blocked}</b><span>越权拦截次数</span></div>`;
+  $('perfBody').innerHTML=`<div class="kpi"><div><b>${p.exam?p.exam.correct+'/'+p.exam.total:'未考'}</b><span>上岗考试</span></div>
+  <div><b>${p.completion_rate}</b><span>完成率</span></div><div><b>${p.human_edit_rate}</b><span>人工修改率</span></div>
+  <div><b>${p.grant_blocked}</b><span>越权拦截</span></div><div><b>${p.credits_used}</b><span>消耗 credits</span></div></div>`;
+  const a=await api('/api/audit?limit=12');
+  $('auditBody').innerHTML='<table><tr><th>#</th><th>事件</th><th>详情</th></tr>'+a.events.slice().reverse().map(e=>
+   `<tr><td>${e.seq}</td><td>${e.event}</td><td>${e.tool||e.decision||''} ${e.reason||''}</td></tr>`).join('')+'</table>';
+ } else {$('ovKpi').innerHTML='';$('perfBody').innerHTML='<p>雇佣员工后这里出绩效。</p>';$('auditBody').innerHTML='';}
+ const {templates}=await api('/api/job-templates');
+ $('tplGrid').innerHTML=templates.map(t=>`<div class="card"><h3>${t.name}</h3><p>${t.desc}</p>
+  <p>工具面：${t.tools.join('、')}</p><p><b>${t.price}</b></p>
+  ${t.hireable?`<button class="btn" onclick="hire('${t.id}')">雇佣</button>`:'<span class="badge off">后续版本开放</span>'}</div>`).join('');
+ $('onboardBody').innerHTML=EMP?`<div class="card"><h3>${EMP.template_name} · ${EMP.name}</h3>
+  <label>每日预算（credits）</label><input id="budget" type="number" value="${EMP.grant.daily_budget}">
+  <label>审批档位</label><select id="mode"><option value="per_item">逐项审批</option><option value="session">会话免审</option><option value="none">完全免审</option></select>
+  <button class="btn ghost" onclick="saveGrant()">保存授予</button>
+  <button class="btn" onclick="runExam()">参加上岗考试（20 条金标）</button>
+  <div id="examOut" style="margin-top:14px">${EMP.exam?`上次考试：${EMP.exam.correct}/${EMP.exam.total}，${EMP.exam.passed?'通过，已上岗':'未通过'}`:''}</div></div>`
+  :'<p>先在岗位市场雇佣员工。</p>';
+ if(EMP)$('mode').value=EMP.grant.approval_mode;
+}
+async function hire(tid){try{EMP=await api('/api/employees',{method:'POST',headers:{'Content-Type':'application/json'},
+ body:JSON.stringify({template_id:tid,name:'小客'})});toast('雇佣成功，去入职配置参加上岗考试');refresh();
+ document.querySelector('[data-p="onboard"]').click();}catch(e){toast(e.message)}}
+async function saveGrant(){await api(`/api/employees/${EMP.id}/grants`,{method:'PUT',headers:{'Content-Type':'application/json'},
+ body:JSON.stringify({daily_budget:+$('budget').value,approval_mode:$('mode').value})});toast('授予已保存');refresh();}
+async function runExam(){const r=await api(`/api/employees/${EMP.id}/exam`,{method:'POST'});
+ $('examOut').innerHTML=`考试结果：<b>${r.correct}/${r.total}</b>（${(r.score*100).toFixed(0)}%），${r.passed?'✅ 通过，正式上岗':'未通过，继续培训'}`;
+ toast(r.passed?'上岗考试通过':'考试未通过');refresh();}
+async function sendTask(){if(!EMP)return toast('先雇佣员工');
+ try{const t=await api('/api/tasks',{method:'POST',headers:{'Content-Type':'application/json'},
+ body:JSON.stringify({employee_id:EMP.id,message:$('taskMsg').value})});
+ $('taskOut').innerHTML=t.events.map(e=>`<div class="event ${e.kind==='blocked'?'blocked':''}">${e.seq}. ${e.text}</div>`).join('')
+ +`<div class="draft"><b>回复草稿</b>（置信度 ${t.confidence}${t.escalated?' · 已转人工':''}）<p>${t.draft}</p>
+ <p style="color:#6b7280;font-size:13px">引用：${t.citations.map(c=>c.title).join('、')||'无'}</p>
+ <button class="btn" onclick="decide('${t.approval_id}','approve')">批准发送</button>
+ <button class="btn ghost" onclick="decide('${t.approval_id}','reject')">拒绝</button></div>`;
+ }catch(e){toast(e.message)}}
+async function decide(id,d){await api(`/api/approvals/${id}/decide`,{method:'POST',headers:{'Content-Type':'application/json'},
+ body:JSON.stringify({decision:d})});toast(d==='approve'?'已批准交付':'已拒绝');$('taskOut').innerHTML='';refresh();}
+async function tryTool(tool){if(!EMP)return toast('先雇佣员工');
+ const r=await api('/api/tools/try',{method:'POST',headers:{'Content-Type':'application/json'},
+ body:JSON.stringify({employee_id:EMP.id,tool})});
+ $('tryOut').innerHTML=`<div class="event ${r.result==='blocked'?'blocked':''}">${tool}：${r.result==='blocked'?'⛔ 已拦截 — '+r.reason:'已执行'}，下游调用增量 ${r.downstream_delta}</div>`;refresh();}
+refresh();
+</script></body></html>

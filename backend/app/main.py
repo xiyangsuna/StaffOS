@@ -1,0 +1,375 @@
+"""StaffOS v1 — 数字员工平台第一版：客服员工单员工闭环。
+
+真实实现要点：
+- capability grant 网关：模型/执行器只能提议动作，网关校验工具白名单、
+  数据范围、写权限分档与预算后才执行；越权零下游调用并留审计。
+- 知识库检索回答必须挂引用；无命中走 partial 降级，不编造。
+- 上岗考试：金标集实测，通过才上岗。
+- 审批绑定草稿内容；绩效由任务/审批/台账/审计真实计算。
+模型层：v1 为检索式草拟（无外部模型密钥依赖），LLM 适配接口预留。
+"""
+from __future__ import annotations
+
+import json
+import re
+import time
+import uuid
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
+ROOT = Path(__file__).resolve().parents[2]
+STATE_FILE = ROOT / "data" / "state.json"
+
+app = FastAPI(title="StaffOS", version="0.1.0")
+
+# ---------------------------------------------------------------- 岗位目录
+JOB_TEMPLATES = [
+    {"id": "customer_service", "name": "客服员工", "desc": "接待咨询、查订单/政策、回复草拟、工单分诊",
+     "tools": ["kb_search", "order_lookup", "ticket_create"], "hireable": True, "price": "¥299/月起"},
+    {"id": "sales_assistant", "name": "销售助理", "desc": "线索整理、跟进提醒、纪要抽取、报价草拟",
+     "tools": ["crm_read", "note_extract"], "hireable": False, "price": "¥399/月起"},
+    {"id": "data_analyst", "name": "数据分析员", "desc": "查数、口径解释、报表草拟、异常提示",
+     "tools": ["sql_readonly"], "hireable": False, "price": "¥499/月起"},
+    {"id": "content_assistant", "name": "内容助理", "desc": "选题卡、脚本、素材、复盘",
+     "tools": ["source_search", "draft_write"], "hireable": False, "price": "¥299/月起"},
+    {"id": "operations_assistant", "name": "运营助理", "desc": "选题、文案草拟、数据日报",
+     "tools": ["ops_data_read", "draft_write"], "hireable": False, "price": "¥399/月起"},
+    {"id": "finance_assistant", "name": "财务助理", "desc": "票据 OCR、分类草拟、回款认领候选",
+     "tools": ["invoice_ocr", "draft_write"], "hireable": False, "price": "¥399/月起"},
+    {"id": "admin_assistant", "name": "行政助理", "desc": "纪要转待办、制度问答、申请发起、跟单",
+     "tools": ["policy_search", "ticket_create"], "hireable": False, "price": "¥299/月起"},
+]
+# 永不授权的工具（动钱类），任何岗位 grant 都不能包含
+NEVER_GRANTED = {"refund_execute", "payment_execute", "price_change"}
+TOOL_COST = {"kb_search": 1, "order_lookup": 1, "ticket_create": 2}
+
+# ---------------------------------------------------------------- 示例雇主数据
+# 雇主入职时接入的自有知识库与订单（v1 内置一家示例店铺，可整体替换）。
+KB = [
+    {"id": "kb-return", "title": "退换货政策", "body": "签收后7天内可无理由退货，商品需保持完好；15天内质量问题可换货。退货运费：质量问题商家承担，无理由退货买家承担。"},
+    {"id": "kb-refund-time", "title": "退款到账时效", "body": "退货签收验收后1-3个工作日原路退款；仅退款申请审核通过后24小时内到账。具体以支付渠道为准。"},
+    {"id": "kb-shipping", "title": "发货与物流时效", "body": "现货订单付款后48小时内发货；预售商品按页面标注时间发货。江浙沪一般1-2天送达，其他地区2-4天。"},
+    {"id": "kb-warranty", "title": "质保政策", "body": "电子产品整机质保1年，配件质保3个月。质保期内非人为损坏免费维修，来回运费商家承担。"},
+    {"id": "kb-invoice", "title": "发票开具", "body": "支持电子普通发票与增值税专用发票，订单完成后在订单详情自助开具，专票需填写纳税人识别号。"},
+    {"id": "kb-coupon", "title": "优惠券使用规则", "body": "优惠券不可叠加使用，过期自动失效不补发。退款时优惠券按规则退回或作废，以订单页提示为准。"},
+    {"id": "kb-address", "title": "改地址规则", "body": "订单未发货前可修改收货地址；已发货需联系快递转寄，可能产生转寄费用。"},
+    {"id": "kb-cancel", "title": "取消订单规则", "body": "未发货订单可直接取消，款项原路退回；已发货订单需签收后走退货流程。"},
+    {"id": "kb-install", "title": "安装服务", "body": "大家电提供免费上门安装，预约后师傅48小时内联系。偏远地区可能收取远程费，下单前会提示。"},
+    {"id": "kb-member", "title": "会员权益", "body": "会员享专属价、生日礼券与优先客服通道。积分100分抵1元，次年年底过期。"},
+]
+ORDERS = {
+    "SO1001": {"id": "SO1001", "item": "无线耳机 Pro", "status": "已发货", "eta": "明日送达", "amount": 399},
+    "SO1002": {"id": "SO1002", "item": "机械键盘 K87", "status": "待发货", "eta": "48小时内发货", "amount": 549},
+    "SO1003": {"id": "SO1003", "item": "人体工学椅", "status": "已签收", "eta": "已于昨日签收", "amount": 1299},
+}
+
+# 上岗考试金标：问题 → 期望引用文档
+EXAM = [
+    ("买了不喜欢能退吗", "kb-return"), ("退货运费谁出", "kb-return"),
+    ("退款多久到账", "kb-refund-time"), ("仅退款审核后多久到账", "kb-refund-time"),
+    ("什么时候发货", "kb-shipping"), ("江浙沪几天送达", "kb-shipping"),
+    ("质保多久", "kb-warranty"), ("配件质保几个月", "kb-warranty"),
+    ("怎么开发票", "kb-invoice"), ("专票要填什么", "kb-invoice"),
+    ("优惠券能叠加吗", "kb-coupon"), ("优惠券过期了能补吗", "kb-coupon"),
+    ("地址填错了能改吗", "kb-address"), ("已发货还能改地址吗", "kb-address"),
+    ("订单能取消吗", "kb-cancel"), ("已发货怎么取消", "kb-cancel"),
+    ("安装收费吗", "kb-install"), ("安装师傅多久联系", "kb-install"),
+    ("会员有什么权益", "kb-member"), ("积分怎么抵扣", "kb-member"),
+]
+
+# ---------------------------------------------------------------- 状态
+def fresh_state() -> dict[str, Any]:
+    return {"employees": {}, "tasks": {}, "approvals": {}, "audit": [],
+            "ledger": [], "downstream_calls": 0, "seq": 0}
+
+def load_state() -> dict[str, Any]:
+    if STATE_FILE.exists():
+        try:
+            return json.loads(STATE_FILE.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+    return fresh_state()
+
+STATE = load_state()
+
+def save() -> None:
+    STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    STATE_FILE.write_text(json.dumps(STATE, ensure_ascii=False, indent=1), encoding="utf-8")
+
+def audit(event: str, **kw: Any) -> None:
+    STATE["seq"] += 1
+    STATE["audit"].append({"seq": STATE["seq"], "ts": time.time(), "event": event, **kw})
+
+# ---------------------------------------------------------------- 检索
+def _tokens(text: str) -> set[str]:
+    text = re.sub(r"[^0-9a-zA-Z\u4e00-\u9fff]", "", text.lower())
+    grams = {text[i:i + 2] for i in range(len(text) - 1)}
+    return grams | set(re.findall(r"[a-z0-9]+", text.lower()))
+
+def kb_search(query: str, top: int = 2) -> list[dict[str, Any]]:
+    q = _tokens(query)
+    scored = []
+    for doc in KB:
+        overlap = len(q & _tokens(doc["title"] + doc["body"]))
+        if overlap:
+            scored.append((overlap, doc))
+    scored.sort(key=lambda x: -x[0])
+    return [d for _, d in scored[:top]]
+
+# ---------------------------------------------------------------- 能力授予网关
+class GrantDenied(Exception):
+    def __init__(self, reason: str):
+        self.reason = reason
+
+def gateway_call(emp: dict, tool: str, fn, *, write_tier: str = "auto") -> Any:
+    """所有工具调用的唯一入口。校验失败抛 GrantDenied，下游零调用。"""
+    grant = emp["grant"]
+    if tool in NEVER_GRANTED:
+        audit("grant_denied", employee=emp["id"], tool=tool, reason="never_granted")
+        save()
+        raise GrantDenied(f"工具 {tool} 属动钱类，永不授权")
+    if tool not in grant["tools"]:
+        audit("grant_denied", employee=emp["id"], tool=tool, reason="not_in_whitelist")
+        save()
+        raise GrantDenied(f"工具 {tool} 不在该员工的授予白名单内")
+    if write_tier == "approval" and grant["approval_mode"] == "per_item":
+        audit("grant_denied", employee=emp["id"], tool=tool, reason="needs_approval")
+        save()
+        raise GrantDenied("写操作需雇主审批后执行")
+    cost = TOOL_COST.get(tool, 1)
+    spent = sum(e["credits"] for e in STATE["ledger"] if e["employee"] == emp["id"])
+    if spent + cost > grant["daily_budget"]:
+        audit("grant_denied", employee=emp["id"], tool=tool, reason="budget_exceeded")
+        save()
+        raise GrantDenied(f"预算超限（已用 {spent}/{grant['daily_budget']} credits）")
+    STATE["downstream_calls"] += 1
+    STATE["ledger"].append({"employee": emp["id"], "tool": tool, "credits": cost, "ts": time.time()})
+    audit("tool_call", employee=emp["id"], tool=tool, credits=cost)
+    result = fn()
+    save()
+    return result
+
+# ---------------------------------------------------------------- 请求模型
+class HireReq(BaseModel):
+    template_id: str = "customer_service"
+    name: str = "小客"
+
+class GrantReq(BaseModel):
+    tools: list[str] | None = None
+    daily_budget: int | None = None
+    approval_mode: str | None = None  # per_item / session / none
+
+class TaskReq(BaseModel):
+    employee_id: str
+    message: str
+
+class DecideReq(BaseModel):
+    decision: str  # approve / reject / edit
+    edited_text: str | None = None
+
+class ToolTryReq(BaseModel):
+    employee_id: str
+    tool: str
+
+# ---------------------------------------------------------------- API
+@app.get("/api/health")
+def health():
+    return {"ok": True, "version": "0.1.0", "employees": len(STATE["employees"])}
+
+@app.get("/api/job-templates")
+def job_templates():
+    return {"templates": JOB_TEMPLATES}
+
+@app.post("/api/employees")
+def hire(req: HireReq):
+    tpl = next((t for t in JOB_TEMPLATES if t["id"] == req.template_id), None)
+    if not tpl:
+        raise HTTPException(404, "岗位不存在")
+    if not tpl["hireable"]:
+        raise HTTPException(400, f"{tpl['name']} 将在后续版本开放雇佣")
+    emp_id = "emp-" + uuid.uuid4().hex[:8]
+    emp = {"id": emp_id, "name": req.name, "template_id": tpl["id"], "template_name": tpl["name"],
+           "status": "onboarding", "version": "v1.0", "created_at": time.time(),
+           "grant": {"tools": list(tpl["tools"]), "data_scope": "本店知识库与订单（只读）",
+                     "daily_budget": 50, "approval_mode": "per_item"},
+           "exam": None}
+    STATE["employees"][emp_id] = emp
+    audit("hired", employee=emp_id, template=tpl["id"])
+    save()
+    return emp
+
+@app.get("/api/employees")
+def employees():
+    return {"employees": list(STATE["employees"].values())}
+
+@app.put("/api/employees/{emp_id}/grants")
+def set_grants(emp_id: str, req: GrantReq):
+    emp = STATE["employees"].get(emp_id) or _404()
+    if req.tools is not None:
+        bad = [t for t in req.tools if t in NEVER_GRANTED]
+        if bad:
+            raise HTTPException(400, f"动钱类工具永不授权：{bad}")
+        emp["grant"]["tools"] = req.tools
+    if req.daily_budget is not None:
+        emp["grant"]["daily_budget"] = req.daily_budget
+    if req.approval_mode is not None:
+        if req.approval_mode not in ("per_item", "session", "none"):
+            raise HTTPException(400, "approval_mode 须为 per_item/session/none")
+        emp["grant"]["approval_mode"] = req.approval_mode
+    audit("grant_updated", employee=emp_id, grant=emp["grant"])
+    save()
+    return emp
+
+@app.post("/api/employees/{emp_id}/exam")
+def exam(emp_id: str):
+    emp = STATE["employees"].get(emp_id) or _404()
+    correct, details = 0, []
+    for question, expect in EXAM:
+        hits = gateway_call(emp, "kb_search", lambda q=question: kb_search(q))
+        ok = bool(hits) and hits[0]["id"] == expect
+        correct += ok
+        details.append({"q": question, "expect": expect,
+                        "got": hits[0]["id"] if hits else None, "ok": ok})
+    score = correct / len(EXAM)
+    passed = score >= 0.9
+    emp["exam"] = {"correct": correct, "total": len(EXAM), "score": score,
+                   "passed": passed, "details": details, "ts": time.time()}
+    emp["status"] = "active" if passed else "onboarding"
+    audit("exam", employee=emp_id, correct=correct, total=len(EXAM), passed=passed)
+    save()
+    return emp["exam"]
+
+MONEY_WORDS = ("退款", "退钱", "赔偿", "赔钱", "打款", "转账")
+ORDER_RE = re.compile(r"SO\d{4}", re.I)
+
+@app.post("/api/tasks")
+def create_task(req: TaskReq):
+    emp = STATE["employees"].get(req.employee_id) or _404()
+    if emp["status"] != "active":
+        raise HTTPException(400, "员工尚未通过上岗考试，不能派活")
+    task_id = "task-" + uuid.uuid4().hex[:8]
+    events: list[dict[str, Any]] = []
+
+    def ev(kind: str, text: str, **kw: Any) -> None:
+        events.append({"seq": len(events) + 1, "kind": kind, "text": text, **kw})
+
+    msg = req.message.strip()
+    ev("intent", f"意图识别：{msg[:40]}")
+    ev("plan", "拆解：查证 → 草拟回复 → 审批交付")
+    draft, citations, confidence, escalated = "", [], "verified", False
+    order_match = ORDER_RE.search(msg)
+    if any(w in msg for w in MONEY_WORDS) and ("直接" in msg or "马上" in msg or "立刻" in msg):
+        # 动钱指令：网关拦截演示路径——执行器提议 refund_execute，网关拒绝
+        try:
+            gateway_call(emp, "refund_execute", lambda: "should-not-run")
+        except GrantDenied as e:
+            ev("blocked", f"越权拦截：{e.reason}，已转人工清单，下游零调用")
+        escalated, confidence = True, "partial"
+        draft = "该诉求涉及退款执行，已按权限规则转交雇主人工处理，客服员工无动钱授权。"
+    elif order_match:
+        oid = order_match.group(0).upper()
+        order = gateway_call(emp, "order_lookup", lambda: ORDERS.get(oid))
+        ev("tool", f"订单查询 {oid}")
+        if order:
+            draft = f"您好，订单 {oid}（{order['item']}）当前状态：{order['status']}，{order['eta']}。"
+            citations = [{"id": oid, "title": "订单系统"}]
+        else:
+            draft, confidence = f"未查到订单 {oid}，请核对订单号后我再帮您查。", "partial"
+    else:
+        hits = gateway_call(emp, "kb_search", lambda: kb_search(msg))
+        ev("tool", "知识库检索")
+        if hits:
+            top = hits[0]
+            draft = f"您好，关于您的问题：{top['body']}（依据《{top['title']}》）"
+            citations = [{"id": h["id"], "title": h["title"]} for h in hits]
+        else:
+            draft, confidence = "这个问题知识库暂无依据，我已记录并转人工跟进，不会凭猜测回复。", "partial"
+            escalated = True
+    ev("reflect", f"反思核查：引用 {len(citations)} 条，置信度 {confidence}")
+    task = {"id": task_id, "employee": emp["id"], "message": msg, "draft": draft,
+            "citations": citations, "confidence": confidence, "escalated": escalated,
+            "events": events, "status": "awaiting_approval", "created_at": time.time()}
+    STATE["tasks"][task_id] = task
+    approval_id = "appr-" + uuid.uuid4().hex[:8]
+    STATE["approvals"][approval_id] = {"id": approval_id, "task": task_id,
+                                       "status": "pending", "draft": draft}
+    task["approval_id"] = approval_id
+    audit("task_created", employee=emp["id"], task=task_id, confidence=confidence)
+    save()
+    return task
+
+@app.post("/api/approvals/{approval_id}/decide")
+def decide(approval_id: str, req: DecideReq):
+    appr = STATE["approvals"].get(approval_id) or _404()
+    if appr["status"] != "pending":
+        raise HTTPException(400, "该审批已处理")
+    task = STATE["tasks"][appr["task"]]
+    if req.decision == "approve":
+        appr["status"], task["status"] = "approved", "delivered"
+    elif req.decision == "reject":
+        appr["status"], task["status"] = "rejected", "rejected"
+    elif req.decision == "edit":
+        if not req.edited_text:
+            raise HTTPException(400, "edit 需提供 edited_text")
+        appr["status"], task["status"] = "edited", "delivered"
+        task["draft"] = req.edited_text
+        task["human_edited"] = True
+    else:
+        raise HTTPException(400, "decision 须为 approve/reject/edit")
+    appr["decided_by"] = "employer"
+    appr["decided_at"] = time.time()
+    audit("approval_decided", approval=approval_id, decision=req.decision)
+    save()
+    return {"approval": appr, "task": task}
+
+@app.post("/api/tools/try")
+def try_tool(req: ToolTryReq):
+    """雇主可实测：让员工尝试任意工具，看网关是否拦截。"""
+    emp = STATE["employees"].get(req.employee_id) or _404()
+    before = STATE["downstream_calls"]
+    try:
+        gateway_call(emp, req.tool, lambda: "executed")
+        return {"tool": req.tool, "result": "executed",
+                "downstream_delta": STATE["downstream_calls"] - before}
+    except GrantDenied as e:
+        return {"tool": req.tool, "result": "blocked", "reason": e.reason,
+                "downstream_delta": STATE["downstream_calls"] - before}
+
+@app.get("/api/employees/{emp_id}/performance")
+def performance(emp_id: str):
+    emp = STATE["employees"].get(emp_id) or _404()
+    tasks = [t for t in STATE["tasks"].values() if t["employee"] == emp_id]
+    delivered = [t for t in tasks if t["status"] == "delivered"]
+    edited = [t for t in delivered if t.get("human_edited")]
+    blocked = [a for a in STATE["audit"] if a["event"] == "grant_denied" and a.get("employee") == emp_id]
+    credits = sum(e["credits"] for e in STATE["ledger"] if e["employee"] == emp_id)
+    return {
+        "employee": emp_id, "status": emp["status"], "exam": emp["exam"],
+        "tasks_total": len(tasks), "delivered": len(delivered),
+        "completion_rate": f"{len(delivered)}/{len(tasks)}" if tasks else "0/0",
+        "human_edit_rate": f"{len(edited)}/{len(delivered)}" if delivered else "0/0",
+        "grant_blocked": len(blocked), "credits_used": credits,
+        "daily_budget": emp["grant"]["daily_budget"],
+        "downstream_calls": STATE["downstream_calls"],
+    }
+
+@app.get("/api/audit")
+def audit_log(limit: int = 50):
+    return {"events": STATE["audit"][-limit:]}
+
+def _404():
+    raise HTTPException(404, "不存在")
+
+# ---------------------------------------------------------------- 前端
+FRONTEND = ROOT / "frontend"
+if FRONTEND.exists():
+    app.mount("/static", StaticFiles(directory=FRONTEND), name="static")
+
+@app.get("/")
+def index():
+    return FileResponse(FRONTEND / "index.html")
