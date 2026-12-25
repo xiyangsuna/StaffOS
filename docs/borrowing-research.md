@@ -47,3 +47,29 @@
 6. 岗位说明书 schema 对照 CrewAI role 结构补 goal/constraints 字段。
 
 每项落地前先写 OpenSpec 变更，注明借用决策与许可证核验结果。
+
+## 2026-12-25 工作台优化批次
+
+| 参考 | 许可证 / 活跃度 | 契合度与实际采用 |
+|---|---|---|
+| [Pydantic](https://github.com/pydantic/pydantic) | MIT；GitHub API 显示未归档，最近推送 2026-12-25 | 复用 FastAPI 已装的严格类型验证；模型引用及全文一致性是 StaffOS 自有业务规则，不交给另一个模型判断。 |
+| [Playwright](https://github.com/microsoft/playwright) | Apache-2.0（仓库 LICENSE）；`playwright-core` 1.66.1，注册表修改日期 2026-12-25 | 仅用于本地 Chromium 验收请求数、失败恢复和竞态，不增加应用运行依赖。 |
+| [MDN Fetch API](https://developer.mozilla.org/zh-CN/docs/Web/API/Fetch_API) | 浏览器标准 API，非新增依赖 | 配合原生 Promise/Set；现有两个静态页面无需引入查询框架。 |
+| Python 标准库 | Python 3.12 自带 | 锁、哈希、原子替换适配单进程快照；不能代替跨进程 SQLite 事务，数据库迁移仍后置。 |
+
+取舍见 [本轮设计](../openspec/changes/staffos-qoder-optimization/design.md) 与 [优化说明](optimization-explained.md)。
+
+## Agent 内核调研（2026-12-25 实查）
+
+结论：成熟 Agent 产品的内核都是手搓的，框架只是地基原语。
+
+| 项目 | Stars（实查） | 内核方式 | 学什么 |
+|---|---|---|---|
+| openai/codex | 140,019 | Rust 手搓核心：主循环、上下文压缩、审批、沙箱 | 上下文组装/compaction、审批分级、会话回放 |
+| cline/cline | 72,347 | TypeScript 手搓循环与工具执行 | 工具结果回填、检查点回滚 |
+| Aider-AI/aider | 50,603 | Python 手搓 coder 循环 | repo map 上下文工程、编辑格式 |
+| continuedev/continue | 36,729 | 手搓 agent 模式 | 上下文提供者插件化 |
+| SWE-agent/SWE-agent | 21,029 | 手搓 ReAct 循环 + ACI 工具接口 | 工具接口设计（ACI）、轨迹记录 |
+| langchain-ai/langgraph | 46,787 | 框架原语（非产品） | 状态机/检查点/暂停恢复，集成做骨架 |
+
+为什么手搓：主循环决定产品行为与安全边界，框架全家桶（CrewAI/AutoGen）把循环包死，塞不进授予网关与审批；且内核是面试核心考点。StaffOS 路线：地基借原语（LangGraph/MCP/pgvector），业务内核手搓，Codex 作为可选内核适配器参考/集成。
