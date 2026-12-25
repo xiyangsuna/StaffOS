@@ -9,7 +9,7 @@ StaffOS：企业像招人一样雇 AI 员工的数字员工平台。每个数字
 ## 2. 分工（雇主定版）
 
 - 功能模块开发：Muse 主写。
-- Qoder CLI：并行优化审查（只写 `docs/optimization-review.md`，不碰代码），或雇主另行指派。
+- Qoder CLI：并行优化（审查+实现均可），必须逐条说明优化点与为什么优化，落 `docs/optimization-explained.md`，不推送、由 Muse 验收；或雇主另行指派。
 - 任何 AI 都不得自行推送、建分支、改仓库设置；推送由验收方在测试全绿后执行。
 
 ## 3. OpenSpec 铁律
@@ -23,12 +23,13 @@ StaffOS：企业像招人一样雇 AI 员工的数字员工平台。每个数字
 
 - 动手前先查官方开放平台与 GitHub 成熟项目：许可证、活跃度、契合度；能集成的直接集成，自研只写薄适配层与无成熟产品覆盖的核心（岗位说明书 schema、能力授予网关、绩效培训闭环）。
 - 没有思路时先检索 GitHub 同类项目，学其做法再动手。
-- 借用决策记录到变更 design.md 或 docs/。
+- 借用决策记录到变更 design.md 与 `docs/borrowing-research.md`（含市面平台观察、许可证/活跃度实查）。
+- Agent 内核手搓（ADR-0007）：主循环、上下文工程、记忆隔离、考试培训自研；地基借 LangGraph/MCP/pgvector 原语；Codex 学上下文压缩与审批分级并作可选内核适配器；CrewAI/AutoGen 全家桶不用。
 
 ## 5. 产品红线（不可违反）
 
 - **能力授予网关是唯一工具入口**：模型/执行器只能提议动作，`gateway_call` 校验白名单、数据范围、写分档、预算后才执行；默认拒绝，越权零下游调用并留审计。
-- **永不授权**：`refund_execute`、`payment_execute`、`price_change`、`external_send`。新增动钱/外发类工具必须先进 `NEVER_GRANTED` 并写规格。
+- **永不授权**：`refund_execute`、`payment_execute`、`price_change`、`external_send`、`sql_execute`、`publish_execute`、`post_payment`。新增动钱/外发类工具必须先进 `NEVER_GRANTED` 并写规格。
 - **零 mock、真证据**：产品路径不放假数据冒充能力；示例数据必须标注「示例，可整体替换」。结论挂引用来源；无依据走 partial 转人工，不编造。
 - **终态只有 verified / partial**，不出现「证据不足」死胡同；失败先自动修复，穷尽才降级+缺口清单。
 - **审批绑定内容**：草稿改动后重新审批；审批记录 decided_by 与时间。
@@ -41,6 +42,9 @@ StaffOS：企业像招人一样雇 AI 员工的数字员工平台。每个数字
 - 模型可选择、不硬编码；LLM 未配置或失败自动降级并标注来源（llm/retrieval）。
 - 前端白底默认、精品质量、用成熟组件思路；新页面先给雇主看再集成推送。
 - 前端报错给友好中文与恢复路径，不把原始异常抛给普通用户；主区域不展示原始 JSON。
+
+## 6.5 技术选型定版（ADR-0006）
+- 前端 Vite+React+TypeScript（组件库白底、TanStack Query），现单页 HTML 为过渡；后端 Python+FastAPI、LangGraph 原语、MCP SDK、LLM OpenAI 兼容适配；PostgreSQL+pgvector、Redis（队列/预算原子计数/限流）、SQLite 过渡；Langfuse 可观测、DeepEval 倾向评测；Docker Compose 部署。变更选型须新 ADR 取代。
 
 ## 7. 代码规范
 
@@ -71,6 +75,7 @@ StaffOS：企业像招人一样雇 AI 员工的数字员工平台。每个数字
 - README、蓝图、prep.html、demo.html 与代码同轮同步，不留过期数字。
 - 核心技术文档实时更新：`docs/technical-design.md`（为什么这么设计、改进点、变更日志）与 `docs/borrowing-research.md`（GitHub/市面平台借鉴、许可证与活跃度）每次落地同轮更新；优化必须说明优化点与为什么优化。
 - 进度报告：总体百分比 + 门禁依据 + ETA；结构化内容用 1/2/3 编号。
+- 文档地图：technical-design（为什么设计/改进点）、borrowing-research（借鉴）、development-log（留痕）、optimization-explained（优化依据）、engineering-habits（习惯）、adr/（决策）、roadmap（19版计划）、versioning（版本规范）、versions/（逐版文档与进度总览）、CHANGELOG。新增规则必须同轮吸入本文件，禁止只写在别处。
 
 ## 11. 安全与合规
 
