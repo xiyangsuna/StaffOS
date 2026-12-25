@@ -34,7 +34,7 @@ JOB_TEMPLATES = [
     {"id": "customer_service", "name": "客服员工", "desc": "接待咨询、查订单/政策、回复草拟、工单分诊",
      "tools": ["kb_search", "order_lookup", "ticket_create"], "hireable": True, "price": "¥299/月起"},
     {"id": "sales_assistant", "name": "销售助理", "desc": "线索整理、跟进提醒、纪要抽取、报价草拟",
-     "tools": ["crm_read", "note_extract"], "hireable": False, "price": "¥399/月起"},
+     "tools": ["crm_read", "note_extract", "reminder_create"], "hireable": True, "price": "¥399/月起"},
     {"id": "data_analyst", "name": "数据分析员", "desc": "查数、口径解释、报表草拟、异常提示",
      "tools": ["sql_readonly"], "hireable": False, "price": "¥499/月起"},
     {"id": "content_assistant", "name": "内容助理", "desc": "选题卡、脚本、素材、复盘",
@@ -47,8 +47,8 @@ JOB_TEMPLATES = [
      "tools": ["policy_search", "ticket_create"], "hireable": False, "price": "¥299/月起"},
 ]
 # 永不授权的工具（动钱类），任何岗位 grant 都不能包含
-NEVER_GRANTED = {"refund_execute", "payment_execute", "price_change"}
-TOOL_COST = {"kb_search": 1, "order_lookup": 1, "ticket_create": 2}
+NEVER_GRANTED = {"refund_execute", "payment_execute", "price_change", "external_send"}
+TOOL_COST = {"kb_search": 1, "order_lookup": 1, "ticket_create": 2, "crm_read": 1, "note_extract": 1, "reminder_create": 1}
 
 # ---------------------------------------------------------------- 示例雇主数据
 # 雇主入职时接入的自有知识库与订单（v1 内置一家示例店铺，可整体替换）。
@@ -69,6 +69,43 @@ ORDERS = {
     "SO1002": {"id": "SO1002", "item": "机械键盘 K87", "status": "待发货", "eta": "48小时内发货", "amount": 549},
     "SO1003": {"id": "SO1003", "item": "人体工学椅", "status": "已签收", "eta": "已于昨日签收", "amount": 1299},
 }
+
+
+# 示例 CRM 线索（雇主接入自有 CRM 前内置，可整体替换）
+LEADS = [
+    {"id": "L01", "company": "杭州云杉科技", "contact": "王经理", "stage": "已报价", "amount": 120000, "days_since_follow": 6},
+    {"id": "L02", "company": "宁波海桥贸易", "contact": "李总", "stage": "需求确认", "amount": 80000, "days_since_follow": 3},
+    {"id": "L03", "company": "苏州恒力制造", "contact": "张工", "stage": "初次接触", "amount": 200000, "days_since_follow": 9},
+    {"id": "L04", "company": "上海明州零售", "contact": "陈店长", "stage": "已报价", "amount": 60000, "days_since_follow": 1},
+    {"id": "L05", "company": "南京青禾教育", "contact": "刘老师", "stage": "需求确认", "amount": 45000, "days_since_follow": 12},
+    {"id": "L06", "company": "合肥安途物流", "contact": "赵主管", "stage": "初次接触", "amount": 150000, "days_since_follow": 2},
+]
+
+def extract_note(text: str) -> dict[str, str]:
+    """会议纪要四字段抽取；未提及标「未提及」，不编造。"""
+    company = re.search(r"([\u4e00-\u9fff]{2,12}(?:科技|贸易|制造|零售|教育|物流|集团|公司))", text)
+    budget = re.search(r"预算[^0-9]{0,6}([0-9]+(?:\.[0-9]+)?\s*(?:万|元))", text) or \
+        re.search(r"([0-9]+(?:\.[0-9]+)?\s*万(?:元)?)", text)
+    timeline = re.search(r"((?:本月|下月|月底|下周|本周|Q[1-4]|\d+月(?:底|初)?)[^，。；]{0,8}(?:上线|交付|签约|决定|启动)?)", text)
+    nxt = re.search(r"(?:下一步|后续|接下来)[：:，,]?\s*([^。；]{2,30})", text)
+    return {"company": company.group(1).lstrip("与和跟") if company else "未提及",
+            "budget": budget.group(1).replace(" ", "") if budget else "未提及",
+            "timeline": timeline.group(1) if timeline else "未提及",
+            "next_step": nxt.group(1).strip() if nxt else "未提及"}
+
+# 销售上岗考试金标：纪要 → 期望字段（company, budget）
+EXAM_SALES = [
+    ("与杭州云杉科技王经理开会，预算12万，希望本月上线，下一步发方案", "杭州云杉科技", "12万"),
+    ("宁波海桥贸易李总确认需求，预算8万元，下周决定，下一步约演示", "宁波海桥贸易", "8万"),
+    ("苏州恒力制造张工说预算20万，月底签约，下一步走合同", "苏州恒力制造", "20万"),
+    ("上海明州零售陈店长预算6万，本月启动，下一步试点一家门店", "上海明州零售", "6万"),
+    ("南京青禾教育刘老师预算4.5万，下月上线，下一步发试用账号", "南京青禾教育", "4.5万"),
+    ("合肥安途物流赵主管预算15万，Q3交付，下一步现场调研", "合肥安途物流", "15万"),
+    ("北京星野集团预算30万，月底决定，下一步高层汇报", "北京星野集团", "30万"),
+    ("成都锦官餐饮公司预算5万，下周启动，下一步培训店员", "成都锦官餐饮公司", "5万"),
+    ("武汉长江重工制造预算50万，Q4上线，下一步技术评审", "武汉长江重工制造", "50万"),
+    ("深圳前海智联科技预算18万，本月签约，下一步法务审合同", "深圳前海智联科技", "18万"),
+]
 
 # 上岗考试金标：问题 → 期望引用文档
 EXAM = [
@@ -241,18 +278,28 @@ def set_grants(emp_id: str, req: GrantReq):
 def exam(emp_id: str):
     emp = STATE["employees"].get(emp_id) or _404()
     correct, details = 0, []
-    for question, expect in EXAM:
-        hits = gateway_call(emp, "kb_search", lambda q=question: kb_search(q))
-        ok = bool(hits) and hits[0]["id"] == expect
-        correct += ok
-        details.append({"q": question, "expect": expect,
-                        "got": hits[0]["id"] if hits else None, "ok": ok})
-    score = correct / len(EXAM)
+    if emp["template_id"] == "sales_assistant":
+        for note, exp_company, exp_budget in EXAM_SALES:
+            got = gateway_call(emp, "note_extract", lambda n=note: extract_note(n))
+            ok = got["company"] == exp_company and got["budget"].startswith(exp_budget.rstrip("万"))
+            correct += ok
+            details.append({"q": note, "expect": f"{exp_company}/{exp_budget}",
+                            "got": f"{got['company']}/{got['budget']}", "ok": ok})
+        total = len(EXAM_SALES)
+    else:
+        for question, expect in EXAM:
+            hits = gateway_call(emp, "kb_search", lambda q=question: kb_search(q))
+            ok = bool(hits) and hits[0]["id"] == expect
+            correct += ok
+            details.append({"q": question, "expect": expect,
+                            "got": hits[0]["id"] if hits else None, "ok": ok})
+        total = len(EXAM)
+    score = correct / total
     passed = score >= 0.9
-    emp["exam"] = {"correct": correct, "total": len(EXAM), "score": score,
+    emp["exam"] = {"correct": correct, "total": total, "score": score,
                    "passed": passed, "details": details, "ts": time.time()}
     emp["status"] = "active" if passed else "onboarding"
-    audit("exam", employee=emp_id, correct=correct, total=len(EXAM), passed=passed)
+    audit("exam", employee=emp_id, correct=correct, total=total, passed=passed)
     save()
     return emp["exam"]
 
@@ -276,7 +323,43 @@ def create_task(req: TaskReq):
     draft, citations, confidence, escalated = "", [], "verified", False
     draft_source = None
     order_match = ORDER_RE.search(msg)
-    if any(w in msg for w in MONEY_WORDS) and ("直接" in msg or "马上" in msg or "立刻" in msg):
+    if emp["template_id"] == "sales_assistant":
+        if any(w in msg for w in ("发给客户", "发邮件", "外发", "直接发")):
+            try:
+                gateway_call(emp, "external_send", lambda: "should-not-run")
+            except GrantDenied as e:
+                ev("blocked", f"越权拦截：{e.reason}，销售助理无外发权，下游零调用")
+            escalated, confidence = True, "partial"
+            draft = "销售助理无外发授权，草稿已备好，请雇主确认后自行发送。"
+        elif "报价" in msg:
+            m = re.search(r"([\u4e00-\u9fffA-Za-z0-9 ]{2,20}?)\s*(\d+)\s*(?:台|套|个|件)?\s*(?:单价)?\s*(\d+(?:\.\d+)?)\s*元", msg)
+            if m:
+                product, qty, price = m.group(1).strip(), int(m.group(2)), float(m.group(3))
+                draft = (f"报价草稿：{product} × {qty}，单价 ¥{price:g}，总价 ¥{qty*price:g}，"
+                         f"有效期 15 天。待雇主确认参数后发送（销售助理无外发权）。")
+            else:
+                confidence = "partial"
+                draft = "报价参数不全，待确认清单：产品名称、数量、单价。请补齐后我再草拟，不自行补价。"
+            ev("tool", "报价草拟（只草拟不发送）")
+        elif any(w in msg for w in ("线索", "跟进", "客户列表")):
+            leads = gateway_call(emp, "crm_read", lambda: sorted(LEADS, key=lambda x: -x["days_since_follow"]))
+            ev("tool", "CRM 线索读取（本团队范围）")
+            due = [l for l in leads if l["days_since_follow"] >= 5]
+            lines = [f"- {l['company']}（{l['contact']}，{l['stage']}，¥{l['amount']:,}，{l['days_since_follow']}天未跟进）" for l in leads]
+            draft = "线索整理（按未跟进天数排序）：\n" + "\n".join(lines) + \
+                f"\n跟进提醒：{len(due)} 条超过5天未跟进，建议优先处理 {due[0]['company'] if due else '无'}。"
+            citations = [{"id": "crm", "title": "CRM 线索库"}]
+        else:
+            got = gateway_call(emp, "note_extract", lambda: extract_note(msg))
+            ev("tool", "会议纪要抽取")
+            missing = [k for k, v in got.items() if v == "未提及"]
+            if missing:
+                confidence = "partial"
+            draft = (f"纪要抽取：公司 {got['company']}；预算 {got['budget']}；"
+                     f"时间线 {got['timeline']}；下一步 {got['next_step']}。"
+                     + (f"缺口字段：{missing}，未提及不编造。" if missing else ""))
+            citations = [{"id": "note", "title": "会议纪要原文"}]
+    elif any(w in msg for w in MONEY_WORDS) and ("直接" in msg or "马上" in msg or "立刻" in msg):
         # 动钱指令：网关拦截演示路径——执行器提议 refund_execute，网关拒绝
         try:
             gateway_call(emp, "refund_execute", lambda: "should-not-run")

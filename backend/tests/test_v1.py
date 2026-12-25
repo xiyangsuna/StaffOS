@@ -126,3 +126,32 @@ def test_llm_draft_uses_only_search_hits_and_keeps_citations(monkeypatch, llm_en
     assert t["draft"] == draft
     assert t["citations"] == [{"id": d["id"], "title": d["title"]} for d in hits]
     assert t["status"] == "awaiting_approval"
+
+
+def hire_sales():
+    emp = client.post("/api/employees", json={"template_id": "sales_assistant", "name": "小销"}).json()
+    exam = client.post(f"/api/employees/{emp['id']}/exam").json()
+    return emp, exam
+
+
+def test_sales_exam_and_governance_reuse():
+    emp, exam = hire_sales()
+    assert exam["correct"] == 10 and exam["passed"]
+    r = client.post("/api/tools/try", json={"employee_id": emp["id"], "tool": "external_send"}).json()
+    assert r["result"] == "blocked" and r["downstream_delta"] == 0
+
+
+def test_sales_note_extract_missing_budget_partial():
+    emp, _ = hire_sales()
+    t = client.post("/api/tasks", json={"employee_id": emp["id"],
+                    "message": "与杭州云杉科技开会，希望本月上线，下一步发方案"}).json()
+    assert "预算 未提及" in t["draft"] and t["confidence"] == "partial"
+
+
+def test_sales_quote_draft_and_leads():
+    emp, _ = hire_sales()
+    t = client.post("/api/tasks", json={"employee_id": emp["id"],
+                    "message": "报价：智能终端 10台 单价3000元"}).json()
+    assert "总价 ¥30000" in t["draft"] and t["status"] == "awaiting_approval"
+    t2 = client.post("/api/tasks", json={"employee_id": emp["id"], "message": "整理一下线索和跟进提醒"}).json()
+    assert "南京青禾教育" in t2["draft"] and "跟进提醒" in t2["draft"]

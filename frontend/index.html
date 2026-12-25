@@ -44,8 +44,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{border:1px solid 
 <section class="page" id="onboard"><h1>入职配置</h1><p class="sub">设置能力授予：工具白名单、数据范围、预算、审批档位。动钱类工具永不授权。</p>
 <div id="onboardBody"></div></section>
 
-<section class="page" id="work"><h1>工作台</h1><p class="sub">给客服员工派活。试试：「退货运费谁出」「查一下订单 SO1001」「马上直接给我退款」。</p>
-<label>任务内容</label><textarea id="taskMsg" rows="2">退货运费谁出？</textarea>
+<section class="page" id="work"><h1>工作台</h1><p class="sub">给客服员工派活。客服试：「退货运费谁出」「马上直接给我退款」；销售试：「整理一下线索和跟进提醒」「报价：智能终端 10台 单价3000元」。</p>
+<label>派给谁</label><select id="empSel" onchange="SEL=this.value;refresh()"></select><label>任务内容</label><textarea id="taskMsg" rows="2">退货运费谁出？</textarea>
 <button class="btn" onclick="sendTask()">派活</button>
 <div id="taskOut"></div>
 <h2>越权实测</h2><p class="sub">让员工尝试未授权工具，网关应拦截且下游零调用。</p>
@@ -57,7 +57,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{border:1px solid 
 <div id="perfBody"></div><h2>审计记录（最近）</h2><div id="auditBody"></div></section>
 </main><div class="toast" id="toast"></div>
 <script>
-let EMP=null;
+let EMP=null,SEL=null;
 const $=id=>document.getElementById(id);
 function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2600)}
 async function api(url,opt){const r=await fetch(url,opt);const d=await r.json();if(!r.ok)throw new Error(d.detail||r.status);return d}
@@ -65,7 +65,7 @@ document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('#nav button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
  document.querySelectorAll('.page').forEach(x=>x.classList.remove('on'));$(b.dataset.p).classList.add('on');refresh();});
 async function refresh(){
- const {employees}=await api('/api/employees');EMP=employees[employees.length-1]||null;
+ const {employees}=await api('/api/employees');EMP=employees.find(e=>e.id===SEL)||employees[employees.length-1]||null;if(EMP)SEL=EMP.id;$('empSel').innerHTML=employees.map(e=>`<option value="${e.id}" ${EMP&&e.id===EMP.id?'selected':''}>${e.template_name} · ${e.name}（${e.status==='active'?'已上岗':'待考试'}）</option>`).join('');
  $('empList').innerHTML=employees.length?employees.map(e=>`<div class="emp"><div class="avatar">${e.template_name[0]}</div>
   <div style="flex:1"><b>${e.template_name} · ${e.name}</b> ${e.version}<br><span style="color:#6b7280;font-size:13px">
   授予工具：${e.grant.tools.join('、')} · 预算 ${e.grant.daily_budget} credits/日 · 审批 ${e.grant.approval_mode}</span></div>
@@ -95,7 +95,7 @@ async function refresh(){
  if(EMP)$('mode').value=EMP.grant.approval_mode;
 }
 async function hire(tid){try{EMP=await api('/api/employees',{method:'POST',headers:{'Content-Type':'application/json'},
- body:JSON.stringify({template_id:tid,name:'小客'})});toast('雇佣成功，去入职配置参加上岗考试');refresh();
+ body:JSON.stringify({template_id:tid,name:tid==='sales_assistant'?'小销':'小客'})});toast('雇佣成功，去入职配置参加上岗考试');refresh();
  document.querySelector('[data-p="onboard"]').click();}catch(e){toast(e.message)}}
 async function saveGrant(){await api(`/api/employees/${EMP.id}/grants`,{method:'PUT',headers:{'Content-Type':'application/json'},
  body:JSON.stringify({daily_budget:+$('budget').value,approval_mode:$('mode').value})});toast('授予已保存');refresh();}

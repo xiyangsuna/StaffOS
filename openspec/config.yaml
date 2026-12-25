@@ -4,25 +4,25 @@ context: |
   Language: zh
   All artifacts must be written in zh.
   Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+  Project: StaffOS 数字员工平台。开发规则见 AGENTS.md（最高规则）。
+  功能开发先写 OpenSpec 变更，validate --strict 通过后按 tasks.md 实现。
+  产品红线：能力授予网关唯一工具入口；动钱/外发工具永不授权；
+  零 mock 真证据；无依据 partial 转人工不编造；密钥只从环境变量读。
 
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always state what is out of scope
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
+rules:
+  proposal:
+    - 写清 Why / What Changes / Impact，并声明不做什么
+    - 借用决策（集成什么、自研什么）写进 design.md
+  tasks:
+    - 任务可勾选、可验证，含测试与文档同步条目
+  spec:
+    - 每条 Requirement 至少一个 Scenario，SHALL/MUST 表述可测
 
-# Per-operation guidance (optional)
-# Add advisory guidance for how apply and archive work should be conducted.
-# This is separate from artifact rules above.
-# Example:
-#   operations:
-#     apply:
-#       guidance:
-#         - Keep test summaries concise
-#     archive:
-#       guidance:
-#         - Summarize the archive outcome before finishing
+operations:
+  apply:
+    guidance:
+      - 最小化改动与测试，报告写清范围与 passed 数
+      - 完成后勾选 tasks 并更新 README 实测数字
+  archive:
+    guidance:
+      - 归档前确认规格已合并、测试全绿
