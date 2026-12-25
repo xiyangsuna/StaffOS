@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StaffOS · 写代码前期准备全案</title>
+<style>
+:root{--bg:#fff;--ink:#111827;--mut:#6b7280;--line:#e5e7eb;--acc:#2563eb;--acc2:#0ea5e9;--ok:#059669;--warn:#d97706;--bad:#dc2626;--soft:#f8fafc;--soft2:#eff6ff}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",Segoe UI,sans-serif;color:var(--ink);background:var(--bg);line-height:1.65}
+a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
+.layout{display:flex;max-width:1400px;margin:0 auto}
+nav{width:230px;flex:none;position:sticky;top:0;height:100vh;overflow:auto;padding:28px 18px;border-right:1px solid var(--line)}
+nav .logo{font-size:24px;font-weight:800}nav .logo span{color:var(--acc)}
+nav p{color:var(--mut);font-size:13px;margin:4px 0 18px}
+nav a{display:block;padding:7px 10px;border-radius:8px;color:#374151;font-size:14px}
+nav a:hover{background:var(--soft2);text-decoration:none}
+main{flex:1;padding:36px 44px 80px;min-width:0}
+h1{font-size:34px;margin:0 0 8px}h2{font-size:24px;margin:44px 0 14px;padding-top:18px;border-top:2px solid var(--line)}
+h3{font-size:17px;margin:24px 0 8px}.sub{color:var(--mut);font-size:16px;margin:0 0 20px}
+.hero{background:linear-gradient(120deg,#eff6ff,#f0fdf4);border:1px solid #dbeafe;border-radius:16px;padding:26px 28px}
+.hero b{font-size:19px}.tags{margin-top:14px}.tag{display:inline-block;background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:13px;margin:0 6px 6px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.card{border:1px solid var(--line);border-radius:14px;padding:18px;background:#fff}
+.card h4{margin:0 0 6px;font-size:16px}.card p{margin:0;color:#4b5563;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0}
+th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+th{background:var(--soft)}tr:hover td{background:#fcfdff}
+code{background:#f3f4f6;padding:1px 6px;border-radius:5px;font-size:13px}
+pre{background:#0f172a;color:#e2e8f0;border-radius:12px;padding:18px;overflow:auto;font-size:13px;line-height:1.55}
+pre code{background:none;color:inherit;padding:0}
+.note{border-left:4px solid var(--acc);background:var(--soft2);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+.warn{border-left-color:var(--warn);background:#fffbeb}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.tabs button{border:1px solid var(--line);background:#fff;padding:8px 16px;border-radius:999px;cursor:pointer;font-size:14px}
+.tabs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.mock{display:none;border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 8px 30px rgba(15,23,42,.06)}
+.mock.on{display:block}
+.mockbar{background:#f8fafc;border-bottom:1px solid var(--line);padding:10px 16px;font-size:13px;color:var(--mut);display:flex;gap:8px;align-items:center}
+.dot{width:11px;height:11px;border-radius:50%}
+.mockbody{padding:22px;background:#fff}
+.emp{display:flex;gap:14px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+.avatar{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;flex:none}
+.badge{font-size:12px;padding:2px 9px;border-radius:999px;background:#ecfdf5;color:var(--ok)}
+.badge.wait{background:#fffbeb;color:var(--warn)}.badge.run{background:#eff6ff;color:var(--acc)}
+.bar{height:8px;background:#eef2f7;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
+.kpi div{border:1px solid var(--line);border-radius:12px;padding:14px}.kpi b{font-size:24px;display:block}.kpi span{color:var(--mut);font-size:13px}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+.step{background:var(--soft2);border:1px solid #dbeafe;border-radius:10px;padding:8px 14px;font-size:14px}
+.arrow{color:var(--mut)}
+.arch{border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--soft)}
+.arch .layer{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:8px 0;text-align:center}
+.arch .layer b{color:var(--acc)}
+ul{padding-left:20px}li{margin:5px 0}
+.check label{display:block;padding:7px 0;border-bottom:1px dashed var(--line);cursor:pointer}
+footer{color:var(--mut);font-size:13px;margin-top:60px;border-top:1px solid var(--line);padding-top:16px}
+@media(max-width:860px){nav{display:none}main{padding:24px 18px}}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav>
+<div class="logo">Staff<span>OS</span></div>
+<p>数字员工平台<br>写代码前期准备全案<br>2026-12-25</p>
+<a href="#pos">1 定位与人群</a><a href="#jobs">2 岗位目录与授予</a><a href="#ui">3 前端页面展示</a>
+<a href="#tech">4 技术方案</a><a href="#data">5 数据模型</a><a href="#api">6 API 设计</a>
+<a href="#flow">7 运行流程与状态机</a><a href="#grant">8 能力授予网关</a><a href="#eval">9 评测·绩效·培训</a>
+<a href="#borrow">10 借用清单</a><a href="#plan">11 实现计划与门禁</a><a href="#tree">12 目录结构</a>
+<a href="#risk">13 风险与待确认</a><a href="#pitch">14 面试叙事</a><a href="#check">15 开工检查清单</a>
+</nav>
+<main>
+<h1>StaffOS · 数字员工平台</h1>
+<p class="sub">写代码前期所有准备工作，一页看全：技术方案、实现设计、前端页面展示、数据模型、API、评测与分期门禁。</p>
+<div class="hero"><b>企业像招人一样雇 AI 员工。</b><br>
+中小企业、个体户、自由职业者和个人用户，按岗位雇佣 AI 员工。每个数字员工有岗位说明书、工具权限、数据范围、预算和考核指标；雇主派活、审批、看绩效，平台负责入职配置、运行治理和培训升级。
+<div class="tags"><span class="tag">人群多</span><span class="tag">企业挂钩但不只企业</span><span class="tag">比较全乎</span><span class="tag">每 Agent 明确授予</span><span class="tag">仓库 github.com/xiyangsuna/StaffOS</span></div></div>
+
+<h2 id="pos">1 定位与人群</h2>
+<div class="grid">
+<div class="card"><h4>企业雇主（付费主力）</h4><p>中小企业老板与部门负责人。省人力是付费理由，按员工数 + 任务量收费，接飞书/钉钉/企微、CRM、ERP、店铺。</p></div>
+<div class="card"><h4>个体户与自由职业者</h4><p>一个人就是一支团队：客服、运营、财务、内容各雇一个，审批权在自己手里。</p></div>
+<div class="card"><h4>个人用户</h4><p>雇一个行政/内容助理处理日常事务，人群最大、传播最广，免费额度引流。</p></div>
+<div class="card"><h4>四岗映射</h4><p>Agent 开发看编排与授予网关；AI 应用看 RAG 与全栈；FDE 看入职配置交付；AI 测试看上岗考试与绩效评测。依据 Boss 189 JD 高频。</p></div>
+</div>
+<div class="note">差异化一句话：不是又一个 Agent 聊天框，而是<b>雇佣关系产品化</b>——岗位说明书、入职考试、权限授予、绩效考核、培训升级，全链路可审计。</div>
+
+<h2 id="jobs">2 岗位目录与能力授予</h2>
+<table><tr><th>岗位</th><th>干什么</th><th>授予（工具 / 数据 / 权限）</th><th>考核指标</th><th>期</th></tr>
+<tr><td><b>客服员工</b></td><td>接待咨询、查订单/政策、回复草拟、工单分诊</td><td>只读知识库与订单；回复需审批；动钱永不授权</td><td>首次响应、解决率、错误承诺拦截</td><td>一期</td></tr>
+<tr><td><b>销售助理</b></td><td>线索整理、跟进提醒、纪要抽取、报价草拟</td><td>只读本团队 CRM；无外发权；报价参数人工确认</td><td>跟进及时率、纪要抽取 F1</td><td>二期</td></tr>
+<tr><td><b>数据分析员</b></td><td>查数、口径解释、报表草拟、异常提示</td><td>参数化只读 SQL；行列权限；结果带口径与截止时间</td><td>数值与口径双正确率</td><td>二期</td></tr>
+<tr><td><b>内容助理</b></td><td>选题卡、脚本、素材、复盘（接 TopicPilot）</td><td>公开/授权源；草拟；人工发布</td><td>采纳率、制作耗时</td><td>二期</td></tr>
+<tr><td><b>运营助理</b></td><td>选题、文案、数据日报（接 CommercePilot）</td><td>只读经营数据；发布需审批</td><td>采纳率、日报准确率</td><td>四期</td></tr>
+<tr><td><b>财务助理</b></td><td>票据 OCR、分类草拟、回款认领候选</td><td>只写草稿；不能过账付款；同额歧义转人工</td><td>匹配精确率、字段准确率</td><td>四期</td></tr>
+<tr><td><b>行政助理</b></td><td>纪要转待办、制度问答、申请发起、跟单</td><td>只读制度与本人记录；确认后建单；不能审批</td><td>自助完成率、办理耗时</td><td>四期</td></tr></table>
+
+<h2 id="ui">3 前端页面展示</h2>
+<p>白底精品工作台。运营端看员工干活，管理端管装备与权限。点下面页签切换页面稿：</p>
+<div class="tabs" id="tabs">
+<button class="on" data-t="m1">员工总览</button><button data-t="m2">岗位市场</button><button data-t="m3">入职向导</button>
+<button data-t="m4">工作台派活</button><button data-t="m5">绩效看板</button><button data-t="m6">管理后台</button>
+</div>
+
+<div class="mock on" id="m1"><div class="mockbar"><span class="dot" style="background:#f87171"></span><span class="dot" style="background:#fbbf24"></span><span class="dot" style="background:#34d399"></span> StaffOS / 员工总览</div>
+<div class="mockbody"><h3 style="margin-top:0">我的数字员工（4）</h3>
+<div class="emp"><div class="avatar" style="background:#2563eb">客</div><div style="flex:1"><b>客服员工 · 小客</b><br><span style="color:#6b7280;font-size:13px">正在处理 3 条咨询 · 今日已回复 42 条 · 待批准 2</span></div><span class="badge run">工作中</span></div>
+<div class="emp"><div class="avatar" style="background:#059669">销</div><div style="flex:1"><b>销售助理 · 小销</b><br><span style="color:#6b7280;font-size:13px">已整理 18 条线索 · 5 个跟进到期提醒</span></div><span class="badge">空闲</span></div>
+<div class="emp"><div class="avatar" style="background:#d97706">数</div><div style="flex:1"><b>数据分析员 · 小数</b><br><span style="color:#6b7280;font-size:13px">周报草稿待确认 · 本月查数 96 次</span></div><span class="badge wait">待批准</span></div>
+<div class="emp"><div class="avatar" style="background:#7c3aed">内</div><div style="flex:1"><b>内容助理 · 小内</b><br><span style="color:#6b7280;font-size:13px">今日选题卡 10 张已生成</span></div><span class="badge">空闲</span></div>
+<div class="kpi"><div><b>1,284</b><span>本月完成任务</span></div><div><b>96.2%</b><span>任务完成率</span></div><div><b>312</b><span>本月消耗 credits</span></div><div><b>0</b><span>越权拦截漏放</span></div></div>
+</div></div>
+
+<div class="mock" id="m2"><div class="mockbar"><span class="dot" style="background:#f87171"></span><span class="dot" style="background:#fbbf24"></span><span class="dot" style="background:#34d399"></span> StaffOS / 岗位市场</div>
+<div class="mockbody"><h3 style="margin-top:0">雇一个数字员工</h3><div class="grid">
+<div class="card"><h4>客服员工</h4><p>接待咨询、查订单、回复草拟<br>权限：只读知识库 · 回复需审批<br><b>¥299/月起</b> · 可沙箱试用</p></div>
+<div class="card"><h4>销售助理</h4><p>线索整理、跟进提醒、纪要抽取<br>权限：只读 CRM · 无外发权<br><b>¥399/月起</b></p></div>
+<div class="card"><h4>数据分析员</h4><p>查数、口径解释、报表草拟<br>权限：只读 SQL · 行列权限<br><b>¥499/月起</b></p></div>
+<div class="card"><h4>内容助理</h4><p>选题、脚本、素材、复盘<br>权限：授权源 · 人工发布<br><b>¥299/月起</b></p></div>
+</div><p style="color:#6b7280;font-size:13px">价格为产品设计示意，非真实售价。</p></div></div>
+
+<div class="mock" id="m3"><div class="mockbar"><span class="dot" style="background:#f87171"></span><span class="dot" style="background:#fbbf24"></span><span class="dot" style="background:#34d399"></span> StaffOS / 入职向导</div>
+<div class="mockbody"><h3 style="margin-top:0">客服员工入职</h3>
+<div class="flow"><span class="step">1 选岗位</span><span class="arrow">→</span><span class="step">2 接知识库/店铺</span><span class="arrow">→</span><span class="step">3 设权限与预算</span><span class="arrow">→</span><span class="step">4 上岗考试</span><span class="arrow">→</span><span class="step">5 正式上岗</span></div>
+<table><tr><th>授予项</th><th>设置</th></tr>
+<tr><td>工具白名单</td><td>知识库检索、订单查询、工单创建</td></tr>
+<tr><td>数据范围</td><td>本店商品与政策文档、本店订单（只读）</td></tr>
+<tr><td>写权限</td><td>回复草拟（发送需审批）；退款永不授权</td></tr>
+<tr><td>预算</td><td>每日 50 credits，超限降级并提醒雇主</td></tr>
+<tr><td>上岗考试</td><td>40 条金标咨询，回答+引用正确率 ≥90% 才上岗</td></tr></table>
+</div></div>
+
+<div class="mock" id="m4"><div class="mockbar"><span class="dot" style="background:#f87171"></span><span class="dot" style="background:#fbbf24"></span><span class="dot" style="background:#34d399"></span> StaffOS / 工作台</div>
+<div class="mockbody"><h3 style="margin-top:0">派活给客服员工</h3>
+<div class="note">雇主：把今天没回复的咨询处理一下，退款类的先别回，列给我看。</div>
+<div class="flow"><span class="step">意图识别</span><span class="arrow">→</span><span class="step">拆解 3 步</span><span class="arrow">→</span><span class="step">查知识库+订单</span><span class="arrow">→</span><span class="step">草拟 12 条回复</span><span class="arrow">→</span><span class="step">退款类 2 条转人工清单</span></div>
+<div class="card"><h4>待批准（2）</h4><p>回复草稿 #A12：引用退换货政策第 3 条，置信度 verified<br>回复草稿 #A13：引用物流时效说明，置信度 partial（缺承运商确认）</p>
+<p style="margin-top:10px"><span class="badge">批准发送</span> <span class="badge wait">改一下</span> <span class="badge" style="background:#fef2f2;color:#dc2626">拒绝</span></p></div>
+<p style="color:#6b7280;font-size:13px">全程流式可见：意图 → 拆解 → 工具调用 → 反思 → 结论，最大静默 ≤6s，绝不无声卡死。</p>
+</div></div>
+
+<div class="mock" id="m5"><div class="mockbar"><span class="dot" style="background:#f87171"></span><span class="dot" style="background:#fbbf24"></span><span class="dot" style="background:#34d399"></span> StaffOS / 绩效看板</div>
+<div class="mockbody"><h3 style="margin-top:0">客服员工 · 本月绩效</h3>
+<div class="kpi"><div><b>94.6%</b><span>回答+引用正确率</span></div><div><b>18%</b><span>人工修改率</span></div><div><b>0</b><span>错误承诺漏放</span></div><div><b>2.1</b><span>单任务 credits 中位</span></div></div>
+<p>完成率</p><div class="bar"><i style="width:96%"></i></div>
+<p>引用可核查率</p><div class="bar"><i style="width:98%"></i></div>
+<p>Badcase 归因：检索未命中 5 · 政策版本旧 3 · 工具超时 2 → 培训建议：更新政策库并补金标 10 条，回归通过后升级 v1.3。</p>
+<p style="color:#6b7280;font-size:13px">数字为页面稿示意，实测后以真实分子/分母替换。</p></div></div>
+
+<div class="mock" id="m6"><div class="mockbar"><span class="dot" style="background:#f87171"></span><span class="dot" style="background:#fbbf24"></span><span class="dot" style="background:#34d399"></span> StaffOS / 管理后台</div>
+<div class="mockbody"><h3 style="margin-top:0">治理配置</h3>
+<table><tr><th>配置</th><th>内容</th></tr>
+<tr><td>工具目录</td><td>MCP 工具注册、健康检查、白名单</td></tr>
+<tr><td>能力授予</td><td>每员工工具/数据/读写/预算/有效期，网关强制校验</td></tr>
+<tr><td>模型路由</td><td>每岗位可选模型，不硬编码；成本与质量档位</td></tr>
+<tr><td>评测门禁</td><td>金标集、Judge、回归门禁、故障注入</td></tr>
+<tr><td>审计</td><td>每次工具调用、审批 decided_by、预算台账</td></tr></table></div></div>
+
+<h2 id="tech">4 技术方案</h2>
+<div class="arch">
+<div class="layer"><b>前端</b> Vite + React + TypeScript · 白底默认 · 员工总览 / 岗位市场 / 入职向导 / 工作台 / 绩效看板 / 管理后台</div>
+<div class="layer"><b>接入层</b> 飞书 / 钉钉 / 企微应用 · CRM / ERP / 店铺 API · 表格与文档导入 · Webhook</div>
+<div class="layer"><b>编排层</b> LangGraph 状态机：意图 → 拆解 → 分派 → 工具 → 反思 → 审批 → 交付（SSE 流式事件，可重放）</div>
+<div class="layer"><b>工具网关</b> MCP 工具注册表 + capability grant 校验 + 预算台账 + 审计（模型提议，网关执行）</div>
+<div class="layer"><b>岗位执行器</b> 提示词 + 工具白名单 + 产物 schema 校验（薄层自研）；复用 CommercePilot / TopicPilot</div>
+<div class="layer"><b>数据层</b> PostgreSQL + pgvector（员工级记忆域隔离）· Redis 队列 · 对象存储</div>
+<div class="layer"><b>评测层</b> 金标集 + 规则/LLM Judge + Badcase 归因 + 故障注入 + CI 门禁 + trace</div>
+</div>
+<ul>
+<li><b>模型可选择、不硬编码</b>：每岗位可配不同模型与档位，简单任务快路径，复杂任务强模型。</li>
+<li><b>零 mock、真证据</b>：结论挂来源与引用定位；网页抽取标「待核验」；终态只有 verified / partial。</li>
+<li><b>性能预算</b>：核心读 P95 ≤200ms、任务受理 p95 ≤1s、首内容 ≤2s、最大静默 ≤6s。</li>
+<li><b>部署</b>：Docker Compose 一键起；生产构建不烘入 localhost API 基址，构建后 grep 验证。</li>
+</ul>
+
+<h2 id="data">5 数据模型（核心表）</h2>
+<pre><code>employers        雇主（企业/个体/个人，套餐与配额）
+job_templates    岗位模板（说明书、工具面、考核口径、版本）
+employees        数字员工实例（雇主、岗位、版本、状态、记忆域）
+grants           能力授予（工具白名单/数据范围/读写/预算/有效期/审批档）
+tasks / steps    任务与步骤（状态机、依赖、重试、归因）
+artifacts        结构化产物（版本化、哈希、schema 版本）
+evidence         证据条目（来源/定位/片段/时间/哈希/核验状态）
+approvals        审批记录（模式、decided_by、参数绑定）
+cost_ledger      成本台账（任务/步骤/员工，含失败重试）
+eval_sets/cases  金标集与用例（开发集/冻结盲测分离）
+eval_runs        评测运行（分数、漏拦/误拦、Judge 一致性）
+badcases         失败归因（模型/Prompt/检索/工具/数据）
+audit_events     审计事件（工具调用、授权判定、状态转移）</code></pre>
+
+<h2 id="api">6 API 设计（首版）</h2>
+<table><tr><th>接口</th><th>用途</th></tr>
+<tr><td><code>GET /api/job-templates</code></td><td>岗位市场列表与详情</td></tr>
+<tr><td><code>POST /api/employees</code></td><td>雇佣员工（选岗位 → 入职配置）</td></tr>
+<tr><td><code>PUT /api/employees/{id}/grants</code></td><td>设置能力授予（工具/数据/预算/审批档）</td></tr>
+<tr><td><code>POST /api/employees/{id}/exam</code></td><td>上岗考试（金标任务，通过才上岗）</td></tr>
+<tr><td><code>POST /api/tasks</code> · <code>GET /api/tasks/{id}/events</code></td><td>派活与 SSE 流式进度（按 seq 可重放）</td></tr>
+<tr><td><code>POST /api/approvals/{id}/decide</code></td><td>审批决定（绑定参数，改参数重审）</td></tr>
+<tr><td><code>GET /api/employees/{id}/performance</code></td><td>绩效：完成率/错误率/修改率/成本/拦截</td></tr>
+<tr><td><code>POST /api/employees/{id}/upgrade</code></td><td>培训升级（回归通过才生效，可回滚）</td></tr></table>
+
+<h2 id="flow">7 运行流程与状态机</h2>
+<div class="flow"><span class="step">雇主派活</span><span class="arrow">→</span><span class="step">意图识别</span><span class="arrow">→</span><span class="step">拆解 todo</span><span class="arrow">→</span><span class="step">计划审批（按档位）</span><span class="arrow">→</span><span class="step">工具调用（网关校验）</span><span class="arrow">→</span><span class="step">反思核查</span><span class="arrow">→</span><span class="step">交付 verified/partial</span></div>
+<pre><code>任务：draft → planned → awaiting_approval → running → awaiting_review → delivered
+旁路：paused（暂停/改派）· failed（穷尽重试带归因）· cancelled
+步骤：pending → running → succeeded / awaiting_approval / retrying / failed / skipped
+规则：单步失败先自动修复（拓宽查询、切换来源、重试），穷尽才降级+缺口清单；
+     只有雇主侧缺项（资料、授权、决策）才停并给行动卡。</code></pre>
+
+<h2 id="grant">8 能力授予网关（核心卖点）</h2>
+<div class="note"><b>模型只能提议动作，工具网关才有权执行。</b>每次调用取「雇主权限 ∩ 岗位授权 ∩ 员工 grant」交集，默认拒绝；越权请求不触达下游，零下游调用可实测。</div>
+<table><tr><th>授予维度</th><th>例子</th><th>强制方式</th></tr>
+<tr><td>工具白名单</td><td>客服只能用知识库检索、订单查询、工单创建</td><td>网关按员工身份校验工具名</td></tr>
+<tr><td>数据范围</td><td>只读本店订单、只看本团队 CRM</td><td>服务端注入租户/范围过滤，SQL 行列权限</td></tr>
+<tr><td>读写权限</td><td>回复只能草拟，发送需审批；退款永不授权</td><td>写操作分档：自动 / 审批 / 禁用</td></tr>
+<tr><td>预算</td><td>每日 50 credits，含失败重试</td><td>原子预占、超限降级或审批追加</td></tr>
+<tr><td>有效期与撤销</td><td>授权到期失效，雇主随时撤权</td><td>重试/恢复时重新验权</td></tr>
+<tr><td>幂等与审计</td><td>重复回调不产生第二张工单</td><td>幂等键 + 全量审计事件</td></tr></table>
+
+<h2 id="eval">9 评测 · 绩效 · 培训</h2>
+<ul>
+<li><b>上岗考试</b>：每岗位金标集，开发集与冻结盲测分离；不过线不上岗。</li>
+<li><b>绩效口径</b>：完成率、回答+引用正确率、人工修改率、错误承诺漏放、越权拦截、单任务成本中位/P95、P95 延迟。报告写原始分子/分母。</li>
+<li><b>Judge</b>：规则 Judge + LLM Judge + 人工校准（kappa），门禁由确定性规则决定 PASS / BLOCK / REVIEW，不由模型投票。</li>
+<li><b>故障注入</b>：超时、越权调用、提示注入、重复调用、过期授权，进 CI 回归。</li>
+<li><b>培训升级</b>：Badcase 五分类归因 → 优化（补金标/改提示词/更新知识库）→ 回归通过才升级版本，旧版可回滚。</li>
+<li><b>单 Agent 基线对照</b>：同一批样本同预算跑无分权基线，证明多 Agent 与授予机制的增益。</li>
+</ul>
+
+<h2 id="borrow">10 借用清单（铁律：有现成实现直接集成）</h2>
+<table><tr><th>能力</th><th>采用</th><th>方式</th></tr>
+<tr><td>编排</td><td>LangGraph</td><td>集成，只用 StateGraph 状态机</td></tr>
+<tr><td>工具接入</td><td>MCP Python SDK</td><td>集成，暴露少量固定工具；鉴权自研网关</td></tr>
+<tr><td>向量检索</td><td>pgvector</td><td>集成，员工级记忆域隔离</td></tr>
+<tr><td>评测断言</td><td>promptfoo 或 DeepEval</td><td>二选一，开工前核许可证/活跃度定版</td></tr>
+<tr><td>测试</td><td>pytest / Playwright</td><td>集成，增量测试 + 冒烟，批次门禁全量</td></tr>
+<tr><td>部署</td><td>Docker Compose</td><td>集成，一键起全栈</td></tr>
+<tr><td>UX 参考</td><td>Dify / Coze、CrewAI、Langfuse</td><td>只学模式，不集成代码</td></tr>
+<tr><td>自研薄层</td><td>岗位说明书 schema、授予网关、绩效培训闭环</td><td>无成熟产品覆盖，自研</td></tr></table>
+
+<h2 id="plan">11 实现计划与门禁</h2>
+<table><tr><th>期</th><th>周期</th><th>交付</th><th>出口门禁</th></tr>
+<tr><td>一期 单员工闭环</td><td>第 1–2 周</td><td>客服员工：入职配置、工作台派活审批、绩效出数</td><td>40 条留出样本回答+引用正确 ≥90%；越权全拦截；基线对照出增益</td></tr>
+<tr><td>二期 多员工与市场</td><td>第 3–5 周</td><td>销售助理、数据分析员、内容助理；岗位市场与入职向导</td><td>新岗位只新增业务适配，治理逻辑零复制；每岗位金标出数</td></tr>
+<tr><td>三期 绩效与培训</td><td>第 6–8 周</td><td>绩效看板、Badcase 归因、培训升级回滚、计费台账、部署验收</td><td>非作者 60 分钟跑通雇员工完成任务；注入越权 CI 阻断</td></tr>
+<tr><td>四期 后置</td><td>8 周后</td><td>财务/行政/运营岗位、企业私有化、技能包生态</td><td>按真实雇主反馈排</td></tr></table>
+<div class="note warn">首版砍掉：真实支付结算、多租户计费系统、任意工具接入、员工间自由闲聊（结构化交接）。</div>
+
+<h2 id="tree">12 目录结构（拟）</h2>
+<pre><code>StaffOS/
+├─ README.md
+├─ docs/                 蓝图、本页、OpenSpec 规格、借用决策记录
+├─ backend/
+│  ├─ app/
+│  │  ├─ api/            岗位市场、员工、任务、审批、绩效
+│  │  ├─ kernel/         LangGraph 编排、状态机、流式事件
+│  │  ├─ gateway/        capability grant 网关、预算、审计
+│  │  ├─ employees/      岗位执行器（客服/销售/数据/内容…）
+│  │  ├─ tools/          MCP 工具注册与适配
+│  │  ├─ memory/         员工级记忆域（pgvector）
+│  │  └─ eval/           金标集、Judge、归因、门禁
+│  └─ tests/
+├─ frontend/             Vite+React+TS 白底工作台
+└─ docker-compose.yml</code></pre>
+
+<h2 id="risk">13 风险与待确认</h2>
+<ul>
+<li><b>做成展示墙没人雇</b> → 一期只做客服一个岗位、真实咨询、绩效出数再扩。</li>
+<li><b>权限事故</b> → 网关默认拒绝、审批绑定参数、幂等、审计全留痕。</li>
+<li><b>成本失控</b> → 员工级预算、台账含重试、超限降级。</li>
+<li><b>与 CommercePilot 重叠</b> → 它是被雇的运营团队，StaffOS 是雇主侧平台，数字分开报。</li>
+<li><b>待确认</b>：一期真实咨询数据来源（自有店铺脱敏是否可用）；8 周三期节奏；编码派 Qoder CLI 还是 Muse 直接写。</li>
+</ul>
+
+<h2 id="pitch">14 面试叙事（3 分钟）</h2>
+<ol>
+<li><b>0:00–0:40</b> 谁在雇、省什么人力：小商家雇客服员工的真实场景。</li>
+<li><b>0:40–1:40</b> 现场雇一个员工：选岗位 → 接知识库 → 设权限预算 → 上岗考试 → 派活 → 审批 → 交付；再演示越权被网关挡住、零下游调用。</li>
+<li><b>1:40–2:30</b> 绩效看板：完成率、错误率、成本、Badcase 归因与培训升级前后对比；新岗位接入哪些逻辑一行没复制。</li>
+<li><b>2:30–3:00</b> 诚实边界：验了什么、没验什么、下一期补什么。</li>
+</ol>
+
+<h2 id="check">15 开工检查清单</h2>
+<div class="check">
+<label><input type="checkbox" checked> 方向定版：数字员工平台（全乎 / 人群多 / 企业挂钩不只企业）</label>
+<label><input type="checkbox" checked> 起名 StaffOS，公开仓库已建，README + 蓝图已推并回读验证</label>
+<label><input type="checkbox" checked> 本页：技术方案、前端展示、数据模型、API、评测、分期门禁</label>
+<label><input type="checkbox"> OpenSpec 规格：岗位说明书 schema、授予网关、状态机、评测门禁（validate --strict）</label>
+<label><input type="checkbox"> 借用定版：promptfoo / DeepEval 二选一，核许可证与活跃度</label>
+<label><input type="checkbox"> 一期数据：一期客服真实咨询脱敏样本与 40 条金标</label>
+<label><input type="checkbox"> 仓库骨架：backend / frontend / docker-compose / CI</label>
+<label><input type="checkbox"> 一期开发：客服员工闭环 → 门禁验收 → 截图给雇主确认 → 推送</label>
+</div>
+<footer>StaffOS · 数字员工平台 · 写代码前期准备全案 · 2026-12-25 · 指标均为验收目标，实测后以真实分子/分母替换。</footer>
+</main>
+</div>
+<script>
+document.querySelectorAll('#tabs button').forEach(function(b){
+ b.addEventListener('click',function(){
+  document.querySelectorAll('#tabs button').forEach(function(x){x.classList.remove('on')});
+  document.querySelectorAll('.mock').forEach(function(x){x.classList.remove('on')});
+  b.classList.add('on');document.getElementById(b.dataset.t).classList.add('on');
+ });
+});
+</script>
+</body>
+</html>
