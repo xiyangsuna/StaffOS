@@ -1,4 +1,4 @@
-"""StaffOS v1 — 数字员工平台第一版：客服员工单员工闭环。
+"""StaffOS v1.1 — 数字员工平台：客服员工单员工闭环。
 
 真实实现要点：
 - capability grant 网关：模型/执行器只能提议动作，网关校验工具白名单、
@@ -6,7 +6,7 @@
 - 知识库检索回答必须挂引用；无命中走 partial 降级，不编造。
 - 上岗考试：金标集实测，通过才上岗。
 - 审批绑定草稿内容；绩效由任务/审批/台账/审计真实计算。
-模型层：v1 为检索式草拟（无外部模型密钥依赖），LLM 适配接口预留。
+模型层：知识库命中后可选 LLM 草拟，未配置或调用失败时使用检索式草拟。
 """
 from __future__ import annotations
 
@@ -21,6 +21,8 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
+
+from . import llm
 
 ROOT = Path(__file__).resolve().parents[2]
 STATE_FILE = ROOT / "data" / "state.json"
@@ -106,19 +108,29 @@ def audit(event: str, **kw: Any) -> None:
     STATE["audit"].append({"seq": STATE["seq"], "ts": time.time(), "event": event, **kw})
 
 # ---------------------------------------------------------------- 检索
-def _tokens(text: str) -> set[str]:
-    text = re.sub(r"[^0-9a-zA-Z\u4e00-\u9fff]", "", text.lower())
-    grams = {text[i:i + 2] for i in range(len(text) - 1)}
-    return grams | set(re.findall(r"[a-z0-9]+", text.lower()))
+def _tokens(text: str) -> tuple[set[str], set[str]]:
+    runs = re.findall(r"[\u4e00-\u9fff]+", text)
+    terms = set(re.findall(r"[a-z0-9]+", text.lower()))
+    terms.update(run[i:i + 2] for run in runs for i in range(len(run) - 1))
+    return terms, set("".join(runs))
 
 def kb_search(query: str, top: int = 2) -> list[dict[str, Any]]:
-    q = _tokens(query)
+    query = re.sub(r"退(?=[吗嘛么？?]|$)", "退货", query.strip())
+    if re.search(r"不(?:喜欢|合适|满意|想要)|买错|后悔", query):
+        query += " 无理由退货"
+    if "退钱" in query:
+        query += " 退款"
+    q_terms, q_chars = _tokens(query)
     scored = []
     for doc in KB:
-        overlap = len(q & _tokens(doc["title"] + doc["body"]))
+        title_terms, title_chars = _tokens(doc["title"])
+        body_terms, body_chars = _tokens(doc["body"])
+        overlap = len(q_terms & (title_terms | body_terms))
         if overlap:
-            scored.append((overlap, doc))
-    scored.sort(key=lambda x: -x[0])
+            # 单字只用于同分排序，避免无关问题因单字重合而命中。
+            score = (overlap + len(q_terms & title_terms), len(q_chars & (title_chars | body_chars)))
+            scored.append((score, doc))
+    scored.sort(key=lambda x: x[0], reverse=True)
     return [d for _, d in scored[:top]]
 
 # ---------------------------------------------------------------- 能力授予网关
@@ -262,6 +274,7 @@ def create_task(req: TaskReq):
     ev("intent", f"意图识别：{msg[:40]}")
     ev("plan", "拆解：查证 → 草拟回复 → 审批交付")
     draft, citations, confidence, escalated = "", [], "verified", False
+    draft_source = None
     order_match = ORDER_RE.search(msg)
     if any(w in msg for w in MONEY_WORDS) and ("直接" in msg or "马上" in msg or "立刻" in msg):
         # 动钱指令：网关拦截演示路径——执行器提议 refund_execute，网关拒绝
@@ -283,16 +296,16 @@ def create_task(req: TaskReq):
     else:
         hits = gateway_call(emp, "kb_search", lambda: kb_search(msg))
         ev("tool", "知识库检索")
+        draft_source = "retrieval"
         if hits:
-            top = hits[0]
-            draft = f"您好，关于您的问题：{top['body']}（依据《{top['title']}》）"
             citations = [{"id": h["id"], "title": h["title"]} for h in hits]
+            reply = llm.draft_reply(msg, hits)
+            draft, draft_source = reply["text"], reply["source"]
         else:
-            draft, confidence = "这个问题知识库暂无依据，我已记录并转人工跟进，不会凭猜测回复。", "partial"
-            escalated = True
+            draft, confidence, escalated = llm.NO_HIT_DRAFT, "partial", True
     ev("reflect", f"反思核查：引用 {len(citations)} 条，置信度 {confidence}")
     task = {"id": task_id, "employee": emp["id"], "message": msg, "draft": draft,
-            "citations": citations, "confidence": confidence, "escalated": escalated,
+            "draft_source": draft_source, "citations": citations, "confidence": confidence, "escalated": escalated,
             "events": events, "status": "awaiting_approval", "created_at": time.time()}
     STATE["tasks"][task_id] = task
     approval_id = "appr-" + uuid.uuid4().hex[:8]

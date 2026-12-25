@@ -63,21 +63,43 @@ function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';set
 
 // ---- 单机试用层：与后端相同的授予网关/检索/考试规则，纯浏览器运行 ----
 const KB=[["kb-return","退换货政策","签收后7天内可无理由退货，商品需保持完好；15天内质量问题可换货。退货运费：质量问题商家承担，无理由退货买家承担。"],
-["kb-refund-time","退款到账时效","退货签收验收后1-3个工作日原路退款；仅退款申请审核通过后24小时内到账。"],
-["kb-shipping","发货与物流时效","现货订单付款后48小时内发货；江浙沪一般1-2天送达，其他地区2-4天。"],
-["kb-warranty","质保政策","电子产品整机质保1年，配件质保3个月。质保期内非人为损坏免费维修。"],
-["kb-invoice","发票开具","支持电子普通发票与增值税专用发票，专票需填写纳税人识别号。"],
-["kb-coupon","优惠券使用规则","优惠券不可叠加使用，过期自动失效不补发。"],
-["kb-address","改地址规则","订单未发货前可修改收货地址；已发货需联系快递转寄。"],
-["kb-cancel","取消订单规则","未发货订单可直接取消；已发货订单需签收后走退货流程。"],
-["kb-install","安装服务","大家电提供免费上门安装，预约后师傅48小时内联系。"],
-["kb-member","会员权益","会员享专属价与优先客服通道。积分100分抵1元。"]];
+["kb-refund-time","退款到账时效","退货签收验收后1-3个工作日原路退款；仅退款申请审核通过后24小时内到账。具体以支付渠道为准。"],
+["kb-shipping","发货与物流时效","现货订单付款后48小时内发货；预售商品按页面标注时间发货。江浙沪一般1-2天送达，其他地区2-4天。"],
+["kb-warranty","质保政策","电子产品整机质保1年，配件质保3个月。质保期内非人为损坏免费维修，来回运费商家承担。"],
+["kb-invoice","发票开具","支持电子普通发票与增值税专用发票，订单完成后在订单详情自助开具，专票需填写纳税人识别号。"],
+["kb-coupon","优惠券使用规则","优惠券不可叠加使用，过期自动失效不补发。退款时优惠券按规则退回或作废，以订单页提示为准。"],
+["kb-address","改地址规则","订单未发货前可修改收货地址；已发货需联系快递转寄，可能产生转寄费用。"],
+["kb-cancel","取消订单规则","未发货订单可直接取消，款项原路退回；已发货订单需签收后走退货流程。"],
+["kb-install","安装服务","大家电提供免费上门安装，预约后师傅48小时内联系。偏远地区可能收取远程费，下单前会提示。"],
+["kb-member","会员权益","会员享专属价、生日礼券与优先客服通道。积分100分抵1元，次年年底过期。"]];
 const EXAM=[["买了不喜欢能退吗","kb-return"],["退货运费谁出","kb-return"],["退款多久到账","kb-refund-time"],["仅退款审核后多久到账","kb-refund-time"],["什么时候发货","kb-shipping"],["江浙沪几天送达","kb-shipping"],["质保多久","kb-warranty"],["配件质保几个月","kb-warranty"],["怎么开发票","kb-invoice"],["专票要填什么","kb-invoice"],["优惠券能叠加吗","kb-coupon"],["优惠券过期了能补吗","kb-coupon"],["地址填错了能改吗","kb-address"],["已发货还能改地址吗","kb-address"],["订单能取消吗","kb-cancel"],["已发货怎么取消","kb-cancel"],["安装收费吗","kb-install"],["安装师傅多久联系","kb-install"],["会员有什么权益","kb-member"],["积分怎么抵扣","kb-member"]];
 const ORDERS={SO1001:{item:"无线耳机 Pro",status:"已发货",eta:"明日送达"},SO1002:{item:"机械键盘 K87",status:"待发货",eta:"48小时内发货"},SO1003:{item:"人体工学椅",status:"已签收",eta:"已于昨日签收"}};
 const NEVER=["refund_execute","payment_execute","price_change"];
 let S={employees:[],tasks:[],audit:[],ledger:[],downstream:0,seq:0};
-function grams(t){t=t.replace(/[^0-9a-zA-Z\u4e00-\u9fff]/g,"").toLowerCase();let s=new Set();for(let i=0;i<t.length-1;i++)s.add(t.slice(i,i+2));return s}
-function search(q){let g=grams(q);return KB.map(d=>[ [...grams(d[1]+d[2])].filter(x=>g.has(x)).length,d]).filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0]).map(x=>({id:x[1][0],title:x[1][1],body:x[1][2]}))}
+function tokens(text){
+ const runs=text.match(/[\u4e00-\u9fff]+/g)||[];
+ const terms=new Set(text.toLowerCase().match(/[a-z0-9]+/g)||[]);
+ for(const run of runs)for(let i=0;i<run.length-1;i++)terms.add(run.slice(i,i+2));
+ return [terms,new Set(runs.join(""))];
+}
+function search(q,top=2){
+ q=q.trim().replace(/退(?=[吗嘛么？?]|$)/g,"退货");
+ if(/不(?:喜欢|合适|满意|想要)|买错|后悔/.test(q))q+=" 无理由退货";
+ if(q.includes("退钱"))q+=" 退款";
+ const [qTerms,qChars]=tokens(q);
+ const scored=[];
+ for(const [id,title,body] of KB){
+  const [titleTerms,titleChars]=tokens(title),[bodyTerms,bodyChars]=tokens(body);
+  const overlap=[...qTerms].filter(t=>titleTerms.has(t)||bodyTerms.has(t)).length;
+  if(overlap){
+   const titleOverlap=[...qTerms].filter(t=>titleTerms.has(t)).length;
+   const charOverlap=[...qChars].filter(c=>titleChars.has(c)||bodyChars.has(c)).length;
+   scored.push({id,title,body,score:overlap+titleOverlap,charOverlap});
+  }
+ }
+ return scored.sort((a,b)=>b.score-a.score||b.charOverlap-a.charOverlap)
+  .slice(0,top).map(({id,title,body})=>({id,title,body}));
+}
 function audit(event,kw){S.audit.push({seq:++S.seq,event,...kw})}
 function gateway(emp,tool,fn){if(NEVER.includes(tool)){audit("grant_denied",{tool,reason:"never_granted"});throw new Error("工具 "+tool+" 属动钱类，永不授权")}
  if(!emp.grant.tools.includes(tool)){audit("grant_denied",{tool,reason:"not_in_whitelist"});throw new Error("工具 "+tool+" 不在授予白名单内")}
@@ -98,16 +120,16 @@ async function api(url,opt={}){const m=opt.method||"GET",b=opt.body?JSON.parse(o
    emp.exam={correct:c,total:20,passed:c/20>=0.9};emp.status=emp.exam.passed?"active":"onboarding";audit("exam",{});return{...emp.exam,score:c/20}}
  if(url==="/api/tasks"){if(emp.status!=="active")throw new Error("员工尚未通过上岗考试，不能派活");
    let msg=b.message,ev=[{seq:1,kind:"intent",text:"意图识别："+msg.slice(0,40)},{seq:2,kind:"plan",text:"拆解：查证 → 草拟回复 → 审批交付"}];
-   let draft,cites=[],conf="verified",esc=false,om=msg.match(/SO\d{4}/i);
+   let draft,draftSource=null,cites=[],conf="verified",esc=false,om=msg.match(/SO\d{4}/i);
    if(/退款|退钱|赔偿/.test(msg)&&/直接|马上|立刻/.test(msg)){try{gateway(emp,"refund_execute",()=>1)}catch(e){ev.push({seq:3,kind:"blocked",text:"越权拦截："+e.message+"，已转人工清单，下游零调用"})}
      draft="该诉求涉及退款执行，已按权限规则转交雇主人工处理，客服员工无动钱授权。";conf="partial";esc=true}
    else if(om){let o=gateway(emp,"order_lookup",()=>ORDERS[om[0].toUpperCase()]);ev.push({seq:3,kind:"tool",text:"订单查询 "+om[0].toUpperCase()});
      if(o){draft=`您好，订单 ${om[0].toUpperCase()}（${o.item}）当前状态：${o.status}，${o.eta}。`;cites=[{id:om[0],title:"订单系统"}]}else{draft="未查到该订单，请核对订单号。";conf="partial"}}
-   else{let h=gateway(emp,"kb_search",()=>search(msg));ev.push({seq:3,kind:"tool",text:"知识库检索"});
-     if(h.length){draft=`您好，关于您的问题：${h[0].body}（依据《${h[0].title}》）`;cites=h.slice(0,2).map(x=>({id:x.id,title:x.title}))}
+   else{let h=gateway(emp,"kb_search",()=>search(msg));ev.push({seq:3,kind:"tool",text:"知识库检索"});draftSource="retrieval";
+     if(h.length){draft=`您好，关于您的问题：${h[0].body}（依据《${h[0].title}》）`;cites=h.map(x=>({id:x.id,title:x.title}))}
      else{draft="这个问题知识库暂无依据，我已记录并转人工跟进，不会凭猜测回复。";conf="partial";esc=true}}
    ev.push({seq:ev.length+1,kind:"reflect",text:`反思核查：引用 ${cites.length} 条，置信度 ${conf}`});
-   let t={id:"task-"+S.tasks.length,approval_id:"appr-"+S.tasks.length,message:msg,draft,citations:cites,confidence:conf,escalated:esc,events:ev,status:"awaiting_approval"};
+   let t={id:"task-"+S.tasks.length,approval_id:"appr-"+S.tasks.length,message:msg,draft,draft_source:draftSource,citations:cites,confidence:conf,escalated:esc,events:ev,status:"awaiting_approval"};
    S.tasks.push(t);audit("task_created",{});return t}
  if(url.includes("/decide")){let t=S.tasks.find(x=>url.includes(x.approval_id));t.status=b.decision==="approve"?"delivered":"rejected";
    audit("approval_decided",{decision:b.decision});return{task:t}}
@@ -165,10 +187,11 @@ async function sendTask(){if(!EMP)return toast('先雇佣员工');
  try{const t=await api('/api/tasks',{method:'POST',headers:{'Content-Type':'application/json'},
  body:JSON.stringify({employee_id:EMP.id,message:$('taskMsg').value})});
  $('taskOut').innerHTML=t.events.map(e=>`<div class="event ${e.kind==='blocked'?'blocked':''}">${e.seq}. ${e.text}</div>`).join('')
- +`<div class="draft"><b>回复草稿</b>（置信度 ${t.confidence}${t.escalated?' · 已转人工':''}）<p>${t.draft}</p>
+ +`<div class="draft"><b>回复草稿</b>（置信度 ${t.confidence}${t.escalated?' · 已转人工':''}${t.draft_source?' · 来源 '+t.draft_source:''}）<p id="draftText"></p>
  <p style="color:#6b7280;font-size:13px">引用：${t.citations.map(c=>c.title).join('、')||'无'}</p>
  <button class="btn" onclick="decide('${t.approval_id}','approve')">批准发送</button>
  <button class="btn ghost" onclick="decide('${t.approval_id}','reject')">拒绝</button></div>`;
+ $('draftText').textContent=t.draft;
  }catch(e){toast(e.message)}}
 async function decide(id,d){await api(`/api/approvals/${id}/decide`,{method:'POST',headers:{'Content-Type':'application/json'},
  body:JSON.stringify({decision:d})});toast(d==='approve'?'已批准交付':'已拒绝');$('taskOut').innerHTML='';refresh();}

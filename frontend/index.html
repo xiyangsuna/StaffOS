@@ -106,10 +106,11 @@ async function sendTask(){if(!EMP)return toast('先雇佣员工');
  try{const t=await api('/api/tasks',{method:'POST',headers:{'Content-Type':'application/json'},
  body:JSON.stringify({employee_id:EMP.id,message:$('taskMsg').value})});
  $('taskOut').innerHTML=t.events.map(e=>`<div class="event ${e.kind==='blocked'?'blocked':''}">${e.seq}. ${e.text}</div>`).join('')
- +`<div class="draft"><b>回复草稿</b>（置信度 ${t.confidence}${t.escalated?' · 已转人工':''}）<p>${t.draft}</p>
+ +`<div class="draft"><b>回复草稿</b>（置信度 ${t.confidence}${t.escalated?' · 已转人工':''}${t.draft_source?' · 来源 '+t.draft_source:''}）<p id="draftText"></p>
  <p style="color:#6b7280;font-size:13px">引用：${t.citations.map(c=>c.title).join('、')||'无'}</p>
  <button class="btn" onclick="decide('${t.approval_id}','approve')">批准发送</button>
  <button class="btn ghost" onclick="decide('${t.approval_id}','reject')">拒绝</button></div>`;
+ $('draftText').textContent=t.draft;
  }catch(e){toast(e.message)}}
 async function decide(id,d){await api(`/api/approvals/${id}/decide`,{method:'POST',headers:{'Content-Type':'application/json'},
  body:JSON.stringify({decision:d})});toast(d==='approve'?'已批准交付':'已拒绝');$('taskOut').innerHTML='';refresh();}
