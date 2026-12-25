@@ -253,7 +253,7 @@ class ToolTryReq(BaseModel):
 # ---------------------------------------------------------------- API
 @app.get("/api/health")
 def health():
-    return {"ok": True, "version": "0.1.0", "employees": len(STATE["employees"])}
+    return {"ok": True, "version": "0.4.0", "employees": len(STATE["employees"])}
 
 @app.get("/api/job-templates")
 def job_templates():
@@ -268,7 +268,7 @@ def hire(req: HireReq):
         raise HTTPException(400, f"{tpl['name']} 将在后续版本开放雇佣")
     emp_id = "emp-" + uuid.uuid4().hex[:8]
     emp = {"id": emp_id, "name": req.name, "template_id": tpl["id"], "template_name": tpl["name"],
-           "status": "onboarding", "version": "v1.0", "created_at": time.time(),
+           "status": "onboarding", "version": "0.4.0", "created_at": time.time(),
            "grant": {"tools": list(tpl["tools"]), "data_scope": "本店知识库与订单（只读）",
                      "daily_budget": 50, "approval_mode": "per_item"},
            "exam": None}
