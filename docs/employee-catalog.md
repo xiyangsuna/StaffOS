@@ -24,8 +24,24 @@
 4. 内容工厂组：选题+编导+运营，发布人工审批。
 5. 研发支持组：开发助理+测试+文档，代码变更审批。
 
+## 雇佣组合 API（未发布）
+
+`GET /api/skill-packs` 返回 `skill_packs` 目录。首批包只用「示例，可整体替换」资料：
+
+| 技能包 | 现有任务 | 最低审批 |
+|---|---|---|
+| `metric_analysis` | 查预注册指标，不接收自由 SQL | `none`（任务产物仍待站内审批） |
+| `content_creation` | 授权选题与脚本草拟，不发布 | `per_item` |
+| `operations_reporting` | 根据示例经营数据写日报 | `per_item` |
+
+1. `POST /api/employees`：`{"template_id":"customer_service","skill_pack_ids":["content_creation","operations_reporting"]}`。省略技能等价于原岗位；未知包不雇佣。工具取合法并集，重复去除，审批从严。
+2. `POST /api/employees/{emp_id}/exam`：客服合并内容与运营，实测 **27/27**（20/20、4/4、3/3）；总分和每组均达 90% 才上岗。有效授予改变需重考；所有题目沿用原金标，仍消耗工具日额度。
+3. `POST /api/tasks`：`{"employee_id":"<emp_id>","skill_pack_id":"operations_reporting","message":"写今日经营日报"}`。不传 `skill_pack_id` 按主岗位处理，未选技能不调用下游；站内审批不等于外发。
+
+本批不提供界面选包、在岗换包、第三方上传、真实数据授权或分技能预算池。历史记录缺包字段按无包读取；需要回滚时先隔离组合员工并保存快照。
+
 ## 落地计划
-- v0.16.0 多员工协作先行结构化交接；v0.17.0 岗位市场支持技能包组合与模板发布。
+- v0.16.0 仍为多员工结构化交接；v0.17.0 的雇佣组合最小 API 已提前落地待验收，模板发布、评价与市场门禁仍待开发。
 - 新岗位接入只加模板+技能包+金标，治理零复制；每岗先写 OpenSpec。
 
 ## 用户自定义数字员工（扩展点）

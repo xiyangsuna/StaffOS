@@ -1,9 +1,7 @@
 import json
-import os
 import re
-from typing import Literal, TypedDict
+from typing import Callable, Literal, TypedDict
 
-import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 
@@ -114,7 +112,8 @@ def _partial(text: str) -> DraftReply:
     return {"text": text, "source": "retrieval", "citations": [], "confidence": "partial"}
 
 
-def draft_reply(question: str, hits: list[dict[str, str]]) -> DraftReply:
+def draft_reply(question: str, hits: list[dict[str, str]], *,
+                complete: Callable[[list[dict[str, str]]], dict | None] | None = None) -> DraftReply:
     if not hits:
         return _partial(NO_HIT_DRAFT)
     policy = _supported_policy(question, hits)
@@ -127,10 +126,7 @@ def draft_reply(question: str, hits: list[dict[str, str]]) -> DraftReply:
         "citations": [{"id": policy["id"], "title": policy["title"]}],
         "confidence": "verified",
     }
-    base_url = os.getenv("STAFFOS_LLM_BASE_URL", "").strip().rstrip("/")
-    api_key = os.getenv("STAFFOS_LLM_API_KEY", "").strip()
-    model = os.getenv("STAFFOS_LLM_MODEL", "").strip()
-    if not (base_url and api_key and model):
+    if complete is None:
         return fallback
 
     messages = [
@@ -142,26 +138,21 @@ def draft_reply(question: str, hits: list[dict[str, str]]) -> DraftReply:
         )},
         {"role": "user", "content": json.dumps({
             "question": question,
-            "references": [{k: policy[k] for k in ("id", "title", "body")}],
+            "references": [{k: policy[k] for k in ("id", "body")}],
         }, ensure_ascii=False)},
     ]
+    response = complete(messages)
+    if response is None:
+        return fallback
     try:
-        response = httpx.post(
-            f"{base_url}/chat/completions",
-            headers={"Authorization": f"Bearer {api_key}"},
-            json={"model": model, "messages": messages},
-            timeout=5.0,
-        )
-        if response.status_code != 200:
-            return fallback
-        choice = response.json()["choices"][0]
+        choice = response["choices"][0]
         if not isinstance(choice, dict) or choice.get("finish_reason") not in (None, "stop"):
             return fallback
         message = choice["message"]
         if not isinstance(message, dict) or message.get("tool_calls") or message.get("function_call"):
             return fallback
         content = message["content"]
-    except (httpx.HTTPError, httpx.InvalidURL, ValueError, KeyError, IndexError, TypeError):
+    except (KeyError, IndexError, TypeError):
         return fallback
 
     if not isinstance(content, str) or len(content) > _MAX_CONTENT_LENGTH:

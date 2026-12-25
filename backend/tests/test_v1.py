@@ -1,7 +1,7 @@
 import json
 import sys
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import AsyncMock, Mock
 
 import httpx
 import pytest
@@ -27,7 +27,10 @@ def llm_endpoint(monkeypatch):
     monkeypatch.setenv("STAFFOS_LLM_BASE_URL", base_url + "/")
     monkeypatch.setenv("STAFFOS_LLM_API_KEY", "test-key")
     monkeypatch.setenv("STAFFOS_LLM_MODEL", "test-model")
-    return base_url + "/chat/completions"
+    monkeypatch.setenv("STAFFOS_LLM_ALLOWED_HOSTS", "model.example")
+    with TestClient(m.app) as session:
+        monkeypatch.setattr(sys.modules[__name__], "client", session)
+        yield base_url + "/chat/completions"
 
 
 def hire_and_pass():
@@ -62,8 +65,8 @@ def test_grant_cannot_include_money_tool():
 
 
 def test_task_without_llm_config_keeps_retrieval_and_approval(monkeypatch):
-    post = Mock()
-    monkeypatch.setattr(httpx, "post", post)
+    post = AsyncMock()
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", post)
     emp, _ = hire_and_pass()
     t = client.post("/api/tasks", json={"employee_id": emp["id"], "message": "退货运费谁出？"}).json()
     assert t["confidence"] == "verified"
@@ -108,20 +111,21 @@ def assert_policy_draft(result, policy, source):
 def mock_llm_content(monkeypatch, endpoint, content):
     response = httpx.Response(200, request=httpx.Request("POST", endpoint),
                               json={"choices": [{"message": {"content": content}}]})
-    post = Mock(return_value=response)
-    monkeypatch.setattr(httpx, "post", post)
+    post = AsyncMock(return_value=response)
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", post)
     return post
 
 
 def test_llm_timeout_falls_back_to_retrieval(monkeypatch, llm_endpoint):
-    post = Mock(side_effect=httpx.ReadTimeout("mock timeout"))
-    monkeypatch.setattr(httpx, "post", post)
+    post = AsyncMock(side_effect=httpx.ReadTimeout("test timeout"))
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", post)
     emp, _ = hire_and_pass()
     question = "退货运费谁出？"
     t = client.post("/api/tasks", json={"employee_id": emp["id"], "message": question}).json()
     post.assert_called_once()
-    assert post.call_args.args == (llm_endpoint,)
-    assert post.call_args.kwargs["timeout"] == 5.0
+    request = post.call_args.args[0]
+    assert str(request.url) == llm_endpoint
+    assert request.extensions["timeout"] == {"connect": 1.0, "read": 2.0, "write": 1.0, "pool": 0.25}
     assert_policy_draft(t, m.kb_search(question)[0], "retrieval")
 
 
@@ -138,10 +142,13 @@ def test_llm_draft_uses_only_supported_policy(monkeypatch, llm_endpoint, questio
     emp, _ = hire_and_pass()
     t = client.post("/api/tasks", json={"employee_id": emp["id"], "message": question}).json()
     post.assert_called_once()
-    payload = post.call_args.kwargs["json"]
+    payload = json.loads(post.call_args.args[0].content)
+    assert payload["max_tokens"] == 256
     assert payload["model"] == "test-model"
     assert "tools" not in payload and "functions" not in payload
-    assert json.loads(payload["messages"][1]["content"]) == {"question": question, "references": [policy]}
+    assert json.loads(payload["messages"][1]["content"]) == {
+        "question": question, "references": [{"id": policy["id"], "body": policy["body"]}],
+    }
     assert_policy_draft(t, policy, "llm")
     assert t["status"] == "awaiting_approval"
 
@@ -198,8 +205,8 @@ def test_llm_insufficient_context_escalates_without_policy(monkeypatch, llm_endp
 def test_retrieval_hit_without_full_coverage_skips_model(monkeypatch, llm_endpoint, question):
     hits = m.kb_search(question)
     assert hits
-    post = Mock()
-    monkeypatch.setattr(httpx, "post", post)
+    post = AsyncMock()
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", post)
     emp, _ = hire_and_pass()
     t = client.post("/api/tasks", json={"employee_id": emp["id"], "message": question}).json()
     post.assert_not_called()
@@ -209,8 +216,8 @@ def test_retrieval_hit_without_full_coverage_skips_model(monkeypatch, llm_endpoi
 def test_policy_coverage_checks_retrieved_content_not_rank_or_id_alone(monkeypatch):
     question = "退货运费谁出？"
     policy, other_hit = m.kb_search(question)
-    post = Mock()
-    monkeypatch.setattr(httpx, "post", post)
+    post = AsyncMock()
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", post)
     reply = m.llm.draft_reply(question, [other_hit, policy])
     assert reply["confidence"] == "verified"
     assert reply["citations"] == [{"id": policy["id"], "title": policy["title"]}]

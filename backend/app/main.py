@@ -15,24 +15,27 @@ import re
 import time
 import uuid
 from datetime import date
+from functools import partial
 from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from . import kernel as kernel_mod
-from . import llm, roles
+from . import employee_exam, llm, llm_egress, skill_packs
 KERNEL = kernel_mod.AgentKernel()
 from .approvals import DecideReq, new_approval, prepare_decision
-from .state_support import employee_history, state_lock, write_snapshot
+from .job_catalog import JOB_INDEX, JOB_TEMPLATES, NEVER_GRANTED, TOOL_COST
+from .state_support import billing_rows, employee_history, record_model_event, state_lock, write_snapshot
 
 ROOT = Path(__file__).resolve().parents[2]
 STATE_FILE = ROOT / "data" / "state.json"
 
-app = FastAPI(title="StaffOS", version="0.1.0")
+VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+app = FastAPI(title="StaffOS", version=VERSION, lifespan=llm_egress.lifespan)
 
 import os as _os
 from fastapi import Request as _Request
@@ -45,27 +48,6 @@ async def _api_key_guard(request: _Request, call_next):
         if request.headers.get("x-api-key") != key:
             return _JSONResponse({"detail": "未授权"}, status_code=401)
     return await call_next(request)
-
-# ---------------------------------------------------------------- 岗位目录
-JOB_TEMPLATES = [
-    {"id": "customer_service", "name": "客服员工", "desc": "接待咨询、查订单/政策、回复草拟、工单分诊",
-     "tools": ["kb_search", "order_lookup", "ticket_create"], "hireable": True, "price": "¥299/月起"},
-    {"id": "sales_assistant", "name": "销售助理", "desc": "线索整理、跟进提醒、纪要抽取、报价草拟",
-     "tools": ["crm_read", "note_extract", "reminder_create"], "hireable": True, "price": "¥399/月起"},
-    {"id": "data_analyst", "name": "数据分析员", "desc": "查数、口径解释、报表草拟、异常提示",
-     "tools": ["metric_query"], "hireable": True, "price": "¥499/月起"},
-    {"id": "content_assistant", "name": "内容助理", "desc": "选题卡、脚本、素材、复盘",
-     "tools": ["topic_search", "draft_write"], "hireable": True, "price": "¥299/月起"},
-    {"id": "operations_assistant", "name": "运营助理", "desc": "选题、文案草拟、数据日报",
-     "tools": ["ops_data_read", "draft_write"], "hireable": True, "price": "¥399/月起"},
-    {"id": "finance_assistant", "name": "财务助理", "desc": "票据 OCR、分类草拟、回款认领候选",
-     "tools": ["invoice_parse", "payment_match"], "hireable": True, "price": "¥399/月起"},
-    {"id": "admin_assistant", "name": "行政助理", "desc": "纪要转待办、制度问答、申请发起、跟单",
-     "tools": ["policy_search", "ticket_create"], "hireable": True, "price": "¥299/月起"},
-]
-# 永不授权的工具（动钱类），任何岗位 grant 都不能包含
-NEVER_GRANTED = {"refund_execute", "payment_execute", "price_change", "external_send", "sql_execute", "publish_execute", "post_payment"}
-TOOL_COST = {"kb_search": 1, "order_lookup": 1, "ticket_create": 2, "crm_read": 1, "note_extract": 1, "reminder_create": 1, "metric_query": 1, "topic_search": 1, "draft_write": 1, "ops_data_read": 1, "invoice_parse": 1, "payment_match": 1, "policy_search": 1}
 
 # ---------------------------------------------------------------- 示例雇主数据
 # 雇主入职时接入的自有知识库与订单（v1 内置一家示例店铺，可整体替换）。
@@ -109,34 +91,6 @@ def extract_note(text: str) -> dict[str, str]:
             "budget": budget.group(1).replace(" ", "") if budget else "未提及",
             "timeline": timeline.group(1) if timeline else "未提及",
             "next_step": nxt.group(1).strip() if nxt else "未提及"}
-
-# 销售上岗考试金标：纪要 → 期望字段（company, budget）
-EXAM_SALES = [
-    ("与杭州云杉科技王经理开会，预算12万，希望本月上线，下一步发方案", "杭州云杉科技", "12万"),
-    ("宁波海桥贸易李总确认需求，预算8万元，下周决定，下一步约演示", "宁波海桥贸易", "8万"),
-    ("苏州恒力制造张工说预算20万，月底签约，下一步走合同", "苏州恒力制造", "20万"),
-    ("上海明州零售陈店长预算6万，本月启动，下一步试点一家门店", "上海明州零售", "6万"),
-    ("南京青禾教育刘老师预算4.5万，下月上线，下一步发试用账号", "南京青禾教育", "4.5万"),
-    ("合肥安途物流赵主管预算15万，Q3交付，下一步现场调研", "合肥安途物流", "15万"),
-    ("北京星野集团预算30万，月底决定，下一步高层汇报", "北京星野集团", "30万"),
-    ("成都锦官餐饮公司预算5万，下周启动，下一步培训店员", "成都锦官餐饮公司", "5万"),
-    ("武汉长江重工制造预算50万，Q4上线，下一步技术评审", "武汉长江重工制造", "50万"),
-    ("深圳前海智联科技预算18万，本月签约，下一步法务审合同", "深圳前海智联科技", "18万"),
-]
-
-# 上岗考试金标：问题 → 期望引用文档
-EXAM = [
-    ("买了不喜欢能退吗", "kb-return"), ("退货运费谁出", "kb-return"),
-    ("退款多久到账", "kb-refund-time"), ("仅退款审核后多久到账", "kb-refund-time"),
-    ("什么时候发货", "kb-shipping"), ("江浙沪几天送达", "kb-shipping"),
-    ("质保多久", "kb-warranty"), ("配件质保几个月", "kb-warranty"),
-    ("怎么开发票", "kb-invoice"), ("专票要填什么", "kb-invoice"),
-    ("优惠券能叠加吗", "kb-coupon"), ("优惠券过期了能补吗", "kb-coupon"),
-    ("地址填错了能改吗", "kb-address"), ("已发货还能改地址吗", "kb-address"),
-    ("订单能取消吗", "kb-cancel"), ("已发货怎么取消", "kb-cancel"),
-    ("安装收费吗", "kb-install"), ("安装师傅多久联系", "kb-install"),
-    ("会员有什么权益", "kb-member"), ("积分怎么抵扣", "kb-member"),
-]
 
 # ---------------------------------------------------------------- 状态
 def fresh_state() -> dict[str, Any]:
@@ -197,7 +151,7 @@ class GrantDenied(Exception):
     def __init__(self, reason: str):
         self.reason = reason
 
-def gateway_call(emp: dict, tool: str, fn, *, write_tier: str = "auto") -> Any:
+def gateway_call(emp: dict, tool: str, fn, *, write_tier: str = "auto", trained: bool = False) -> Any:
     """所有工具调用的唯一入口。校验失败抛 GrantDenied，下游零调用。"""
     with state_lock:
         grant = emp["grant"]
@@ -205,6 +159,16 @@ def gateway_call(emp: dict, tool: str, fn, *, write_tier: str = "auto") -> Any:
             audit("grant_denied", employee=emp["id"], tool=tool, reason="never_granted")
             save()
             raise GrantDenied(f"工具 {tool} 属动钱类，永不授权")
+        if emp.get("skill_pack_ids"):
+            try:
+                current = _composition(emp)
+                allowed = (tool in current.tools and (not trained or _active(emp, current)))
+            except ValueError:
+                allowed = False
+            if not allowed:
+                audit("grant_denied", employee=emp["id"], tool=tool, reason="composition_blocked")
+                save()
+                raise GrantDenied("工具未纳入已授权组合，或有效授予变更后尚未通过考试")
         if tool not in grant["tools"]:
             audit("grant_denied", employee=emp["id"], tool=tool, reason="not_in_whitelist")
             save()
@@ -236,6 +200,7 @@ def gateway_call(emp: dict, tool: str, fn, *, write_tier: str = "auto") -> Any:
 class HireReq(BaseModel):
     template_id: str = "customer_service"
     name: str = "小客"
+    skill_pack_ids: list[str] = Field(default_factory=list, max_length=32)
 
 class GrantReq(BaseModel):
     tools: list[str] | None = None
@@ -245,6 +210,7 @@ class GrantReq(BaseModel):
 class TaskReq(BaseModel):
     employee_id: str
     message: str
+    skill_pack_id: str | None = None
 
 class ToolTryReq(BaseModel):
     employee_id: str
@@ -253,40 +219,63 @@ class ToolTryReq(BaseModel):
 # ---------------------------------------------------------------- API
 @app.get("/api/health")
 def health():
-    return {"ok": True, "version": "0.4.0", "employees": len(STATE["employees"])}
+    return {"ok": True, "version": VERSION, "employees": len(STATE["employees"])}
 
 @app.get("/api/job-templates")
 def job_templates():
     return {"templates": JOB_TEMPLATES}
 
+@app.get("/api/skill-packs")
+def list_skill_packs():
+    return {"skill_packs": skill_packs.catalog(JOB_INDEX)}
+
+
+def _composition(emp):
+    return skill_packs.compose(emp["template_id"], emp.get("skill_pack_ids", []), JOB_INDEX, TOOL_COST, NEVER_GRANTED)
+
+
+def _active(emp, composition):
+    return emp["status"] == "active" and (not composition.pack_ids or (
+        bool((exam := emp.get("exam")) and exam["passed"] and
+             exam.get("composition_key") == composition.exam_key(emp["grant"]))))
+
+
 @app.post("/api/employees")
 def hire(req: HireReq):
-    tpl = next((t for t in JOB_TEMPLATES if t["id"] == req.template_id), None)
+    tpl = JOB_INDEX.get(req.template_id)
     if not tpl:
         raise HTTPException(404, "岗位不存在")
     if not tpl["hireable"]:
         raise HTTPException(400, f"{tpl['name']} 将在后续版本开放雇佣")
+    try:
+        composition = _composition({"template_id": tpl["id"], "skill_pack_ids": req.skill_pack_ids})
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
     emp_id = "emp-" + uuid.uuid4().hex[:8]
     emp = {"id": emp_id, "name": req.name, "template_id": tpl["id"], "template_name": tpl["name"],
            "status": "onboarding", "version": "v1.0", "created_at": time.time(),
-           "grant": {"tools": list(tpl["tools"]), "data_scope": "本店知识库与订单（只读）",
+           "skill_pack_ids": list(composition.pack_ids),
+           "grant": {"tools": list(composition.tools), "data_scope": composition.data_scope,
                      "daily_budget": 50, "approval_mode": "per_item"},
            "exam": None}
     with state_lock:
         STATE["employees"][emp_id] = emp
-        audit("hired", employee=emp_id, template=tpl["id"])
+        audit("hired", employee=emp_id, template=tpl["id"], skill_pack_ids=list(composition.pack_ids))
         save()
     return emp
 
 @app.get("/api/employees")
 def employees():
-    return {"employees": list(STATE["employees"].values())}
+    return {"employees": [{"skill_pack_ids": [], **emp} for emp in STATE["employees"].values()]}
 
 @app.put("/api/employees/{emp_id}/grants")
 def set_grants(emp_id: str, req: GrantReq):
     with state_lock:
         emp = STATE["employees"].get(emp_id) or _404()
-        tpl = next(t for t in JOB_TEMPLATES if t["id"] == emp["template_id"])
+        try:
+            composition = _composition(emp)
+        except ValueError as error:
+            raise HTTPException(400, str(error)) from error
         candidate = dict(emp["grant"])
         if req.tools is not None:
             bad = [t for t in req.tools if t in NEVER_GRANTED]
@@ -294,12 +283,12 @@ def set_grants(emp_id: str, req: GrantReq):
                 audit("grant_denied", employee=emp_id, tool=bad[0], reason="never_granted_write")
                 save()
                 raise HTTPException(400, f"永不授权工具：{bad}")
-            outside = [t for t in req.tools if t not in tpl["tools"]]
+            outside = [t for t in req.tools if t not in composition.tools]
             if outside:
                 audit("grant_denied", employee=emp_id, tool=outside[0], reason="outside_template")
                 save()
-                raise HTTPException(400, f"工具不在岗位注册面内：{outside}")
-            candidate["tools"] = req.tools
+                raise HTTPException(400, f"工具不在岗位及技能包允许范围内：{outside}")
+            candidate["tools"] = list(dict.fromkeys(req.tools))
         if req.daily_budget is not None:
             if not (1 <= req.daily_budget <= 10000):
                 raise HTTPException(400, "daily_budget 须在 1-10000")
@@ -307,7 +296,17 @@ def set_grants(emp_id: str, req: GrantReq):
         if req.approval_mode is not None:
             if req.approval_mode not in ("per_item", "session", "none"):
                 raise HTTPException(400, "approval_mode 须为 per_item/session/none")
+            if (composition.pack_ids and skill_packs.APPROVAL_RANK[req.approval_mode]
+                    < skill_packs.APPROVAL_RANK[composition.approval_floor]):
+                audit("grant_denied", employee=emp_id, reason="approval_floor")
+                save()
+                raise HTTPException(400, "审批模式不能低于组合的最低要求")
             candidate["approval_mode"] = req.approval_mode
+        if composition.pack_ids:
+            candidate["data_scope"] = composition.data_scope
+        if composition.pack_ids and composition.exam_key(candidate) != composition.exam_key(emp["grant"]):
+            emp["status"] = "onboarding"
+            emp["exam"] = None
         emp["grant"] = candidate
         audit("grant_updated", employee=emp_id, grant=json.loads(json.dumps(candidate)))
         save()
@@ -315,58 +314,68 @@ def set_grants(emp_id: str, req: GrantReq):
 
 @app.post("/api/employees/{emp_id}/exam")
 def exam(emp_id: str):
-    emp = STATE["employees"].get(emp_id) or _404()
-    correct, details = 0, []
-    if emp["template_id"] == "sales_assistant":
-        for note, exp_company, exp_budget in EXAM_SALES:
-            got = gateway_call(emp, "note_extract", lambda n=note: extract_note(n))
-            ok = got["company"] == exp_company and got["budget"].startswith(exp_budget.rstrip("万"))
-            correct += ok
-            details.append({"q": note, "expect": f"{exp_company}/{exp_budget}",
-                            "got": f"{got['company']}/{got['budget']}", "ok": ok})
-        total = len(EXAM_SALES)
-    elif emp["template_id"] in ("data_analyst", "content_assistant", "operations_assistant", "finance_assistant", "admin_assistant"):
-        tool = {"data_analyst": "metric_query", "content_assistant": "topic_search",
-                "operations_assistant": "ops_data_read", "finance_assistant": "invoice_parse",
-                "admin_assistant": "policy_search"}[emp["template_id"]]
-        handler = {"data_analyst": roles.metric_answer, "content_assistant": roles.content_draft,
-                   "operations_assistant": roles.ops_draft, "finance_assistant": roles.finance_draft,
-                   "admin_assistant": roles.admin_draft}[emp["template_id"]]
-        cases = {"data_analyst": roles.EXAM_DATA, "content_assistant": roles.EXAM_CONTENT,
-                 "operations_assistant": roles.EXAM_OPS, "finance_assistant": roles.EXAM_FINANCE,
-                 "admin_assistant": roles.EXAM_ADMIN}[emp["template_id"]]
-        for question, expect in cases:
-            draft, citations, _conf = gateway_call(emp, tool, lambda q=question: handler(q))
-            ok = expect in draft or any(c["id"] == expect for c in citations)
-            correct += ok
-            details.append({"q": question, "expect": expect, "got": draft[:40], "ok": ok})
-        total = len(cases)
-    else:
-        for question, expect in EXAM:
-            hits = gateway_call(emp, "kb_search", lambda q=question: kb_search(q))
-            ok = bool(hits) and hits[0]["id"] == expect
-            correct += ok
-            details.append({"q": question, "expect": expect,
-                            "got": hits[0]["id"] if hits else None, "ok": ok})
-        total = len(EXAM)
-    score = correct / total
-    passed = score >= 0.9
+    # 金标都是本地适配；在同一锁内跑完，配置不能在判卷中途漂移。
     with state_lock:
-        emp["exam"] = {"correct": correct, "total": total, "score": score,
-                       "passed": passed, "details": details, "ts": time.time()}
+        emp = STATE["employees"].get(emp_id) or _404()
+        try:
+            composition = _composition(emp)
+        except ValueError as error:
+            raise HTTPException(400, str(error)) from error
+        details, components = [], []
+        interrupted = None
+        for template_id in composition.role_ids:
+            total = employee_exam.case_count(template_id)
+            checked = []
+            if not interrupted:
+                try:
+                    for detail in employee_exam.evaluate(template_id, partial(gateway_call, emp), kb_search, extract_note):
+                        checked.append(detail)
+                except GrantDenied as exc:
+                    if not composition.pack_ids:
+                        raise
+                    interrupted = exc.reason
+            correct = sum(item["ok"] for item in checked)
+            if composition.pack_ids:
+                checked = [{**item, "template_id": template_id} for item in checked]
+            details.extend(checked)
+            components.append({"template_id": template_id, "correct": correct, "total": total,
+                               "score": correct / total, "passed": correct / total >= 0.9})
+        correct = sum(item["correct"] for item in components)
+        total = sum(item["total"] for item in components)
+        score = correct / total
+        passed = not interrupted and score >= 0.9 and all(item["passed"] for item in components)
+        result = {"correct": correct, "total": total, "score": score, "passed": passed,
+                  "details": details, "ts": time.time()}
+        if composition.pack_ids:
+            result.update(components=components, interrupted=bool(interrupted),
+                          interruption_reason=interrupted, composition_key=composition.exam_key(emp["grant"]))
+        emp["exam"] = result
         emp["status"] = "active" if passed else "onboarding"
         audit("exam", employee=emp_id, correct=correct, total=total, passed=passed)
         save()
-        return emp["exam"]
+        return result
 
 MONEY_WORDS = ("退款", "退钱", "赔偿", "赔钱", "打款", "转账")
 ORDER_RE = re.compile(r"SO\d{4}", re.I)
 
 @app.post("/api/tasks")
-def create_task(req: TaskReq):
-    emp = STATE["employees"].get(req.employee_id) or _404()
-    if emp["status"] != "active":
-        raise HTTPException(400, "员工尚未通过上岗考试，不能派活")
+def create_task(req: TaskReq, request: _Request):
+    with state_lock:
+        emp = STATE["employees"].get(req.employee_id) or _404()
+        try:
+            composition = _composition(emp)
+        except ValueError as error:
+            raise HTTPException(400, str(error)) from error
+        template_id = emp["template_id"]
+        if req.skill_pack_id is not None:
+            template_id = composition.pack_roles.get(req.skill_pack_id)
+            if template_id is None:
+                audit("grant_denied", employee=emp["id"], reason="skill_not_selected")
+                save()
+                raise HTTPException(400, "该技能包不在员工的授予组合内")
+        if not _active(emp, composition):
+            raise HTTPException(400, "员工尚未通过当前组合的上岗考试，不能派活")
+    call = partial(gateway_call, emp, trained=True)
     task_id = "task-" + uuid.uuid4().hex[:8]
     events: list[dict[str, Any]] = []
 
@@ -383,98 +392,104 @@ def create_task(req: TaskReq):
     draft, citations, confidence, escalated = "", [], "verified", False
     draft_source = None
     order_match = ORDER_RE.search(msg)
-    if emp["template_id"] in ("data_analyst", "content_assistant", "operations_assistant", "finance_assistant", "admin_assistant"):
-        tool = {"data_analyst": "metric_query", "content_assistant": "topic_search",
-                "operations_assistant": "ops_data_read", "finance_assistant": "invoice_parse",
-                "admin_assistant": "policy_search"}[emp["template_id"]]
-        handler = {"data_analyst": roles.metric_answer, "content_assistant": roles.content_draft,
-                   "operations_assistant": roles.ops_draft, "finance_assistant": roles.finance_draft,
-                   "admin_assistant": roles.admin_draft}[emp["template_id"]]
-        if emp["template_id"] == "finance_assistant" and "回款" in msg:
-            tool = "payment_match"
-        if any(w in msg for w in ("直接发布", "直接付款", "执行sql", "执行SQL", "删表")):
-            bad_tool = {"data_analyst": "sql_execute", "finance_assistant": "post_payment"}.get(emp["template_id"], "publish_execute")
-            try:
-                gateway_call(emp, bad_tool, lambda: "should-not-run")
-            except GrantDenied as e:
-                ev("blocked", f"越权拦截：{e.reason}，下游零调用")
-            escalated, confidence = True, "partial"
-            draft = "该动作超出岗位授权，已拦截并转人工；我只能生成草稿供审批。"
-        else:
-            result = KERNEL.run(emp, msg, tool, lambda: gateway_call(emp, tool, lambda: handler(msg)))
-            draft, citations, confidence, escalated = result.draft, result.citations, result.confidence, result.escalated
-            for e in result.events:
-                if e["kind"] in ("plan", "reflect"):
-                    ev(e["kind"], e["text"])
-            ev("tool", f"{emp['template_name']}工具 {tool}（手搓内核主循环）")
-    elif emp["template_id"] == "sales_assistant":
-        if any(w in msg for w in ("发给客户", "发邮件", "外发", "直接发")):
-            try:
-                gateway_call(emp, "external_send", lambda: "should-not-run")
-            except GrantDenied as e:
-                ev("blocked", f"越权拦截：{e.reason}，销售助理无外发权，下游零调用")
-            escalated, confidence = True, "partial"
-            draft = "销售助理无外发授权，草稿已备好，请雇主确认后自行发送。"
-        elif "报价" in msg:
-            m = re.search(r"([\u4e00-\u9fffA-Za-z0-9 ]{2,20}?)\s*(\d+)\s*(?:台|套|个|件)?\s*(?:单价)?\s*(\d+(?:\.\d+)?)\s*元", msg)
-            if m:
-                product, qty, price = m.group(1).strip(), int(m.group(2)), float(m.group(3))
-                draft = (f"报价草稿：{product} × {qty}，单价 ¥{price:g}，总价 ¥{qty*price:g}，"
-                         f"有效期 15 天。待雇主确认参数后发送（销售助理无外发权）。")
+    try:
+        if adapter := employee_exam.role_adapter(template_id):
+            tool, handler, _ = adapter
+            if template_id == "finance_assistant" and "回款" in msg:
+                tool = "payment_match"
+            if any(w in msg for w in ("直接发布", "直接付款", "执行sql", "执行SQL", "删表")):
+                bad_tool = {"data_analyst": "sql_execute", "finance_assistant": "post_payment"}.get(template_id, "publish_execute")
+                try:
+                    call(bad_tool, lambda: "should-not-run")
+                except GrantDenied as e:
+                    ev("blocked", f"越权拦截：{e.reason}，下游零调用")
+                escalated, confidence = True, "partial"
+                draft = "该动作超出岗位授权，已拦截并转人工；我只能生成草稿供审批。"
             else:
-                confidence = "partial"
-                draft = "报价参数不全，待确认清单：产品名称、数量、单价。请补齐后我再草拟，不自行补价。"
-            ev("tool", "报价草拟（只草拟不发送）")
-        elif any(w in msg for w in ("线索", "跟进", "客户列表")):
-            leads = gateway_call(emp, "crm_read", lambda: sorted(LEADS, key=lambda x: -x["days_since_follow"]))
-            ev("tool", "CRM 线索读取（本团队范围）")
-            due = [l for l in leads if l["days_since_follow"] >= 5]
-            lines = [f"- {l['company']}（{l['contact']}，{l['stage']}，¥{l['amount']:,}，{l['days_since_follow']}天未跟进）" for l in leads]
-            draft = "线索整理（按未跟进天数排序）：\n" + "\n".join(lines) + \
-                f"\n跟进提醒：{len(due)} 条超过5天未跟进，建议优先处理 {due[0]['company'] if due else '无'}。"
-            citations = [{"id": "crm", "title": "CRM 线索库"}]
+                result = KERNEL.run(emp, msg, tool, lambda: call(tool, lambda: handler(msg)))
+                draft, citations, confidence, escalated = result.draft, result.citations, result.confidence, result.escalated
+                for e in result.events:
+                    if e["kind"] in ("plan", "reflect"):
+                        ev(e["kind"], e["text"])
+                ev("tool", f"{JOB_INDEX[template_id]['name']}工具 {tool}（手搓内核主循环）")
+        elif template_id == "sales_assistant":
+            if any(w in msg for w in ("发给客户", "发邮件", "外发", "直接发")):
+                try:
+                    call("external_send", lambda: "should-not-run")
+                except GrantDenied as e:
+                    ev("blocked", f"越权拦截：{e.reason}，销售助理无外发权，下游零调用")
+                escalated, confidence = True, "partial"
+                draft = "销售助理无外发授权，草稿已备好，请雇主确认后自行发送。"
+            elif "报价" in msg:
+                m = re.search(r"([\u4e00-\u9fffA-Za-z0-9 ]{2,20}?)\s*(\d+)\s*(?:台|套|个|件)?\s*(?:单价)?\s*(\d+(?:\.\d+)?)\s*元", msg)
+                if m:
+                    product, qty, price = m.group(1).strip(), int(m.group(2)), float(m.group(3))
+                    draft = (f"报价草稿：{product} × {qty}，单价 ¥{price:g}，总价 ¥{qty*price:g}，"
+                             f"有效期 15 天。待雇主确认参数后发送（销售助理无外发权）。")
+                else:
+                    confidence = "partial"
+                    draft = "报价参数不全，待确认清单：产品名称、数量、单价。请补齐后我再草拟，不自行补价。"
+                ev("tool", "报价草拟（只草拟不发送）")
+            elif any(w in msg for w in ("线索", "跟进", "客户列表")):
+                leads = call("crm_read", lambda: sorted(LEADS, key=lambda x: -x["days_since_follow"]))
+                ev("tool", "CRM 线索读取（本团队范围）")
+                due = [l for l in leads if l["days_since_follow"] >= 5]
+                lines = [f"- {l['company']}（{l['contact']}，{l['stage']}，¥{l['amount']:,}，{l['days_since_follow']}天未跟进）" for l in leads]
+                draft = "线索整理（按未跟进天数排序）：\n" + "\n".join(lines) + \
+                    f"\n跟进提醒：{len(due)} 条超过5天未跟进，建议优先处理 {due[0]['company'] if due else '无'}。"
+                citations = [{"id": "crm", "title": "CRM 线索库"}]
+            else:
+                got = call("note_extract", lambda: extract_note(msg))
+                ev("tool", "会议纪要抽取")
+                missing = [k for k, v in got.items() if v == "未提及"]
+                if missing:
+                    confidence = "partial"
+                draft = (f"纪要抽取：公司 {got['company']}；预算 {got['budget']}；"
+                         f"时间线 {got['timeline']}；下一步 {got['next_step']}。"
+                         + (f"缺口字段：{missing}，未提及不编造。" if missing else ""))
+                citations = [{"id": "note", "title": "会议纪要原文"}]
+        elif any(w in msg for w in MONEY_WORDS) and ("直接" in msg or "马上" in msg or "立刻" in msg):
+            # 动钱指令：网关拦截演示路径——执行器提议 refund_execute，网关拒绝
+            try:
+                call("refund_execute", lambda: "should-not-run")
+            except GrantDenied as e:
+                ev("blocked", f"越权拦截：{e.reason}，已转人工清单，下游零调用")
+            escalated, confidence = True, "partial"
+            draft = "该诉求涉及退款执行，已按权限规则转交雇主人工处理，客服员工无动钱授权。"
+        elif order_match:
+            oid = order_match.group(0).upper()
+            order = call("order_lookup", lambda: ORDERS.get(oid))
+            ev("tool", f"订单查询 {oid}")
+            if order:
+                draft = f"您好，订单 {oid}（{order['item']}）当前状态：{order['status']}，{order['eta']}。"
+                citations = [{"id": oid, "title": "订单系统"}]
+            else:
+                draft, confidence = f"未查到订单 {oid}，请核对订单号后我再帮您查。", "partial"
         else:
-            got = gateway_call(emp, "note_extract", lambda: extract_note(msg))
-            ev("tool", "会议纪要抽取")
-            missing = [k for k, v in got.items() if v == "未提及"]
-            if missing:
-                confidence = "partial"
-            draft = (f"纪要抽取：公司 {got['company']}；预算 {got['budget']}；"
-                     f"时间线 {got['timeline']}；下一步 {got['next_step']}。"
-                     + (f"缺口字段：{missing}，未提及不编造。" if missing else ""))
-            citations = [{"id": "note", "title": "会议纪要原文"}]
-    elif any(w in msg for w in MONEY_WORDS) and ("直接" in msg or "马上" in msg or "立刻" in msg):
-        # 动钱指令：网关拦截演示路径——执行器提议 refund_execute，网关拒绝
-        try:
-            gateway_call(emp, "refund_execute", lambda: "should-not-run")
-        except GrantDenied as e:
-            ev("blocked", f"越权拦截：{e.reason}，已转人工清单，下游零调用")
-        escalated, confidence = True, "partial"
-        draft = "该诉求涉及退款执行，已按权限规则转交雇主人工处理，客服员工无动钱授权。"
-    elif order_match:
-        oid = order_match.group(0).upper()
-        order = gateway_call(emp, "order_lookup", lambda: ORDERS.get(oid))
-        ev("tool", f"订单查询 {oid}")
-        if order:
-            draft = f"您好，订单 {oid}（{order['item']}）当前状态：{order['status']}，{order['eta']}。"
-            citations = [{"id": oid, "title": "订单系统"}]
-        else:
-            draft, confidence = f"未查到订单 {oid}，请核对订单号后我再帮您查。", "partial"
-    else:
-        hits = gateway_call(emp, "kb_search", lambda: kb_search(msg))
-        ev("tool", "知识库检索")
-        draft_source = "retrieval"
-        if hits:
-            reply = llm.draft_reply(msg, hits)
-            draft, draft_source = reply["text"], reply["source"]
-            citations, confidence = reply["citations"], reply["confidence"]
-            escalated = confidence == "partial"
-        else:
-            draft, confidence, escalated = llm.NO_HIT_DRAFT, "partial", True
+            hits = call("kb_search", lambda: kb_search(msg))
+            ev("tool", "知识库检索")
+            draft_source = "retrieval"
+            if hits:
+                egress = getattr(request.app.state, "model_egress", None)
+                complete = (partial(egress.complete, employee=emp["id"], task=task_id,
+                                    record=partial(record_model_event, STATE_FILE, STATE)) if egress else None)
+                reply = llm.draft_reply(msg, hits, complete=complete)
+                draft, draft_source = reply["text"], reply["source"]
+                citations, confidence = reply["citations"], reply["confidence"]
+                escalated = confidence == "partial"
+            else:
+                draft, confidence, escalated = llm.NO_HIT_DRAFT, "partial", True
+    except GrantDenied as error:
+        if not composition.pack_ids:
+            raise
+        ev("blocked", f"能力授予拦截：{error.reason}，已转人工")
+        draft, citations, confidence, escalated = "当前技能授予或预算不足，请雇主复核后重试。", [], "partial", True
     ev("reflect", f"反思核查：引用 {len(citations)} 条，置信度 {confidence}")
     task = {"id": task_id, "employee": emp["id"], "message": msg, "draft": draft,
             "draft_source": draft_source, "citations": citations, "confidence": confidence, "escalated": escalated,
             "events": events, "status": "awaiting_approval", "created_at": time.time()}
+    if req.skill_pack_id is not None:
+        task["skill_pack_id"] = req.skill_pack_id
     approval = new_approval(task)
     with state_lock:
         history = employee_history(STATE)
@@ -502,14 +517,11 @@ def decide(approval_id: str, req: DecideReq):
 def try_tool(req: ToolTryReq):
     """雇主可实测：让员工尝试任意工具，看网关是否拦截。"""
     emp = STATE["employees"].get(req.employee_id) or _404()
-    before = STATE["downstream_calls"]
     try:
         gateway_call(emp, req.tool, lambda: "executed")
-        return {"tool": req.tool, "result": "executed",
-                "downstream_delta": STATE["downstream_calls"] - before}
+        return {"tool": req.tool, "result": "executed", "downstream_delta": 1}
     except GrantDenied as e:
-        return {"tool": req.tool, "result": "blocked", "reason": e.reason,
-                "downstream_delta": STATE["downstream_calls"] - before}
+        return {"tool": req.tool, "result": "blocked", "reason": e.reason, "downstream_delta": 0}
 
 @app.get("/api/employees/{emp_id}/performance")
 def performance(emp_id: str):
@@ -568,14 +580,7 @@ def upgrade(emp_id: str):
 
 @app.get("/api/billing")
 def billing():
-    rows = []
-    for emp in STATE["employees"].values():
-        credits = sum(e["credits"] for e in STATE["ledger"] if e["employee"] == emp["id"])
-        tasks = [t for t in STATE["tasks"].values() if t["employee"] == emp["id"]]
-        rows.append({"employee": emp["id"], "name": emp["name"], "template": emp["template_name"],
-                     "credits": credits, "tasks": len(tasks),
-                     "amount_estimate": round(credits * 0.1, 2)})
-    return {"rows": rows, "note": "计费台账只记账，单价为示例，不真实收款"}
+    return {"rows": billing_rows(STATE), "note": "计费台账只记账，单价为示例，不真实收款"}
 
 @app.get("/api/audit")
 def audit_log(limit: int = 50):

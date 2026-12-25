@@ -73,3 +73,13 @@
 | langchain-ai/langgraph | 46,787 | 框架原语（非产品） | 状态机/检查点/暂停恢复，集成做骨架 |
 
 为什么手搓：主循环决定产品行为与安全边界，框架全家桶（CrewAI/AutoGen）把循环包死，塞不进授予网关与审批；且内核是面试核心考点。StaffOS 路线：地基借原语（LangGraph/MCP/pgvector），业务内核手搓，Codex 作为可选内核适配器参考/集成。
+
+## 2026-12-25 Qoder 第二批：模型出站与组合
+
+| 参考 | 许可证与活跃度（实查） | 契合度与采用方式 |
+|---|---|---|
+| [HTTPX 连接池](https://www.python-httpx.org/advanced/clients/) / [超时](https://www.python-httpx.org/advanced/timeouts/) / [GitHub](https://github.com/encode/httpx) | BSD-3-Clause，GitHub API 未归档，最近推送 2026-11-26 | 直接用现有连接池、TLS、阶段超时；用 FastAPI 生命周期和 Python 3.12 deadline 管理总等待，应用只实现出站策略、业务预算与审计。无新增运行依赖。 |
+| [Agent Skills](https://agentskills.io/specification) / [GitHub 提交](https://github.com/agentskills/agentskills/commits/main/) | 仓库 LICENSE Apache-2.0，最近可见提交 2026-11-04 | 借稳定技能标识与描述；不引入脚本、提示加载和实验性工具许可，其标准不包含 StaffOS 的雇佣授权或合并金标。 |
+| Coze / Dify | 见上文产品比较，本批不引入代码 | 目录发现的产品思路适用；后台三包 API 不依赖市场或流程引擎，直接复用现有岗位适配。 |
+
+见 [本批设计](../openspec/changes/staffos-qoder-batch2/design.md) 与 [逐项验收](optimization-explained.md)。
