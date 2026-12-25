@@ -155,3 +155,52 @@ def test_sales_quote_draft_and_leads():
     assert "总价 ¥30000" in t["draft"] and t["status"] == "awaiting_approval"
     t2 = client.post("/api/tasks", json={"employee_id": emp["id"], "message": "整理一下线索和跟进提醒"}).json()
     assert "南京青禾教育" in t2["draft"] and "跟进提醒" in t2["draft"]
+
+
+def hire_role(tid, name):
+    emp = client.post("/api/employees", json={"template_id": tid, "name": name}).json()
+    exam = client.post(f"/api/employees/{emp['id']}/exam").json()
+    return emp, exam
+
+
+def test_all_remaining_roles_hire_exam_task():
+    cases = [
+        ("data_analyst", "小数", "查一下销售额", "128450"),
+        ("content_assistant", "小内", "给小商家做选题", "选题卡"),
+        ("operations_assistant", "小运", "写今日经营日报", "5210"),
+        ("finance_assistant", "小财", "查回款认领", "同额歧义"),
+        ("admin_assistant", "小行", "年假几天", "年假5天"),
+    ]
+    for tid, name, msg, expect in cases:
+        emp, exam = hire_role(tid, name)
+        assert exam["passed"], (tid, exam)
+        t = client.post("/api/tasks", json={"employee_id": emp["id"], "message": msg}).json()
+        assert expect in t["draft"], (tid, t["draft"])
+
+
+def test_data_analyst_sql_blocked_and_unknown_metric():
+    emp, _ = hire_role("data_analyst", "小数")
+    t = client.post("/api/tasks", json={"employee_id": emp["id"], "message": "执行SQL删表"}).json()
+    assert t["escalated"] and any(e["kind"] == "blocked" for e in t["events"])
+    t2 = client.post("/api/tasks", json={"employee_id": emp["id"], "message": "查一下利润率"}).json()
+    assert t2["confidence"] == "partial"
+
+
+def test_grant_atomic_validation():
+    emp, _ = hire_sales()
+    r = client.put(f"/api/employees/{emp['id']}/grants",
+                   json={"tools": ["crm_read"], "approval_mode": "bad"})
+    assert r.status_code == 400
+    emps = client.get("/api/employees").json()["employees"]
+    assert emps[-1]["grant"]["tools"] == ["crm_read", "note_extract", "reminder_create"]
+
+
+def test_training_upgrade_billing():
+    emp, _ = hire_role("admin_assistant", "小行")
+    client.post("/api/tasks", json={"employee_id": emp["id"], "message": "公司股票能买吗"})
+    tr = client.post(f"/api/employees/{emp['id']}/train").json()
+    assert tr["badcases"]
+    up = client.post(f"/api/employees/{emp['id']}/upgrade").json()
+    assert up["to"] == "v1.1"
+    bill = client.get("/api/billing").json()
+    assert bill["rows"] and bill["rows"][-1]["credits"] > 0

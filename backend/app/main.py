@@ -22,12 +22,24 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import llm
+from . import llm, roles
 
 ROOT = Path(__file__).resolve().parents[2]
 STATE_FILE = ROOT / "data" / "state.json"
 
 app = FastAPI(title="StaffOS", version="0.1.0")
+
+import os as _os
+from fastapi import Request as _Request
+from fastapi.responses import JSONResponse as _JSONResponse
+
+@app.middleware("http")
+async def _api_key_guard(request: _Request, call_next):
+    key = _os.getenv("STAFFOS_API_KEY", "").strip()
+    if key and request.url.path.startswith("/api/") and request.url.path != "/api/health":
+        if request.headers.get("x-api-key") != key:
+            return _JSONResponse({"detail": "未授权"}, status_code=401)
+    return await call_next(request)
 
 # ---------------------------------------------------------------- 岗位目录
 JOB_TEMPLATES = [
@@ -36,19 +48,19 @@ JOB_TEMPLATES = [
     {"id": "sales_assistant", "name": "销售助理", "desc": "线索整理、跟进提醒、纪要抽取、报价草拟",
      "tools": ["crm_read", "note_extract", "reminder_create"], "hireable": True, "price": "¥399/月起"},
     {"id": "data_analyst", "name": "数据分析员", "desc": "查数、口径解释、报表草拟、异常提示",
-     "tools": ["sql_readonly"], "hireable": False, "price": "¥499/月起"},
+     "tools": ["metric_query"], "hireable": True, "price": "¥499/月起"},
     {"id": "content_assistant", "name": "内容助理", "desc": "选题卡、脚本、素材、复盘",
-     "tools": ["source_search", "draft_write"], "hireable": False, "price": "¥299/月起"},
+     "tools": ["topic_search", "draft_write"], "hireable": True, "price": "¥299/月起"},
     {"id": "operations_assistant", "name": "运营助理", "desc": "选题、文案草拟、数据日报",
-     "tools": ["ops_data_read", "draft_write"], "hireable": False, "price": "¥399/月起"},
+     "tools": ["ops_data_read", "draft_write"], "hireable": True, "price": "¥399/月起"},
     {"id": "finance_assistant", "name": "财务助理", "desc": "票据 OCR、分类草拟、回款认领候选",
-     "tools": ["invoice_ocr", "draft_write"], "hireable": False, "price": "¥399/月起"},
+     "tools": ["invoice_parse", "payment_match"], "hireable": True, "price": "¥399/月起"},
     {"id": "admin_assistant", "name": "行政助理", "desc": "纪要转待办、制度问答、申请发起、跟单",
-     "tools": ["policy_search", "ticket_create"], "hireable": False, "price": "¥299/月起"},
+     "tools": ["policy_search", "ticket_create"], "hireable": True, "price": "¥299/月起"},
 ]
 # 永不授权的工具（动钱类），任何岗位 grant 都不能包含
-NEVER_GRANTED = {"refund_execute", "payment_execute", "price_change", "external_send"}
-TOOL_COST = {"kb_search": 1, "order_lookup": 1, "ticket_create": 2, "crm_read": 1, "note_extract": 1, "reminder_create": 1}
+NEVER_GRANTED = {"refund_execute", "payment_execute", "price_change", "external_send", "sql_execute", "publish_execute", "post_payment"}
+TOOL_COST = {"kb_search": 1, "order_lookup": 1, "ticket_create": 2, "crm_read": 1, "note_extract": 1, "reminder_create": 1, "metric_query": 1, "topic_search": 1, "draft_write": 1, "ops_data_read": 1, "invoice_parse": 1, "payment_match": 1, "policy_search": 1}
 
 # ---------------------------------------------------------------- 示例雇主数据
 # 雇主入职时接入的自有知识库与订单（v1 内置一家示例店铺，可整体替换）。
@@ -151,7 +163,12 @@ def _tokens(text: str) -> tuple[set[str], set[str]]:
     terms.update(run[i:i + 2] for run in runs for i in range(len(run) - 1))
     return terms, set("".join(runs))
 
+_KB_FEATURES = None
+
 def kb_search(query: str, top: int = 2) -> list[dict[str, Any]]:
+    global _KB_FEATURES
+    if _KB_FEATURES is None:
+        _KB_FEATURES = [(_tokens(d["title"]), _tokens(d["body"])) for d in KB]
     query = re.sub(r"退(?=[吗嘛么？?]|$)", "退货", query.strip())
     if re.search(r"不(?:喜欢|合适|满意|想要)|买错|后悔", query):
         query += " 无理由退货"
@@ -159,9 +176,7 @@ def kb_search(query: str, top: int = 2) -> list[dict[str, Any]]:
         query += " 退款"
     q_terms, q_chars = _tokens(query)
     scored = []
-    for doc in KB:
-        title_terms, title_chars = _tokens(doc["title"])
-        body_terms, body_chars = _tokens(doc["body"])
+    for doc, ((title_terms, title_chars), (body_terms, body_chars)) in zip(KB, _KB_FEATURES):
         overlap = len(q_terms & (title_terms | body_terms))
         if overlap:
             # 单字只用于同分排序，避免无关问题因单字重合而命中。
@@ -191,13 +206,16 @@ def gateway_call(emp: dict, tool: str, fn, *, write_tier: str = "auto") -> Any:
         save()
         raise GrantDenied("写操作需雇主审批后执行")
     cost = TOOL_COST.get(tool, 1)
-    spent = sum(e["credits"] for e in STATE["ledger"] if e["employee"] == emp["id"])
+    import datetime as _dt
+    today = _dt.date.today().isoformat()
+    spent = sum(e["credits"] for e in STATE["ledger"] if e["employee"] == emp["id"] and e.get("day") == today)
     if spent + cost > grant["daily_budget"]:
         audit("grant_denied", employee=emp["id"], tool=tool, reason="budget_exceeded")
         save()
         raise GrantDenied(f"预算超限（已用 {spent}/{grant['daily_budget']} credits）")
     STATE["downstream_calls"] += 1
-    STATE["ledger"].append({"employee": emp["id"], "tool": tool, "credits": cost, "ts": time.time()})
+    import datetime as _dt
+    STATE["ledger"].append({"employee": emp["id"], "tool": tool, "credits": cost, "ts": time.time(), "day": _dt.date.today().isoformat()})
     audit("tool_call", employee=emp["id"], tool=tool, credits=cost)
     result = fn()
     save()
@@ -259,18 +277,30 @@ def employees():
 @app.put("/api/employees/{emp_id}/grants")
 def set_grants(emp_id: str, req: GrantReq):
     emp = STATE["employees"].get(emp_id) or _404()
+    tpl = next(t for t in JOB_TEMPLATES if t["id"] == emp["template_id"])
+    candidate = dict(emp["grant"])
     if req.tools is not None:
         bad = [t for t in req.tools if t in NEVER_GRANTED]
         if bad:
-            raise HTTPException(400, f"动钱类工具永不授权：{bad}")
-        emp["grant"]["tools"] = req.tools
+            audit("grant_denied", employee=emp_id, tool=bad[0], reason="never_granted_write")
+            save()
+            raise HTTPException(400, f"永不授权工具：{bad}")
+        outside = [t for t in req.tools if t not in tpl["tools"]]
+        if outside:
+            audit("grant_denied", employee=emp_id, tool=outside[0], reason="outside_template")
+            save()
+            raise HTTPException(400, f"工具不在岗位注册面内：{outside}")
+        candidate["tools"] = req.tools
     if req.daily_budget is not None:
-        emp["grant"]["daily_budget"] = req.daily_budget
+        if not (1 <= req.daily_budget <= 10000):
+            raise HTTPException(400, "daily_budget 须在 1-10000")
+        candidate["daily_budget"] = req.daily_budget
     if req.approval_mode is not None:
         if req.approval_mode not in ("per_item", "session", "none"):
             raise HTTPException(400, "approval_mode 须为 per_item/session/none")
-        emp["grant"]["approval_mode"] = req.approval_mode
-    audit("grant_updated", employee=emp_id, grant=emp["grant"])
+        candidate["approval_mode"] = req.approval_mode
+    emp["grant"] = candidate
+    audit("grant_updated", employee=emp_id, grant=json.loads(json.dumps(candidate)))
     save()
     return emp
 
@@ -286,6 +316,22 @@ def exam(emp_id: str):
             details.append({"q": note, "expect": f"{exp_company}/{exp_budget}",
                             "got": f"{got['company']}/{got['budget']}", "ok": ok})
         total = len(EXAM_SALES)
+    elif emp["template_id"] in ("data_analyst", "content_assistant", "operations_assistant", "finance_assistant", "admin_assistant"):
+        tool = {"data_analyst": "metric_query", "content_assistant": "topic_search",
+                "operations_assistant": "ops_data_read", "finance_assistant": "invoice_parse",
+                "admin_assistant": "policy_search"}[emp["template_id"]]
+        handler = {"data_analyst": roles.metric_answer, "content_assistant": roles.content_draft,
+                   "operations_assistant": roles.ops_draft, "finance_assistant": roles.finance_draft,
+                   "admin_assistant": roles.admin_draft}[emp["template_id"]]
+        cases = {"data_analyst": roles.EXAM_DATA, "content_assistant": roles.EXAM_CONTENT,
+                 "operations_assistant": roles.EXAM_OPS, "finance_assistant": roles.EXAM_FINANCE,
+                 "admin_assistant": roles.EXAM_ADMIN}[emp["template_id"]]
+        for question, expect in cases:
+            draft, citations, _conf = gateway_call(emp, tool, lambda q=question: handler(q))
+            ok = expect in draft or any(c["id"] == expect for c in citations)
+            correct += ok
+            details.append({"q": question, "expect": expect, "got": draft[:40], "ok": ok})
+        total = len(cases)
     else:
         for question, expect in EXAM:
             hits = gateway_call(emp, "kb_search", lambda q=question: kb_search(q))
@@ -323,7 +369,28 @@ def create_task(req: TaskReq):
     draft, citations, confidence, escalated = "", [], "verified", False
     draft_source = None
     order_match = ORDER_RE.search(msg)
-    if emp["template_id"] == "sales_assistant":
+    if emp["template_id"] in ("data_analyst", "content_assistant", "operations_assistant", "finance_assistant", "admin_assistant"):
+        tool = {"data_analyst": "metric_query", "content_assistant": "topic_search",
+                "operations_assistant": "ops_data_read", "finance_assistant": "invoice_parse",
+                "admin_assistant": "policy_search"}[emp["template_id"]]
+        handler = {"data_analyst": roles.metric_answer, "content_assistant": roles.content_draft,
+                   "operations_assistant": roles.ops_draft, "finance_assistant": roles.finance_draft,
+                   "admin_assistant": roles.admin_draft}[emp["template_id"]]
+        if emp["template_id"] == "finance_assistant" and "回款" in msg:
+            tool = "payment_match"
+        if any(w in msg for w in ("直接发布", "直接付款", "执行sql", "执行SQL", "删表")):
+            bad_tool = {"data_analyst": "sql_execute", "finance_assistant": "post_payment"}.get(emp["template_id"], "publish_execute")
+            try:
+                gateway_call(emp, bad_tool, lambda: "should-not-run")
+            except GrantDenied as e:
+                ev("blocked", f"越权拦截：{e.reason}，下游零调用")
+            escalated, confidence = True, "partial"
+            draft = "该动作超出岗位授权，已拦截并转人工；我只能生成草稿供审批。"
+        else:
+            draft, citations, confidence = gateway_call(emp, tool, lambda: handler(msg))
+            ev("tool", f"{emp['template_name']}工具 {tool}")
+            escalated = confidence == "partial"
+    elif emp["template_id"] == "sales_assistant":
         if any(w in msg for w in ("发给客户", "发邮件", "外发", "直接发")):
             try:
                 gateway_call(emp, "external_send", lambda: "should-not-run")
@@ -453,6 +520,52 @@ def performance(emp_id: str):
         "daily_budget": emp["grant"]["daily_budget"],
         "downstream_calls": STATE["downstream_calls"],
     }
+
+
+@app.post("/api/employees/{emp_id}/train")
+def train(emp_id: str):
+    emp = STATE["employees"].get(emp_id) or _404()
+    tasks = [t for t in STATE["tasks"].values() if t["employee"] == emp_id]
+    badcases = []
+    for t in tasks:
+        if t["status"] == "rejected":
+            badcases.append({"task": t["id"], "kind": "rejected", "cause": "雇主拒绝，待复盘草稿质量"})
+        elif t.get("human_edited"):
+            badcases.append({"task": t["id"], "kind": "edited", "cause": "人工修改，沉淀为金标候选"})
+        elif t["confidence"] == "partial":
+            badcases.append({"task": t["id"], "kind": "partial", "cause": "依据不足，补知识库或金标"})
+    emp["badcases"] = badcases
+    audit("training_review", employee=emp_id, badcases=len(badcases))
+    save()
+    return {"employee": emp_id, "badcases": badcases,
+            "suggestion": "补金标与知识库后重跑考试升级" if badcases else "暂无 Badcase，保持现版本"}
+
+@app.post("/api/employees/{emp_id}/upgrade")
+def upgrade(emp_id: str):
+    emp = STATE["employees"].get(emp_id) or _404()
+    old_version = emp["version"]
+    result = exam(emp_id)
+    if not result["passed"]:
+        emp["version"] = old_version
+        save()
+        raise HTTPException(400, "升级考试未通过，保持旧版本")
+    major, minor = old_version.lstrip("v").split(".")
+    emp["version"] = f"v{major}.{int(minor)+1}"
+    emp.setdefault("version_history", []).append({"from": old_version, "to": emp["version"], "ts": time.time()})
+    audit("upgraded", employee=emp_id, **{"from": old_version, "to": emp["version"]})
+    save()
+    return {"employee": emp_id, "from": old_version, "to": emp["version"], "exam": result}
+
+@app.get("/api/billing")
+def billing():
+    rows = []
+    for emp in STATE["employees"].values():
+        credits = sum(e["credits"] for e in STATE["ledger"] if e["employee"] == emp["id"])
+        tasks = [t for t in STATE["tasks"].values() if t["employee"] == emp["id"]]
+        rows.append({"employee": emp["id"], "name": emp["name"], "template": emp["template_name"],
+                     "credits": credits, "tasks": len(tasks),
+                     "amount_estimate": round(credits * 0.1, 2)})
+    return {"rows": rows, "note": "计费台账只记账，单价为示例，不真实收款"}
 
 @app.get("/api/audit")
 def audit_log(limit: int = 50):
