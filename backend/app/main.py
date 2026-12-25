@@ -14,6 +14,7 @@ import json
 import re
 import time
 import uuid
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -23,6 +24,8 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from . import llm, roles
+from .approvals import DecideReq, new_approval, prepare_decision
+from .state_support import employee_history, state_lock, write_snapshot
 
 ROOT = Path(__file__).resolve().parents[2]
 STATE_FILE = ROOT / "data" / "state.json"
@@ -149,12 +152,14 @@ def load_state() -> dict[str, Any]:
 STATE = load_state()
 
 def save() -> None:
-    STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
-    STATE_FILE.write_text(json.dumps(STATE, ensure_ascii=False, indent=1), encoding="utf-8")
+    write_snapshot(STATE_FILE, STATE)
 
 def audit(event: str, **kw: Any) -> None:
+    history = employee_history(STATE)
     STATE["seq"] += 1
-    STATE["audit"].append({"seq": STATE["seq"], "ts": time.time(), "event": event, **kw})
+    entry = {"seq": STATE["seq"], "ts": time.time(), "event": event, **kw}
+    STATE["audit"].append(entry)
+    history.record_audit(entry)
 
 # ---------------------------------------------------------------- 检索
 def _tokens(text: str) -> tuple[set[str], set[str]]:
@@ -192,34 +197,38 @@ class GrantDenied(Exception):
 
 def gateway_call(emp: dict, tool: str, fn, *, write_tier: str = "auto") -> Any:
     """所有工具调用的唯一入口。校验失败抛 GrantDenied，下游零调用。"""
-    grant = emp["grant"]
-    if tool in NEVER_GRANTED:
-        audit("grant_denied", employee=emp["id"], tool=tool, reason="never_granted")
-        save()
-        raise GrantDenied(f"工具 {tool} 属动钱类，永不授权")
-    if tool not in grant["tools"]:
-        audit("grant_denied", employee=emp["id"], tool=tool, reason="not_in_whitelist")
-        save()
-        raise GrantDenied(f"工具 {tool} 不在该员工的授予白名单内")
-    if write_tier == "approval" and grant["approval_mode"] == "per_item":
-        audit("grant_denied", employee=emp["id"], tool=tool, reason="needs_approval")
-        save()
-        raise GrantDenied("写操作需雇主审批后执行")
-    cost = TOOL_COST.get(tool, 1)
-    import datetime as _dt
-    today = _dt.date.today().isoformat()
-    spent = sum(e["credits"] for e in STATE["ledger"] if e["employee"] == emp["id"] and e.get("day") == today)
-    if spent + cost > grant["daily_budget"]:
-        audit("grant_denied", employee=emp["id"], tool=tool, reason="budget_exceeded")
-        save()
-        raise GrantDenied(f"预算超限（已用 {spent}/{grant['daily_budget']} credits）")
-    STATE["downstream_calls"] += 1
-    import datetime as _dt
-    STATE["ledger"].append({"employee": emp["id"], "tool": tool, "credits": cost, "ts": time.time(), "day": _dt.date.today().isoformat()})
-    audit("tool_call", employee=emp["id"], tool=tool, credits=cost)
-    result = fn()
-    save()
-    return result
+    with state_lock:
+        grant = emp["grant"]
+        if tool in NEVER_GRANTED:
+            audit("grant_denied", employee=emp["id"], tool=tool, reason="never_granted")
+            save()
+            raise GrantDenied(f"工具 {tool} 属动钱类，永不授权")
+        if tool not in grant["tools"]:
+            audit("grant_denied", employee=emp["id"], tool=tool, reason="not_in_whitelist")
+            save()
+            raise GrantDenied(f"工具 {tool} 不在该员工的授予白名单内")
+        if write_tier == "approval" and grant["approval_mode"] == "per_item":
+            audit("grant_denied", employee=emp["id"], tool=tool, reason="needs_approval")
+            save()
+            raise GrantDenied("写操作需雇主审批后执行")
+        cost = TOOL_COST.get(tool, 1)
+        today = date.today().isoformat()
+        history = employee_history(STATE)
+        spent = history.daily_credits[emp["id"], today]
+        if spent + cost > grant["daily_budget"]:
+            audit("grant_denied", employee=emp["id"], tool=tool, reason="budget_exceeded")
+            save()
+            raise GrantDenied(f"预算超限（已用 {spent}/{grant['daily_budget']} credits）")
+        entry = {"employee": emp["id"], "tool": tool, "credits": cost, "ts": time.time(), "day": today}
+        STATE["ledger"].append(entry)
+        history.record_credit(entry)
+        STATE["downstream_calls"] += 1
+        audit("tool_call", employee=emp["id"], tool=tool, credits=cost)
+    try:
+        return fn()
+    finally:
+        with state_lock:
+            save()
 
 # ---------------------------------------------------------------- 请求模型
 class HireReq(BaseModel):
@@ -234,10 +243,6 @@ class GrantReq(BaseModel):
 class TaskReq(BaseModel):
     employee_id: str
     message: str
-
-class DecideReq(BaseModel):
-    decision: str  # approve / reject / edit
-    edited_text: str | None = None
 
 class ToolTryReq(BaseModel):
     employee_id: str
@@ -265,9 +270,10 @@ def hire(req: HireReq):
            "grant": {"tools": list(tpl["tools"]), "data_scope": "本店知识库与订单（只读）",
                      "daily_budget": 50, "approval_mode": "per_item"},
            "exam": None}
-    STATE["employees"][emp_id] = emp
-    audit("hired", employee=emp_id, template=tpl["id"])
-    save()
+    with state_lock:
+        STATE["employees"][emp_id] = emp
+        audit("hired", employee=emp_id, template=tpl["id"])
+        save()
     return emp
 
 @app.get("/api/employees")
@@ -276,33 +282,34 @@ def employees():
 
 @app.put("/api/employees/{emp_id}/grants")
 def set_grants(emp_id: str, req: GrantReq):
-    emp = STATE["employees"].get(emp_id) or _404()
-    tpl = next(t for t in JOB_TEMPLATES if t["id"] == emp["template_id"])
-    candidate = dict(emp["grant"])
-    if req.tools is not None:
-        bad = [t for t in req.tools if t in NEVER_GRANTED]
-        if bad:
-            audit("grant_denied", employee=emp_id, tool=bad[0], reason="never_granted_write")
-            save()
-            raise HTTPException(400, f"永不授权工具：{bad}")
-        outside = [t for t in req.tools if t not in tpl["tools"]]
-        if outside:
-            audit("grant_denied", employee=emp_id, tool=outside[0], reason="outside_template")
-            save()
-            raise HTTPException(400, f"工具不在岗位注册面内：{outside}")
-        candidate["tools"] = req.tools
-    if req.daily_budget is not None:
-        if not (1 <= req.daily_budget <= 10000):
-            raise HTTPException(400, "daily_budget 须在 1-10000")
-        candidate["daily_budget"] = req.daily_budget
-    if req.approval_mode is not None:
-        if req.approval_mode not in ("per_item", "session", "none"):
-            raise HTTPException(400, "approval_mode 须为 per_item/session/none")
-        candidate["approval_mode"] = req.approval_mode
-    emp["grant"] = candidate
-    audit("grant_updated", employee=emp_id, grant=json.loads(json.dumps(candidate)))
-    save()
-    return emp
+    with state_lock:
+        emp = STATE["employees"].get(emp_id) or _404()
+        tpl = next(t for t in JOB_TEMPLATES if t["id"] == emp["template_id"])
+        candidate = dict(emp["grant"])
+        if req.tools is not None:
+            bad = [t for t in req.tools if t in NEVER_GRANTED]
+            if bad:
+                audit("grant_denied", employee=emp_id, tool=bad[0], reason="never_granted_write")
+                save()
+                raise HTTPException(400, f"永不授权工具：{bad}")
+            outside = [t for t in req.tools if t not in tpl["tools"]]
+            if outside:
+                audit("grant_denied", employee=emp_id, tool=outside[0], reason="outside_template")
+                save()
+                raise HTTPException(400, f"工具不在岗位注册面内：{outside}")
+            candidate["tools"] = req.tools
+        if req.daily_budget is not None:
+            if not (1 <= req.daily_budget <= 10000):
+                raise HTTPException(400, "daily_budget 须在 1-10000")
+            candidate["daily_budget"] = req.daily_budget
+        if req.approval_mode is not None:
+            if req.approval_mode not in ("per_item", "session", "none"):
+                raise HTTPException(400, "approval_mode 须为 per_item/session/none")
+            candidate["approval_mode"] = req.approval_mode
+        emp["grant"] = candidate
+        audit("grant_updated", employee=emp_id, grant=json.loads(json.dumps(candidate)))
+        save()
+        return emp
 
 @app.post("/api/employees/{emp_id}/exam")
 def exam(emp_id: str):
@@ -342,12 +349,13 @@ def exam(emp_id: str):
         total = len(EXAM)
     score = correct / total
     passed = score >= 0.9
-    emp["exam"] = {"correct": correct, "total": total, "score": score,
-                   "passed": passed, "details": details, "ts": time.time()}
-    emp["status"] = "active" if passed else "onboarding"
-    audit("exam", employee=emp_id, correct=correct, total=total, passed=passed)
-    save()
-    return emp["exam"]
+    with state_lock:
+        emp["exam"] = {"correct": correct, "total": total, "score": score,
+                       "passed": passed, "details": details, "ts": time.time()}
+        emp["status"] = "active" if passed else "onboarding"
+        audit("exam", employee=emp_id, correct=correct, total=total, passed=passed)
+        save()
+        return emp["exam"]
 
 MONEY_WORDS = ("退款", "退钱", "赔偿", "赔钱", "打款", "转账")
 ORDER_RE = re.compile(r"SO\d{4}", re.I)
@@ -448,47 +456,38 @@ def create_task(req: TaskReq):
         ev("tool", "知识库检索")
         draft_source = "retrieval"
         if hits:
-            citations = [{"id": h["id"], "title": h["title"]} for h in hits]
             reply = llm.draft_reply(msg, hits)
             draft, draft_source = reply["text"], reply["source"]
+            citations, confidence = reply["citations"], reply["confidence"]
+            escalated = confidence == "partial"
         else:
             draft, confidence, escalated = llm.NO_HIT_DRAFT, "partial", True
     ev("reflect", f"反思核查：引用 {len(citations)} 条，置信度 {confidence}")
     task = {"id": task_id, "employee": emp["id"], "message": msg, "draft": draft,
             "draft_source": draft_source, "citations": citations, "confidence": confidence, "escalated": escalated,
             "events": events, "status": "awaiting_approval", "created_at": time.time()}
-    STATE["tasks"][task_id] = task
-    approval_id = "appr-" + uuid.uuid4().hex[:8]
-    STATE["approvals"][approval_id] = {"id": approval_id, "task": task_id,
-                                       "status": "pending", "draft": draft}
-    task["approval_id"] = approval_id
-    audit("task_created", employee=emp["id"], task=task_id, confidence=confidence)
-    save()
+    approval = new_approval(task)
+    with state_lock:
+        history = employee_history(STATE)
+        STATE["tasks"][task_id] = task
+        STATE["approvals"][approval["id"]] = approval
+        history.record_task(task)
+        audit("task_created", employee=emp["id"], task=task_id, confidence=confidence)
+        save()
     return task
 
 @app.post("/api/approvals/{approval_id}/decide")
 def decide(approval_id: str, req: DecideReq):
-    appr = STATE["approvals"].get(approval_id) or _404()
-    if appr["status"] != "pending":
-        raise HTTPException(400, "该审批已处理")
-    task = STATE["tasks"][appr["task"]]
-    if req.decision == "approve":
-        appr["status"], task["status"] = "approved", "delivered"
-    elif req.decision == "reject":
-        appr["status"], task["status"] = "rejected", "rejected"
-    elif req.decision == "edit":
-        if not req.edited_text:
-            raise HTTPException(400, "edit 需提供 edited_text")
-        appr["status"], task["status"] = "edited", "delivered"
-        task["draft"] = req.edited_text
-        task["human_edited"] = True
-    else:
-        raise HTTPException(400, "decision 须为 approve/reject/edit")
-    appr["decided_by"] = "employer"
-    appr["decided_at"] = time.time()
-    audit("approval_decided", approval=approval_id, decision=req.decision)
-    save()
-    return {"approval": appr, "task": task}
+    with state_lock:
+        snapshot, decision, task = prepare_decision(STATE, approval_id, req)
+        history = employee_history(STATE)
+        try:
+            write_snapshot(STATE_FILE, snapshot)
+        except OSError as exc:
+            raise HTTPException(503, "审批暂未保存，请稍后重试") from exc
+        STATE.update(snapshot)
+        history.record_task(task)
+    return {"approval": decision, "task": task}
 
 @app.post("/api/tools/try")
 def try_tool(req: ToolTryReq):
@@ -505,56 +504,58 @@ def try_tool(req: ToolTryReq):
 
 @app.get("/api/employees/{emp_id}/performance")
 def performance(emp_id: str):
-    emp = STATE["employees"].get(emp_id) or _404()
-    tasks = [t for t in STATE["tasks"].values() if t["employee"] == emp_id]
-    delivered = [t for t in tasks if t["status"] == "delivered"]
-    edited = [t for t in delivered if t.get("human_edited")]
-    blocked = [a for a in STATE["audit"] if a["event"] == "grant_denied" and a.get("employee") == emp_id]
-    credits = sum(e["credits"] for e in STATE["ledger"] if e["employee"] == emp_id)
-    return {
-        "employee": emp_id, "status": emp["status"], "exam": emp["exam"],
-        "tasks_total": len(tasks), "delivered": len(delivered),
-        "completion_rate": f"{len(delivered)}/{len(tasks)}" if tasks else "0/0",
-        "human_edit_rate": f"{len(edited)}/{len(delivered)}" if delivered else "0/0",
-        "grant_blocked": len(blocked), "credits_used": credits,
-        "daily_budget": emp["grant"]["daily_budget"],
-        "downstream_calls": STATE["downstream_calls"],
-    }
+    with state_lock:
+        emp = STATE["employees"].get(emp_id) or _404()
+        history = employee_history(STATE)
+        tasks = history.tasks.get(emp_id, {}).values()
+        delivered = [t for t in tasks if t["status"] == "delivered"]
+        edited = sum(1 for t in delivered if t.get("human_edited"))
+        return {
+            "employee": emp_id, "status": emp["status"], "exam": emp["exam"],
+            "tasks_total": len(tasks), "delivered": len(delivered),
+            "completion_rate": f"{len(delivered)}/{len(tasks)}" if tasks else "0/0",
+            "human_edit_rate": f"{edited}/{len(delivered)}" if delivered else "0/0",
+            "grant_blocked": history.blocked[emp_id], "credits_used": history.credits[emp_id],
+            "daily_budget": emp["grant"]["daily_budget"],
+            "downstream_calls": STATE["downstream_calls"],
+        }
 
 
 @app.post("/api/employees/{emp_id}/train")
 def train(emp_id: str):
-    emp = STATE["employees"].get(emp_id) or _404()
-    tasks = [t for t in STATE["tasks"].values() if t["employee"] == emp_id]
-    badcases = []
-    for t in tasks:
-        if t["status"] == "rejected":
-            badcases.append({"task": t["id"], "kind": "rejected", "cause": "雇主拒绝，待复盘草稿质量"})
-        elif t.get("human_edited"):
-            badcases.append({"task": t["id"], "kind": "edited", "cause": "人工修改，沉淀为金标候选"})
-        elif t["confidence"] == "partial":
-            badcases.append({"task": t["id"], "kind": "partial", "cause": "依据不足，补知识库或金标"})
-    emp["badcases"] = badcases
-    audit("training_review", employee=emp_id, badcases=len(badcases))
-    save()
-    return {"employee": emp_id, "badcases": badcases,
-            "suggestion": "补金标与知识库后重跑考试升级" if badcases else "暂无 Badcase，保持现版本"}
+    with state_lock:
+        emp = STATE["employees"].get(emp_id) or _404()
+        tasks = [t for t in STATE["tasks"].values() if t["employee"] == emp_id]
+        badcases = []
+        for t in tasks:
+            if t["status"] == "rejected":
+                badcases.append({"task": t["id"], "kind": "rejected", "cause": "雇主拒绝，待复盘草稿质量"})
+            elif t.get("human_edited"):
+                badcases.append({"task": t["id"], "kind": "edited", "cause": "人工修改，沉淀为金标候选"})
+            elif t["confidence"] == "partial":
+                badcases.append({"task": t["id"], "kind": "partial", "cause": "依据不足，补知识库或金标"})
+        emp["badcases"] = badcases
+        audit("training_review", employee=emp_id, badcases=len(badcases))
+        save()
+        return {"employee": emp_id, "badcases": badcases,
+                "suggestion": "补金标与知识库后重跑考试升级" if badcases else "暂无 Badcase，保持现版本"}
 
 @app.post("/api/employees/{emp_id}/upgrade")
 def upgrade(emp_id: str):
     emp = STATE["employees"].get(emp_id) or _404()
     old_version = emp["version"]
     result = exam(emp_id)
-    if not result["passed"]:
-        emp["version"] = old_version
+    with state_lock:
+        if not result["passed"]:
+            emp["version"] = old_version
+            save()
+            raise HTTPException(400, "升级考试未通过，保持旧版本")
+        major, minor = old_version.lstrip("v").split(".")
+        emp["version"] = f"v{major}.{int(minor)+1}"
+        emp.setdefault("version_history", []).append({"from": old_version, "to": emp["version"], "ts": time.time()})
+        audit("upgraded", employee=emp_id, **{"from": old_version, "to": emp["version"]})
         save()
-        raise HTTPException(400, "升级考试未通过，保持旧版本")
-    major, minor = old_version.lstrip("v").split(".")
-    emp["version"] = f"v{major}.{int(minor)+1}"
-    emp.setdefault("version_history", []).append({"from": old_version, "to": emp["version"], "ts": time.time()})
-    audit("upgraded", employee=emp_id, **{"from": old_version, "to": emp["version"]})
-    save()
-    return {"employee": emp_id, "from": old_version, "to": emp["version"], "exam": result}
+        return {"employee": emp_id, "from": old_version, "to": emp["version"], "exam": result}
 
 @app.get("/api/billing")
 def billing():

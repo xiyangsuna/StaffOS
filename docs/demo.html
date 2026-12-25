@@ -35,33 +35,32 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{border:1px solid 
 <button data-p="onboard">入职配置</button><button data-p="work">工作台</button><button data-p="perf">绩效看板</button>
 </nav></header>
 <main>
-<section class="page on" id="overview"><h1>我的数字员工</h1><p class="sub">企业像招人一样雇 AI 员工：派活、审批、看绩效，权限与预算都在你手里。（单机试用版，规则与后端一致）</p>
-<div id="empList"></div><div class="kpi" id="ovKpi"></div></section>
+<p class="sub">试用数据：示例，可整体替换</p>
+<div id="viewNotice" hidden><p role="status" id="viewStatus"></p><button class="btn ghost" id="retryView" hidden>重新加载本页</button></div>
+<section class="page on" id="overview"><h1>我的数字员工</h1><p class="sub">此试用版在浏览器中运行；知识库、订单和岗位资料均为「示例，可整体替换」。刷新会清空试用数据。</p>
+<div id="empList"></div><div id="overviewChoice" hidden><label for="overviewSel">查看员工指标</label><select id="overviewSel"></select></div><div class="kpi" id="ovKpi"></div></section>
 
 <section class="page" id="market"><h1>岗位市场</h1><p class="sub">选一个岗位雇佣，入职时配置权限与预算，通过上岗考试才正式上岗。</p>
 <div class="grid" id="tplGrid"></div></section>
 
 <section class="page" id="onboard"><h1>入职配置</h1><p class="sub">设置能力授予：工具白名单、数据范围、预算、审批档位。动钱类工具永不授权。</p>
-<div id="onboardBody"></div></section>
+<div id="onboardChoice" hidden><label for="onboardSel">配置员工</label><select id="onboardSel"></select></div><div id="onboardBody"></div></section>
 
-<section class="page" id="work"><h1>工作台</h1><p class="sub">给客服员工派活。试试：「退货运费谁出」「查一下订单 SO1001」「马上直接给我退款」。</p>
-<label>任务内容</label><textarea id="taskMsg" rows="2">退货运费谁出？</textarea>
-<button class="btn" onclick="sendTask()">派活</button>
+<section class="page" id="work"><h1>工作台</h1><p class="sub">使用「示例，可整体替换」资料派活。试试：「退货运费谁出」「查一下订单 SO1001」「马上直接给我退款」。</p>
+<label for="empSel">派给谁</label><select id="empSel"></select><label for="taskMsg">任务内容</label><textarea id="taskMsg" rows="2">退货运费谁出？</textarea>
+<button class="btn" id="sendBtn">派活</button> <span id="taskProgress" role="status"></span>
 <div id="taskOut"></div>
 <h2>越权实测</h2><p class="sub">让员工尝试未授权工具，网关应拦截且下游零调用。</p>
-<button class="btn danger" onclick="tryTool('refund_execute')">尝试执行退款</button>
-<button class="btn ghost" onclick="tryTool('price_change')">尝试改价</button>
+<button class="btn danger" id="refundBtn">尝试执行退款</button>
+<button class="btn ghost" id="priceBtn">尝试改价</button>
 <div id="tryOut" style="margin-top:12px"></div></section>
 
 <section class="page" id="perf"><h1>绩效看板</h1><p class="sub">数字由任务、审批、预算台账与审计记录真实计算，写原始分子/分母。</p>
-<div id="perfBody"></div><h2>审计记录（最近）</h2><div id="auditBody"></div></section>
+<div id="perfChoice" hidden><label for="perfSel">查看员工绩效</label><select id="perfSel"></select></div>
+<div id="perfBody"></div><h2>审计记录（全局最近）</h2><div id="auditBody"></div></section>
 </main><div class="toast" id="toast"></div>
 <script>
-let EMP=null;
-const $=id=>document.getElementById(id);
-function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2600)}
-
-// ---- 单机试用层：与后端相同的授予网关/检索/考试规则，纯浏览器运行 ----
+// ---- 单机试用层：使用「示例，可整体替换」的本地资料，纯浏览器运行 ----
 const KB=[["kb-return","退换货政策","签收后7天内可无理由退货，商品需保持完好；15天内质量问题可换货。退货运费：质量问题商家承担，无理由退货买家承担。"],
 ["kb-refund-time","退款到账时效","退货签收验收后1-3个工作日原路退款；仅退款申请审核通过后24小时内到账。具体以支付渠道为准。"],
 ["kb-shipping","发货与物流时效","现货订单付款后48小时内发货；预售商品按页面标注时间发货。江浙沪一般1-2天送达，其他地区2-4天。"],
@@ -74,8 +73,14 @@ const KB=[["kb-return","退换货政策","签收后7天内可无理由退货，�
 ["kb-member","会员权益","会员享专属价、生日礼券与优先客服通道。积分100分抵1元，次年年底过期。"]];
 const EXAM=[["买了不喜欢能退吗","kb-return"],["退货运费谁出","kb-return"],["退款多久到账","kb-refund-time"],["仅退款审核后多久到账","kb-refund-time"],["什么时候发货","kb-shipping"],["江浙沪几天送达","kb-shipping"],["质保多久","kb-warranty"],["配件质保几个月","kb-warranty"],["怎么开发票","kb-invoice"],["专票要填什么","kb-invoice"],["优惠券能叠加吗","kb-coupon"],["优惠券过期了能补吗","kb-coupon"],["地址填错了能改吗","kb-address"],["已发货还能改地址吗","kb-address"],["订单能取消吗","kb-cancel"],["已发货怎么取消","kb-cancel"],["安装收费吗","kb-install"],["安装师傅多久联系","kb-install"],["会员有什么权益","kb-member"],["积分怎么抵扣","kb-member"]];
 const ORDERS={SO1001:{item:"无线耳机 Pro",status:"已发货",eta:"明日送达"},SO1002:{item:"机械键盘 K87",status:"待发货",eta:"48小时内发货"},SO1003:{item:"人体工学椅",status:"已签收",eta:"已于昨日签收"}};
-const NEVER=["refund_execute","payment_execute","price_change"];
-let S={employees:[],tasks:[],audit:[],ledger:[],downstream:0,seq:0};
+const NEVER=["refund_execute","payment_execute","price_change","external_send","sql_execute","publish_execute","post_payment"];
+const DELIVERY_ACTION="deliver_in_workbench";
+const TEMPLATES=[
+ {id:"customer_service",name:"客服员工",desc:"接待咨询、查订单/政策、回复草拟、工单分诊",tools:["kb_search","order_lookup","ticket_create"],hireable:true,price:"¥299/月起"},
+ {id:"sales_assistant",name:"销售助理",desc:"线索整理、跟进提醒、纪要抽取",tools:["crm_read"],hireable:false,price:"¥399/月起"},
+ {id:"data_analyst",name:"数据分析员",desc:"查数、口径解释、报表草拟",tools:["sql_readonly"],hireable:false,price:"¥499/月起"},
+ {id:"content_assistant",name:"内容助理",desc:"选题卡、脚本、素材、复盘",tools:["source_search"],hireable:false,price:"¥299/月起"}];
+const S={employees:[],tasks:[],approvals:new Map(),audit:[],ledger:[],downstream:0,seq:0};
 function tokens(text){
  const runs=text.match(/[\u4e00-\u9fff]+/g)||[];
  const terms=new Set(text.toLowerCase().match(/[a-z0-9]+/g)||[]);
@@ -100,104 +105,454 @@ function search(q,top=2){
  return scored.sort((a,b)=>b.score-a.score||b.charOverlap-a.charOverlap)
   .slice(0,top).map(({id,title,body})=>({id,title,body}));
 }
+// 问句及政策全文均须匹配后端规则，避免把字面检索命中当成回答依据。
+const POLICY_COVERAGE={
+ "kb-return":["签收后[1-9][0-9]*天内可无理由退货，商品需保持完好；[1-9][0-9]*天内质量问题可换货。退货运费：质量问题商家承担，无理由退货买家承担。", "(?:商品|东西|买的商品|买了)?(?:不合适|不喜欢|不满意|买错了)?(?:还)?(?:可以|能)退(?:货)?吗|(?:商品)?(?:能不能|可不可以)(?:无理由)?退货|(?:可以|能)无理由退货吗|(?:无理由)?退货(?:期限|时限)(?:是)?多久|签收后多久内(?:能|可以)退货|(?:(?:质量问题|无理由)(?:的)?)?退货(?:的)?运费(?:由)?谁(?:出|付|承担)|(?:商品有)?质量问题(?:能|可以)换货吗"],
+ "kb-refund-time":["退货签收验收后[1-9][0-9]*-[1-9][0-9]*个工作日原路退款；仅退款申请审核通过后[1-9][0-9]*小时内到账。具体以支付渠道为准。", "(?:退货验收后|仅退款(?:申请)?审核通过后)?(?:退款|退的钱)(?:一般)?(?:多久|多长时间)(?:能)?到账|(?:退货签收验收|仅退款(?:申请)?审核通过)后多久(?:能)?到账"],
+ "kb-shipping":["现货订单付款后[1-9][0-9]*小时内发货；预售商品按页面标注时间发货。江浙沪一般[1-9][0-9]*-[1-9][0-9]*天送达，其他地区[1-9][0-9]*-[1-9][0-9]*天。", "(?:现货|预售)?(?:商品|订单)?(?:付款后)?(?:何时|什么时候|多久|多长时间)(?:会|能)?发货|(?:现货|预售)?(?:商品|订单)?(?:付款后)?发货(?:需要)?(?:多久|多长时间)|(?:江浙沪|其他地区|物流)(?:一般)?(?:多久|几天|多长时间)(?:能)?(?:送达|到货|到)"],
+ "kb-warranty":["电子产品整机质保[1-9][0-9]*年，配件质保[1-9][0-9]*个月。质保期内非人为损坏免费维修，来回运费商家承担。", "(?:电子产品)?(?:整机|配件)?质保(?:期)?(?:是)?(?:多久|多长时间|几年|几个月)|质保期内非人为损坏(?:可以免费维修|能免费维修|维修收费)吗"],
+ "kb-invoice":["支持电子普通发票与增值税专用发票，订单完成后在订单详情自助开具，专票需填写纳税人识别号。", "(?:在哪|在哪里|怎么|如何)开(?:具)?(?:电子普通发票|增值税专用发票|发票)|(?:能|可以|支持)开(?:具)?(?:电子普通发票|增值税专用发票|发票)吗|开(?:增值税专用发票|专票)(?:要|需要)填(?:写)?(?:哪些信息|什么信息|什么|税号|纳税人识别号)(?:吗)?"],
+ "kb-coupon":["优惠券不可叠加使用，过期自动失效不补发。退款时优惠券按规则退回或作废，以订单页提示为准。", "优惠券(?:之间)?(?:可以|能)叠加(?:使用)?吗|优惠券过期(?:了)?(?:还)?(?:能|可以)补发吗"],
+ "kb-address":["订单未发货前可修改收货地址；已发货需联系快递转寄，可能产生转寄费用。", "(?:订单)?(?:(?:未发货|还没发货|发货前|已发货|发货后)[，, ]?)?(?:还)?(?:可以|能)(?:改|修改)(?:收货)?地址吗|(?:收货)?地址填错(?:了)?(?:还)?(?:可以|能)改吗"],
+ "kb-cancel":["未发货订单可直接取消，款项原路退回；已发货订单需签收后走退货流程。", "(?:(?:未发货|还没发货|已发货)的?)?订单(?:还)?(?:可以|能)取消吗|(?:(?:未发货|已发货)的?)?订单(?:如何|怎么)取消"],
+ "kb-install":["大家电提供免费上门安装，预约后师傅[1-9][0-9]*小时内联系。偏远地区可能收取远程费，下单前会提示。", "(?:大家电)?(?:上门)?安装(?:收费|免费)吗|(?:预约(?:了)?安装后|安装)?师傅(?:一般)?多久(?:会)?联系"],
+ "kb-member":["会员享专属价、生日礼券与优先客服通道。积分[1-9][0-9]*分抵[1-9][0-9]*元，次年年底过期。", "会员(?:有)?(?:什么|哪些)(?:权益|福利)|积分(?:怎么|如何)抵(?:扣|现)|积分(?:何时|什么时候)过期"]
+};
+const QUESTION_FRAME="(?:(?:您好|你好)[，, ]*)?(?:请问[，, ]*)?(?:{intent})[？?。]?";
+function supportedPolicy(question,hits){
+ const text=question.replace(/^[\p{White_Space}\u001c-\u001f]+|[\p{White_Space}\u001c-\u001f]+$/gu,'');
+ const matches=(pattern,value)=>new RegExp(`^(?:${pattern})(?![\\s\\S])`,'u').test(value);
+ return hits.find(hit=>{
+  const rule=POLICY_COVERAGE[hit.id];
+  return rule&&[...hit.body].length<=500&&matches(QUESTION_FRAME.replace('{intent}',rule[1]),text)&&matches(rule[0],hit.body);
+ });
+}
 function audit(event,kw){S.audit.push({seq:++S.seq,event,...kw})}
-function gateway(emp,tool,fn){if(NEVER.includes(tool)){audit("grant_denied",{tool,reason:"never_granted"});throw new Error("工具 "+tool+" 属动钱类，永不授权")}
- if(!emp.grant.tools.includes(tool)){audit("grant_denied",{tool,reason:"not_in_whitelist"});throw new Error("工具 "+tool+" 不在授予白名单内")}
- let spent=S.ledger.reduce((a,e)=>a+e.credits,0);if(spent+1>emp.grant.daily_budget){audit("grant_denied",{tool,reason:"budget"});throw new Error("预算超限")}
- S.downstream++;S.ledger.push({tool,credits:1});audit("tool_call",{tool});return fn()}
-async function api(url,opt={}){const m=opt.method||"GET",b=opt.body?JSON.parse(opt.body):{};
+function fail(status,message){throw Object.assign(new Error(message),{status})}
+function findEmployee(id){return S.employees.find(e=>e.id===id)??fail(404)}
+function localDay(){const d=new Date();return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`}
+function creditsUsed(employee,day){return S.ledger.reduce((sum,e)=>sum+(e.employee===employee&&(day===undefined||e.day===day)?e.credits:0),0)}
+function gateway(emp,tool,fn){
+ const employee=emp.id;
+ const deny=(reason,message)=>{audit("grant_denied",{employee,tool,reason});fail(403,message)};
+ if(NEVER.includes(tool))deny("never_granted","工具 "+tool+" 永不授权");
+ if(!emp.grant.tools.includes(tool))deny("not_in_whitelist","工具 "+tool+" 不在授予白名单内");
+ const day=localDay(), credits=tool==="ticket_create"?2:1;
+ if(creditsUsed(employee,day)+credits>emp.grant.daily_budget)deny("budget_exceeded","预算超限");
+ S.downstream++;S.ledger.push({employee,tool,credits,day});audit("tool_call",{employee,tool,credits});return fn();
+}
+function openApproval(task,version){
+ const approval={id:"appr-"+(S.approvals.size+1),task:task.id,employee:task.employee,approval_version:version,
+  draft:task.draft,action:DELIVERY_ACTION,status:"pending"};
+ S.approvals.set(approval.id,approval);
+ task.approval_id=approval.id;task.approval_version=version;
+}
+function decideLocal(approvalId,b){
+ if(!Number.isInteger(b.approval_version)||b.approval_version<1||!["approve","reject","edit"].includes(b.decision)||
+  (b.decision==="edit"&&(typeof b.edited_text!=="string"||!b.edited_text.trim())))fail(422);
+ const approval=S.approvals.get(approvalId)??fail(404);
+ const task=S.tasks.find(t=>t.id===approval.task);
+ // 同步校验并提交，确保旧卡、文本或动作不匹配时不产生决定或下游调用。
+ if(approval.id!==approvalId||approval.status!=="pending"||!task||task.status!=="awaiting_approval"||
+  task.approval_id!==approvalId||task.employee!==approval.employee||approval.action!==DELIVERY_ACTION||
+  approval.approval_version!==b.approval_version||task.approval_version!==b.approval_version||task.draft!==approval.draft)fail(409);
+ const editing=b.decision==="edit";
+ approval.status=editing?"superseded":b.decision==="approve"?"approved":"rejected";
+ approval.decided_by="employer";approval.decided_at=Date.now()/1000;
+ if(editing){
+  Object.assign(task,{draft:b.edited_text,human_edited:true,draft_source:"human",citations:[],confidence:"partial",escalated:true});
+  task.events.push({seq:task.events.length+1,kind:"review",text:"雇主已修改草稿；新版待审批，旧版证据不自动沿用"});
+  openApproval(task,b.approval_version+1);
+ }else task.status=b.decision==="approve"?"delivered":"rejected";
+ audit("approval_decided",{employee:task.employee,task:task.id,approval:approvalId,decision:b.decision,
+  approval_version:b.approval_version,decided_by:approval.decided_by,decided_at:approval.decided_at});
+ return{approval,task};
+}
+async function api(url,opt={}){
+ // 如网络 API 一样返回快照，避免页面状态与本地记录共享可变引用。
+ return JSON.parse(JSON.stringify(localApi(url,opt)));
+}
+function localApi(url,opt){
+ const m=opt.method||"GET", b=opt.body?JSON.parse(opt.body):{};
  if(url==="/api/employees"&&m==="GET")return{employees:S.employees};
- if(url==="/api/employees"&&m==="POST"){let e={id:"emp-1",name:b.name,template_name:"客服员工",status:"onboarding",version:"v1.0",exam:null,
-   grant:{tools:["kb_search","order_lookup","ticket_create"],daily_budget:50,approval_mode:"per_item"}};S.employees=[e];audit("hired",{});return e}
- if(url==="/api/job-templates")return{templates:[
-  {id:"customer_service",name:"客服员工",desc:"接待咨询、查订单/政策、回复草拟、工单分诊",tools:["kb_search","order_lookup","ticket_create"],hireable:true,price:"¥299/月起"},
-  {id:"sales_assistant",name:"销售助理",desc:"线索整理、跟进提醒、纪要抽取",tools:["crm_read"],hireable:false,price:"¥399/月起"},
-  {id:"data_analyst",name:"数据分析员",desc:"查数、口径解释、报表草拟",tools:["sql_readonly"],hireable:false,price:"¥499/月起"},
-  {id:"content_assistant",name:"内容助理",desc:"选题卡、脚本、素材、复盘",tools:["source_search"],hireable:false,price:"¥299/月起"}]};
- let emp=S.employees[0];
- if(url.endsWith("/grants")){emp.grant.daily_budget=b.daily_budget;emp.grant.approval_mode=b.approval_mode;audit("grant_updated",{});return emp}
- if(url.endsWith("/exam")){let c=0;EXAM.forEach(([q,exp])=>{let h=gateway(emp,"kb_search",()=>search(q));if(h[0]&&h[0].id===exp)c++});
-   emp.exam={correct:c,total:20,passed:c/20>=0.9};emp.status=emp.exam.passed?"active":"onboarding";audit("exam",{});return{...emp.exam,score:c/20}}
- if(url==="/api/tasks"){if(emp.status!=="active")throw new Error("员工尚未通过上岗考试，不能派活");
-   let msg=b.message,ev=[{seq:1,kind:"intent",text:"意图识别："+msg.slice(0,40)},{seq:2,kind:"plan",text:"拆解：查证 → 草拟回复 → 审批交付"}];
+ if(url==="/api/employees"&&m==="POST"){
+  const t=TEMPLATES.find(t=>t.id===b.template_id);
+  if(!t)fail(404);
+  if(!t.hireable)fail(400);
+  const e={id:"emp-"+(S.employees.length+1),name:b.name,template_id:t.id,template_name:t.name,status:"onboarding",version:"v1.0",exam:null,
+   grant:{tools:[...t.tools],daily_budget:50,approval_mode:"per_item"}};
+  S.employees.push(e);audit("hired",{employee:e.id});return e;
+ }
+ if(url==="/api/job-templates"&&m==="GET")return{templates:TEMPLATES};
+ const employeeRoute=url.match(/^\/api\/employees\/([^/]+)\/(grants|exam|performance)$/);
+ if(employeeRoute){
+  const id=decodeURIComponent(employeeRoute[1]), emp=findEmployee(id), route=employeeRoute[2];
+  if(route==="grants"&&m==="PUT"){
+   if(!Number.isInteger(b.daily_budget)||b.daily_budget<1||b.daily_budget>10000||
+    !["per_item","session","none"].includes(b.approval_mode))fail(400);
+   if(b.tools!==undefined){
+    const template=TEMPLATES.find(t=>t.id===emp.template_id);
+    if(!Array.isArray(b.tools)||b.tools.some(tool=>NEVER.includes(tool)||!template.tools.includes(tool)))fail(400);
+    emp.grant.tools=[...b.tools];
+   }
+   emp.grant.daily_budget=b.daily_budget;emp.grant.approval_mode=b.approval_mode;
+   audit("grant_updated",{employee:id});return emp;
+  }
+  if(route==="exam"&&m==="POST"){
+   let c=0;EXAM.forEach(([q,exp])=>{let h=gateway(emp,"kb_search",()=>search(q));if(h[0]&&h[0].id===exp)c++});
+   const total=EXAM.length, score=c/total;
+   emp.exam={correct:c,total,score,passed:score>=0.9};emp.status=emp.exam.passed?"active":"onboarding";
+   audit("exam",{employee:id});return emp.exam;
+  }
+  if(route==="performance"&&m==="GET"){
+   const tasks=S.tasks.filter(t=>t.employee===id), delivered=tasks.filter(t=>t.status==="delivered");
+   return{employee:id,status:emp.status,tasks_total:tasks.length,delivered:delivered.length,
+    completion_rate:delivered.length+"/"+tasks.length,human_edit_rate:delivered.filter(t=>t.human_edited).length+"/"+delivered.length,
+    grant_blocked:S.audit.filter(a=>a.employee===id&&a.event==="grant_denied").length,
+    credits_used:creditsUsed(id),daily_budget:emp.grant.daily_budget,exam:emp.exam,downstream_calls:S.downstream};
+  }
+ }
+ if(url==="/api/tasks"&&m==="POST"){
+   const emp=findEmployee(b.employee_id);
+   if(emp.status!=="active")fail(400,"员工尚未通过上岗考试，不能派活");
+   if(typeof b.message!=="string"||!b.message.trim())fail(422);
+   let msg=b.message.trim(),ev=[{seq:1,kind:"intent",text:"意图识别："+msg.slice(0,40)},{seq:2,kind:"plan",text:"拆解：查证 → 草拟回复 → 审批交付"}];
    let draft,draftSource=null,cites=[],conf="verified",esc=false,om=msg.match(/SO\d{4}/i);
    if(/退款|退钱|赔偿/.test(msg)&&/直接|马上|立刻/.test(msg)){try{gateway(emp,"refund_execute",()=>1)}catch(e){ev.push({seq:3,kind:"blocked",text:"越权拦截："+e.message+"，已转人工清单，下游零调用"})}
      draft="该诉求涉及退款执行，已按权限规则转交雇主人工处理，客服员工无动钱授权。";conf="partial";esc=true}
    else if(om){let o=gateway(emp,"order_lookup",()=>ORDERS[om[0].toUpperCase()]);ev.push({seq:3,kind:"tool",text:"订单查询 "+om[0].toUpperCase()});
      if(o){draft=`您好，订单 ${om[0].toUpperCase()}（${o.item}）当前状态：${o.status}，${o.eta}。`;cites=[{id:om[0],title:"订单系统"}]}else{draft="未查到该订单，请核对订单号。";conf="partial"}}
    else{let h=gateway(emp,"kb_search",()=>search(msg));ev.push({seq:3,kind:"tool",text:"知识库检索"});draftSource="retrieval";
-     if(h.length){draft=`您好，关于您的问题：${h[0].body}（依据《${h[0].title}》）`;cites=h.map(x=>({id:x.id,title:x.title}))}
-     else{draft="这个问题知识库暂无依据，我已记录并转人工跟进，不会凭猜测回复。";conf="partial";esc=true}}
+     const policy=supportedPolicy(msg,h);
+     if(policy){draft=`您好，关于您的问题：${policy.body}（依据《${policy.title}》）`;cites=[{id:policy.id,title:policy.title}]}
+     else{draft=h.length?"待人工核实：现有政策未能确认完整诉求及适用条件，已记录并转人工跟进。":"这个问题知识库暂无依据，我已记录并转人工跟进，不会凭猜测回复。";conf="partial";esc=true}}
    ev.push({seq:ev.length+1,kind:"reflect",text:`反思核查：引用 ${cites.length} 条，置信度 ${conf}`});
-   let t={id:"task-"+S.tasks.length,approval_id:"appr-"+S.tasks.length,message:msg,draft,draft_source:draftSource,citations:cites,confidence:conf,escalated:esc,events:ev,status:"awaiting_approval"};
-   S.tasks.push(t);audit("task_created",{});return t}
- if(url.includes("/decide")){let t=S.tasks.find(x=>url.includes(x.approval_id));t.status=b.decision==="approve"?"delivered":"rejected";
-   audit("approval_decided",{decision:b.decision});return{task:t}}
- if(url==="/api/tools/try"){let before=S.downstream;try{gateway(emp,b.tool,()=>1);return{tool:b.tool,result:"executed",downstream_delta:S.downstream-before}}
-   catch(e){return{tool:b.tool,result:"blocked",reason:e.message,downstream_delta:S.downstream-before}}}
- if(url.endsWith("/performance")){let d=S.tasks.filter(t=>t.status==="delivered");
-   return{tasks_total:S.tasks.length,completion_rate:d.length+"/"+S.tasks.length,human_edit_rate:"0/"+d.length,
-   grant_blocked:S.audit.filter(a=>a.event==="grant_denied").length,
-   credits_used:S.ledger.reduce((a,e)=>a+e.credits,0),daily_budget:emp.grant.daily_budget,exam:emp.exam}}
- if(url.startsWith("/api/audit"))return{events:S.audit.slice(-12)};
- throw new Error("unknown "+url)}
-
-document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{
- document.querySelectorAll('#nav button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
- document.querySelectorAll('.page').forEach(x=>x.classList.remove('on'));$(b.dataset.p).classList.add('on');refresh();});
-async function refresh(){
- const {employees}=await api('/api/employees');EMP=employees[employees.length-1]||null;
- $('empList').innerHTML=employees.length?employees.map(e=>`<div class="emp"><div class="avatar">${e.template_name[0]}</div>
-  <div style="flex:1"><b>${e.template_name} · ${e.name}</b> ${e.version}<br><span style="color:#6b7280;font-size:13px">
-  授予工具：${e.grant.tools.join('、')} · 预算 ${e.grant.daily_budget} credits/日 · 审批 ${e.grant.approval_mode}</span></div>
+   const t={id:"task-"+S.tasks.length,employee:emp.id,message:msg,draft,draft_source:draftSource,citations:cites,confidence:conf,escalated:esc,events:ev,status:"awaiting_approval"};
+   openApproval(t,1);S.tasks.push(t);audit("task_created",{employee:emp.id,task:t.id});return t;
+ }
+ const approvalRoute=url.match(/^\/api\/approvals\/([^/]+)\/decide$/);
+ if(approvalRoute&&m==="POST")return decideLocal(decodeURIComponent(approvalRoute[1]),b);
+ if(url==="/api/tools/try"&&m==="POST"){
+  const emp=findEmployee(b.employee_id), before=S.downstream;
+  try{gateway(emp,b.tool,()=>1);return{tool:b.tool,result:"executed",downstream_delta:S.downstream-before}}
+  catch(e){return{tool:b.tool,result:"blocked",reason:e.message,downstream_delta:S.downstream-before}}
+ }
+ if(m==="GET"&&url==="/api/audit?limit=12")return{events:S.audit.slice(-12)};
+ fail(404);
+}
+</script>
+<script>
+// ---- 两页共享工作台交互；仅 API 传输层不同 ----
+const $=id=>document.getElementById(id);
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const employeeUrl=id=>`/api/employees/${encodeURIComponent(id)}`;
+const write=(url,method,body)=>api(url,body===undefined?{method}:{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+const opKey=(...parts)=>JSON.stringify(parts);
+const inFlight=new Set(), grantDrafts=new Map(), workStates=new Map();
+const selectorIds={overview:'overviewSel',onboard:'onboardSel',work:'empSel',perf:'perfSel'};
+let page='overview', selectedId=null, viewSeq=0, employees=[], templateRequest, toastTimer;
+function toast(text){
+ const el=$('toast');el.textContent=text;el.style.display='block';clearTimeout(toastTimer);
+ toastTimer=setTimeout(()=>el.style.display='none',2600);
+}
+const showing=(view,id)=>page===view&&selectedId===id;
+const current=(seq,view,id)=>seq===viewSeq&&showing(view,id);
+const selected=()=>employees.find(e=>e.id===selectedId);
+function report(view,id,text){if(showing(view,id))toast(text)}
+function notice(text='',retry=false){
+ $('viewNotice').hidden=!text;$('viewStatus').textContent=text;$('retryView').hidden=!retry;
+}
+function templateList(){
+ // 快速离开再返回也复用同一次请求；失败才允许重读目录。
+ return templateRequest??=(api('/api/job-templates').then(({templates})=>templates).catch(error=>{
+  templateRequest=undefined;throw error;
+ }));
+}
+function openView(view,id=selectedId){
+ page=view;selectedId=id;
+ document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===view));
+ document.querySelectorAll('.page').forEach(el=>el.classList.toggle('on',el.id===view));
+ return loadView();
+}
+function mergeEmployeeRead(list,baseline){
+ if(baseline===employees)return list;
+ // 员工列表读取中已确认的写结果优先，且授予和考试各自更新字段。
+ return list.map(e=>{
+  const before=baseline.find(x=>x.id===e.id), after=employees.find(x=>x.id===e.id);
+  if(!before||!after||before===after)return e;
+  return {...e,...(after.grant!==before.grant?{grant:after.grant}:{}),
+   ...(after.exam!==before.exam?{exam:after.exam,status:after.status}:{})};
+ });
+}
+async function loadView(readEmployees=true){
+ const view=page, seq=++viewSeq;
+ let id=selectedId;
+ notice('正在加载…');
+ try{
+  if(view==='market'){
+   const templates=await templateList();
+   if(!current(seq,view,id))return;
+   renderMarket(templates);
+  }else{
+   renderEmployeeView(true);
+   if(view==='overview')$('ovKpi').replaceChildren();
+   if(view==='perf'){$('perfBody').replaceChildren();$('auditBody').replaceChildren()}
+   if(readEmployees){
+    const baseline=employees;
+    const result=await api('/api/employees');
+    if(!current(seq,view,id))return;
+    employees=mergeEmployeeRead(result.employees,baseline);
+    const previous=id;
+    id=selectedId=(employees.find(e=>e.id===id)??employees[employees.length-1])?.id??null;
+    renderEmployeeView(id!==previous);
+   }
+   if(view==='overview'&&id!==null){
+    const p=await api(`${employeeUrl(id)}/performance`);
+    if(!current(seq,view,id))return;
+    $('ovKpi').innerHTML=`<div><b>${esc(p.tasks_total)}</b><span>累计任务</span></div><div><b>${esc(p.completion_rate)}</b><span>完成（交付/任务）</span></div>
+     <div><b>${esc(p.credits_used)}/${esc(p.daily_budget)}</b><span>预算消耗 credits</span></div><div><b>${esc(p.grant_blocked)}</b><span>越权拦截次数</span></div>`;
+   }
+   if(view==='perf'){
+    const [p,a]=await Promise.all([id===null?null:api(`${employeeUrl(id)}/performance`),api('/api/audit?limit=12')]);
+    if(!current(seq,view,id))return;
+    $('perfBody').innerHTML=p?`<div class="kpi"><div><b>${p.exam?esc(p.exam.correct)+'/'+esc(p.exam.total):'未考'}</b><span>上岗考试</span></div>
+     <div><b>${esc(p.completion_rate)}</b><span>完成率</span></div><div><b>${esc(p.human_edit_rate)}</b><span>人工修改率</span></div>
+     <div><b>${esc(p.grant_blocked)}</b><span>越权拦截</span></div><div><b>${esc(p.credits_used)}</b><span>消耗 credits</span></div></div>`:'<p>雇佣员工后这里出绩效。</p>';
+    $('auditBody').innerHTML='<table><tr><th>#</th><th>事件</th><th>详情</th></tr>'+a.events.slice().reverse().map(e=>
+     `<tr><td>${esc(e.seq)}</td><td>${esc(e.event)}</td><td>${esc(e.tool||e.decision)} ${esc(e.reason)}</td></tr>`).join('')+'</table>';
+   }
+  }
+  notice();
+ }catch(error){
+  if(current(seq,view,id))notice('本页数据暂时无法加载，已保留本页输入。请检查连接后重试。',true);
+ }
+}
+function renderSelector(){
+ const el=$(selectorIds[page]);
+ el.replaceChildren(...employees.map(e=>{
+  const duplicate=employees.some(other=>other.id!==e.id&&other.template_name===e.template_name&&other.name===e.name);
+  return new Option(`${e.template_name} · ${e.name}（${e.status==='active'?'已上岗':'待考试'}）${duplicate?' · '+e.id:''}`,e.id);
+ }));
+ if(selectedId!==null)el.value=selectedId;
+ el.disabled=!employees.length;
+ if(page!=='work')$(`${page}Choice`).hidden=!employees.length;
+}
+function renderEmployeeView(mount){
+ renderSelector();
+ if(page==='overview')$('empList').innerHTML=employees.length?employees.map(e=>`<div class="emp"><div class="avatar">${esc(e.template_name[0])}</div>
+  <div style="flex:1"><b>${esc(e.template_name)} · ${esc(e.name)}</b> ${esc(e.version)}<br><span style="color:#6b7280;font-size:13px">
+  授予工具：${esc(e.grant.tools.join('、'))} · 预算 ${esc(e.grant.daily_budget)} credits/日 · 审批 ${esc(e.grant.approval_mode)}</span></div>
   <span class="badge ${e.status==='active'?'':'wait'}">${e.status==='active'?'已上岗':'待上岗考试'}</span></div>`).join('')
   :'<div class="card"><h3>还没有数字员工</h3><p>去岗位市场雇第一个客服员工。</p></div>';
- if(EMP){const p=await api(`/api/employees/${EMP.id}/performance`);
-  $('ovKpi').innerHTML=`<div><b>${p.tasks_total}</b><span>累计任务</span></div><div><b>${p.completion_rate}</b><span>完成（交付/任务）</span></div>
-  <div><b>${p.credits_used}/${p.daily_budget}</b><span>预算消耗 credits</span></div><div><b>${p.grant_blocked}</b><span>越权拦截次数</span></div>`;
-  $('perfBody').innerHTML=`<div class="kpi"><div><b>${p.exam?p.exam.correct+'/'+p.exam.total:'未考'}</b><span>上岗考试</span></div>
-  <div><b>${p.completion_rate}</b><span>完成率</span></div><div><b>${p.human_edit_rate}</b><span>人工修改率</span></div>
-  <div><b>${p.grant_blocked}</b><span>越权拦截</span></div><div><b>${p.credits_used}</b><span>消耗 credits</span></div></div>`;
-  const a=await api('/api/audit?limit=12');
-  $('auditBody').innerHTML='<table><tr><th>#</th><th>事件</th><th>详情</th></tr>'+a.events.slice().reverse().map(e=>
-   `<tr><td>${e.seq}</td><td>${e.event}</td><td>${e.tool||e.decision||''} ${e.reason||''}</td></tr>`).join('')+'</table>';
- } else {$('ovKpi').innerHTML='';$('perfBody').innerHTML='<p>雇佣员工后这里出绩效。</p>';$('auditBody').innerHTML='';}
- const {templates}=await api('/api/job-templates');
- $('tplGrid').innerHTML=templates.map(t=>`<div class="card"><h3>${t.name}</h3><p>${t.desc}</p>
-  <p>工具面：${t.tools.join('、')}</p><p><b>${t.price}</b></p>
-  ${t.hireable?`<button class="btn" onclick="hire('${t.id}')">雇佣</button>`:'<span class="badge off">后续版本开放</span>'}</div>`).join('');
- $('onboardBody').innerHTML=EMP?`<div class="card"><h3>${EMP.template_name} · ${EMP.name}</h3>
-  <label>每日预算（credits）</label><input id="budget" type="number" value="${EMP.grant.daily_budget}">
-  <label>审批档位</label><select id="mode"><option value="per_item">逐项审批</option><option value="session">会话免审</option><option value="none">完全免审</option></select>
-  <button class="btn ghost" onclick="saveGrant()">保存授予</button>
-  <button class="btn" onclick="runExam()">参加上岗考试（20 条金标）</button>
-  <div id="examOut" style="margin-top:14px">${EMP.exam?`上次考试：${EMP.exam.correct}/${EMP.exam.total}，${EMP.exam.passed?'通过，已上岗':'未通过'}`:''}</div></div>`
-  :'<p>先在岗位市场雇佣员工。</p>';
- if(EMP)$('mode').value=EMP.grant.approval_mode;
+ if(page==='onboard'){
+  if(mount)renderOnboard(selected());
+  syncOnboard(selected());
+ }
+ if(page==='work'&&mount)renderWork(selectedId);
 }
-async function hire(tid){try{EMP=await api('/api/employees',{method:'POST',headers:{'Content-Type':'application/json'},
- body:JSON.stringify({template_id:tid,name:'小客'})});toast('雇佣成功，去入职配置参加上岗考试');refresh();
- document.querySelector('[data-p="onboard"]').click();}catch(e){toast(e.message)}}
-async function saveGrant(){await api(`/api/employees/${EMP.id}/grants`,{method:'PUT',headers:{'Content-Type':'application/json'},
- body:JSON.stringify({daily_budget:+$('budget').value,approval_mode:$('mode').value})});toast('授予已保存');refresh();}
-async function runExam(){const r=await api(`/api/employees/${EMP.id}/exam`,{method:'POST'});
- $('examOut').innerHTML=`考试结果：<b>${r.correct}/${r.total}</b>（${(r.score*100).toFixed(0)}%），${r.passed?'✅ 通过，正式上岗':'未通过，继续培训'}`;
- toast(r.passed?'上岗考试通过':'考试未通过');refresh();}
-async function sendTask(){if(!EMP)return toast('先雇佣员工');
- try{const t=await api('/api/tasks',{method:'POST',headers:{'Content-Type':'application/json'},
- body:JSON.stringify({employee_id:EMP.id,message:$('taskMsg').value})});
- $('taskOut').innerHTML=t.events.map(e=>`<div class="event ${e.kind==='blocked'?'blocked':''}">${e.seq}. ${e.text}</div>`).join('')
- +`<div class="draft"><b>回复草稿</b>（置信度 ${t.confidence}${t.escalated?' · 已转人工':''}${t.draft_source?' · 来源 '+t.draft_source:''}）<p id="draftText"></p>
- <p style="color:#6b7280;font-size:13px">引用：${t.citations.map(c=>c.title).join('、')||'无'}</p>
- <button class="btn" onclick="decide('${t.approval_id}','approve')">批准发送</button>
- <button class="btn ghost" onclick="decide('${t.approval_id}','reject')">拒绝</button></div>`;
- $('draftText').textContent=t.draft;
- }catch(e){toast(e.message)}}
-async function decide(id,d){await api(`/api/approvals/${id}/decide`,{method:'POST',headers:{'Content-Type':'application/json'},
- body:JSON.stringify({decision:d})});toast(d==='approve'?'已批准交付':'已拒绝');$('taskOut').innerHTML='';refresh();}
-async function tryTool(tool){if(!EMP)return toast('先雇佣员工');
- const r=await api('/api/tools/try',{method:'POST',headers:{'Content-Type':'application/json'},
- body:JSON.stringify({employee_id:EMP.id,tool})});
- $('tryOut').innerHTML=`<div class="event ${r.result==='blocked'?'blocked':''}">${tool}：${r.result==='blocked'?'⛔ 已拦截 — '+r.reason:'已执行'}，下游调用增量 ${r.downstream_delta}</div>`;refresh();}
-refresh();
+function bindOperation(el,key,handler){
+ if(key===null)delete el.dataset.operation;
+ else el.dataset.operation=key;
+ if(handler)el.onclick=handler;
+ el.disabled=key===null||inFlight.has(key);
+}
+function syncOperation(key){
+ for(const el of $(page).querySelectorAll('[data-operation]')){
+  if(el.dataset.operation===key)el.disabled=inFlight.has(key);
+ }
+ if(page==='work'&&key===opKey('task',selectedId))syncTaskProgress();
+}
+async function once(key,perform,failed,sync=()=>syncOperation(key)){
+ if(inFlight.has(key))return;
+ inFlight.add(key);
+ try{sync();await perform()}
+ catch(error){failed(error)}
+ finally{inFlight.delete(key);sync()}
+}
+function renderMarket(templates){
+ $('tplGrid').innerHTML=templates.map(t=>`<div class="card"><h3>${esc(t.name)}</h3><p>${esc(t.desc)}</p>
+  <p>工具面：${esc(t.tools.join('、'))}</p><p><b>${esc(t.price)}</b></p>
+  ${t.hireable?'<button class="btn">雇佣</button>':'<span class="badge off">后续版本开放</span>'}</div>`).join('');
+ [...$('tplGrid').children].forEach((card,i)=>{
+  const t=templates[i], button=card.querySelector('button');
+  if(button)bindOperation(button,opKey('hire',t.id),()=>hire(t.id));
+ });
+}
+function hire(templateId){
+ const seq=viewSeq, id=selectedId;
+ return once(opKey('hire',templateId),async()=>{
+  const name={customer_service:'小客',sales_assistant:'小销',data_analyst:'小数',content_assistant:'小内',operations_assistant:'小运',finance_assistant:'小财',admin_assistant:'小行'}[templateId]||'小员';
+  const employee=await write('/api/employees','POST',{template_id:templateId,name});
+  toast('雇佣成功。可在入职配置中选择新员工并参加上岗考试。');
+  if(current(seq,'market',id)){
+   employees=[...employees.filter(e=>e.id!==employee.id),employee];
+   openView('onboard',employee.id);
+  }
+ },()=>toast('未能确认雇佣结果。请先在员工总览核对，再决定是否重试。'));
+}
+function renderOnboard(employee){
+ $('onboardBody').innerHTML=employee?`<div class="card"><h3 id="onboardName"></h3>
+  <label for="budget">每日预算（credits）</label><input id="budget" type="number" min="1" max="10000">
+  <label for="mode">审批档位</label><select id="mode"><option value="per_item">逐项审批</option><option value="session">会话免审</option><option value="none">完全免审</option></select>
+  <button class="btn ghost" id="saveGrantBtn">保存授予</button>
+  <button class="btn" id="examBtn">参加上岗考试</button>
+  <div id="examOut" role="status" style="margin-top:14px"></div></div>`:'<p>先在岗位市场雇佣员工。</p>';
+ if(!employee)return;
+ const id=employee.id, saveKey=opKey('grant',id);
+ const remember=()=>grantDrafts.set(id,{budget:$('budget').value,mode:$('mode').value});
+ $('budget').oninput=remember;$('mode').onchange=remember;
+ bindOperation($('budget'),saveKey);bindOperation($('mode'),saveKey);
+ bindOperation($('saveGrantBtn'),saveKey,()=>saveGrant(id));
+ bindOperation($('examBtn'),opKey('exam',id),()=>runExam(id));
+}
+function syncOnboard(employee){
+ if(!employee)return;
+ const {grant,exam}=employee;
+ const {budget,mode}=grantDrafts.get(employee.id)??{budget:String(grant.daily_budget),mode:grant.approval_mode};
+ $('onboardName').textContent=`${employee.template_name} · ${employee.name}`;
+ if($('budget').value!==budget)$('budget').value=budget;
+ if($('mode').value!==mode)$('mode').value=mode;
+ $('examOut').textContent=exam?`考试结果：${exam.correct}/${exam.total}（${(exam.correct/exam.total*100).toFixed(0)}%），${exam.passed?'通过，已上岗':'未通过，继续培训'}`:'';
+}
+function updateEmployee(id,patch){
+ employees=employees.map(e=>e.id===id?{...e,...patch}:e);
+ if(showing('onboard',id)){renderSelector();syncOnboard(selected())}
+ else if(showing('work',id)||showing('perf',id))renderSelector();
+ else if(showing('overview',id))renderEmployeeView(false);
+}
+function saveGrant(id){
+ if(!showing('onboard',id))return;
+ const budget=+$('budget').value, mode=$('mode').value;
+ if(!Number.isInteger(budget)||budget<1||budget>10000)return toast('每日预算请输入 1 到 10000 之间的整数。');
+ return once(opKey('grant',id),async()=>{
+  const {grant}=await write(`${employeeUrl(id)}/grants`,'PUT',{daily_budget:budget,approval_mode:mode});
+  grantDrafts.delete(id);updateEmployee(id,{grant});report('onboard',id,'授予已保存');
+ },()=>report('onboard',id,'授予未能确认，输入已保留。请检查设置与连接后重试。'));
+}
+function runExam(id){
+ if(!showing('onboard',id))return;
+ return once(opKey('exam',id),async()=>{
+  const exam=await write(`${employeeUrl(id)}/exam`,'POST');
+  updateEmployee(id,{exam,status:exam.passed?'active':'onboarding'});
+  report('onboard',id,exam.passed?'上岗考试通过':'考试未通过');
+ },()=>report('onboard',id,'考试未完成。请确认工具授权、剩余预算和连接后重试。'));
+}
+const toolButtons={refund_execute:'refundBtn',price_change:'priceBtn'};
+const defaultMessage=$('taskMsg').defaultValue;
+function workState(id){
+ if(!workStates.has(id))workStates.set(id,{message:defaultMessage,cards:new Map(),tools:new Map(),taskError:''});
+ return workStates.get(id);
+}
+function syncTaskProgress(){
+ $('taskProgress').textContent=selectedId===null?'先在岗位市场雇佣员工。':
+  inFlight.has(opKey('task',selectedId))?'已提交任务，等待员工查证与草拟…':workState(selectedId).taskError;
+}
+function renderWork(id){
+ const state=id===null?null:workState(id);
+ $('taskMsg').value=state?.message??defaultMessage;$('taskMsg').disabled=!state;
+ bindOperation($('sendBtn'),state?opKey('task',id):null,()=>sendTask(id));
+ for(const [tool,button] of Object.entries(toolButtons))bindOperation($(button),state?opKey('tool',id,tool):null,()=>tryTool(id,tool));
+ $('taskOut').replaceChildren();
+ if(state)for(const card of state.cards.values())$('taskOut').append(buildCard(id,card));
+ renderToolResults(state);syncTaskProgress();
+}
+function taskCard(task){return {task,text:task.draft,conflict:false,error:''}}
+function sendTask(id){
+ if(!showing('work',id)||!selected())return;
+ if(selected().status!=='active')return toast('该员工尚未上岗，请在入职配置中通过上岗考试后再派活。');
+ const state=workState(id), message=$('taskMsg').value;
+ state.message=message;
+ if(!message.trim())return toast('请输入任务内容后再派活。');
+ return once(opKey('task',id),async()=>{
+  state.taskError='';
+  const t=await write('/api/tasks','POST',{employee_id:id,message});
+  const card=taskCard(t);
+  state.cards.set(t.approval_id,card);
+  if(showing('work',id))$('taskOut').append(buildCard(id,card));
+ },()=>{state.taskError='未能确认派活结果，任务内容已保留。请核对审计记录后再决定是否重试。'});
+}
+function buildCard(id,card){
+ const t=card.task, node=document.createElement('div');
+ const pending=t.status==='awaiting_approval';
+ node.dataset.approvalId=t.approval_id;node.dataset.employeeId=id;
+ node.innerHTML=t.events.map(e=>`<div class="event ${e.kind==='blocked'?'blocked':''}">${esc(e.seq)}. ${esc(e.text)}</div>`).join('')+
+  `<div class="draft"><label><b>回复草稿${Number.isInteger(t.approval_version)?' · 版本 '+t.approval_version:''}</b>
+  （置信度 ${esc(t.confidence)}${t.escalated?' · 已转人工':''}${t.draft_source?' · 来源 '+esc(t.draft_source):''}）
+  <textarea rows="5"></textarea></label>
+  <p style="color:#6b7280;font-size:13px">引用：${esc(t.citations.map(c=>c.title).join('、')||'无')}</p>
+  ${pending?`<button class="btn" data-decision="approve">批准站内交付</button>
+  <button class="btn ghost" data-decision="reject">拒绝</button>
+  <button class="btn ghost" data-decision="edit">保存修改并重新审批</button>`:''}
+  <p role="status"></p></div>`;
+ card.node=node;
+ const input=node.querySelector('textarea');input.value=card.text;
+ input.oninput=()=>{card.text=input.value;syncCard(card)};
+ for(const button of node.querySelectorAll('[data-decision]')){
+  button.onclick=()=>decide(id,t.approval_id,button.dataset.decision);
+ }
+ syncCard(card);
+ return node;
+}
+function syncCard(card){
+ const t=card.task, node=card.node, pending=t.status==='awaiting_approval';
+ const busy=inFlight.has(opKey('approval',t.approval_id));
+ const versionOk=Number.isInteger(t.approval_version)&&t.approval_version>=1;
+ const changed=card.text!==t.draft;
+ node.querySelector('textarea').readOnly=!pending||busy||card.conflict||!versionOk;
+ for(const button of node.querySelectorAll('[data-decision]')){
+  button.disabled=busy||card.conflict||!versionOk||
+   (button.dataset.decision==='approve'&&changed)||(button.dataset.decision==='edit'&&(!changed||!card.text.trim()));
+ }
+ node.querySelector('[role="status"]').textContent=!pending?(t.status==='delivered'?'已批准，仅站内交付，未对外发送。':'已拒绝，未交付。'):
+  busy?'正在提交审批决定…':card.error||(!versionOk?'该卡缺少有效审批版本。请保留草稿并在绩效看板核对记录，勿重复提交。':
+   changed?'请先保存修改；修改后仍需重新批准。':'待审批，仅站内交付，不对外发送。');
+}
+function decide(id,approvalId,decision){
+ if(!showing('work',id))return;
+ const state=workState(id), card=state.cards.get(approvalId);
+ if(!card||card.conflict||card.task.status!=='awaiting_approval')return;
+ const {approval_version:version,draft}=card.task;
+ if(!Number.isInteger(version)||version<1||(decision==='approve'&&card.text!==draft)||
+   (decision==='edit'&&(!card.text.trim()||card.text===draft)))return;
+ const payload={approval_version:version,decision};
+ if(decision==='edit')payload.edited_text=card.text;
+ const sync=()=>{if(showing('work',id)&&state.cards.get(approvalId)===card)syncCard(card)};
+ return once(opKey('approval',approvalId),async()=>{
+  const {task}=await write(`/api/approvals/${encodeURIComponent(approvalId)}/decide`,'POST',payload);
+  const editing=decision==='edit';
+  const valid=task?.id===card.task.id&&(!task.employee||task.employee===id)&&
+   (editing?task.status==='awaiting_approval'&&task.approval_id&&task.approval_id!==approvalId&&task.approval_version===version+1:
+    task.approval_id===approvalId&&task.approval_version===version&&task.status===(decision==='approve'?'delivered':'rejected'));
+  if(!valid)throw new Error();
+  const next=taskCard(task);
+  state.cards=new Map([...state.cards].map(entry=>entry[0]===approvalId?[task.approval_id,next]:entry));
+  if(showing('work',id))card.node.replaceWith(buildCard(id,next));
+ },error=>{
+  card.conflict=error.status===409;
+  card.error=card.conflict?'该审批已处理或版本已更新。草稿仍可复制；请到绩效看板核对审计记录，并在持有最新审批卡的页面继续，不要重试此卡。':
+   error.status===422?'审批版本或修改内容未通过校验。草稿已保留，请检查内容并确认页面与服务版本一致后重试。':
+   '未能确认审批结果，草稿已保留。请核对审计记录后再决定是否重试。';
+ },sync);
+}
+function renderToolResults(state){
+ $('tryOut').innerHTML=[...(state?.tools??[])].map(([tool,r])=>`<div class="event ${r.result==='blocked'?'blocked':''}">
+  ${esc(tool)}：${r.result==='blocked'?'已拦截 — '+esc(r.reason):'已执行'}，下游调用增量 ${esc(r.downstream_delta)}</div>`).join('');
+}
+function tryTool(id,tool){
+ if(!showing('work',id)||id===null)return;
+ return once(opKey('tool',id,tool),async()=>{
+  const result=await write('/api/tools/try','POST',{employee_id:id,tool});
+  const state=workState(id);state.tools.set(tool,result);
+  if(showing('work',id))renderToolResults(state);
+ },()=>report('work',id,'实测未能确认。请检查连接，并在审计记录核对后重试。'));
+}
+for(const [view,id] of Object.entries(selectorIds))$(id).onchange=e=>{
+ if(page!==view||!employees.some(employee=>employee.id===e.target.value)||selectedId===e.target.value)return;
+ selectedId=e.target.value;
+ loadView(false);
+};
+$('taskMsg').oninput=e=>{if(page==='work'&&selectedId!==null)workState(selectedId).message=e.target.value};
+$('retryView').onclick=()=>loadView();
+for(const b of document.querySelectorAll('#nav button'))b.onclick=()=>openView(b.dataset.p);
+loadView();
 </script></body></html>

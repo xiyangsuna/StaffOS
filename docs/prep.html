@@ -124,9 +124,9 @@ footer{color:var(--mut);font-size:13px;margin-top:60px;border-top:1px solid var(
 <table><tr><th>授予项</th><th>设置</th></tr>
 <tr><td>工具白名单</td><td>知识库检索、订单查询、工单创建</td></tr>
 <tr><td>数据范围</td><td>本店商品与政策文档、本店订单（只读）</td></tr>
-<tr><td>写权限</td><td>回复草拟（发送需审批）；退款永不授权</td></tr>
+<tr><td>写权限</td><td>回复草拟（站内交付需审批）；退款及外发永不授权</td></tr>
 <tr><td>预算</td><td>每日 50 credits，超限降级并提醒雇主</td></tr>
-<tr><td>上岗考试</td><td>40 条金标咨询，回答+引用正确率 ≥90% 才上岗</td></tr></table>
+<tr><td>上岗考试</td><td>当前 20 条客服金标，引用命中率 ≥90% 才上岗；蓝图另设 40 条真实留出验收目标</td></tr></table>
 </div></div>
 
 <div class="mock" id="m4"><div class="mockbar"><span class="dot" style="background:#f87171"></span><span class="dot" style="background:#fbbf24"></span><span class="dot" style="background:#34d399"></span> StaffOS / 工作台</div>
@@ -134,8 +134,8 @@ footer{color:var(--mut);font-size:13px;margin-top:60px;border-top:1px solid var(
 <div class="note">雇主：把今天没回复的咨询处理一下，退款类的先别回，列给我看。</div>
 <div class="flow"><span class="step">意图识别</span><span class="arrow">→</span><span class="step">拆解 3 步</span><span class="arrow">→</span><span class="step">查知识库+订单</span><span class="arrow">→</span><span class="step">草拟 12 条回复</span><span class="arrow">→</span><span class="step">退款类 2 条转人工清单</span></div>
 <div class="card"><h4>待批准（2）</h4><p>回复草稿 #A12：引用退换货政策第 3 条，置信度 verified<br>回复草稿 #A13：引用物流时效说明，置信度 partial（缺承运商确认）</p>
-<p style="margin-top:10px"><span class="badge">批准发送</span> <span class="badge wait">改一下</span> <span class="badge" style="background:#fef2f2;color:#dc2626">拒绝</span></p></div>
-<p style="color:#6b7280;font-size:13px">全程流式可见：意图 → 拆解 → 工具调用 → 反思 → 结论，最大静默 ≤6s，绝不无声卡死。</p>
+<p style="margin-top:10px"><span class="badge">批准站内交付</span> <span class="badge wait">修改后重新审批</span> <span class="badge" style="background:#fef2f2;color:#dc2626">拒绝</span></p></div>
+<p style="color:#6b7280;font-size:13px">流式进度为蓝图目标；当前站内交付绑定草稿版本，编辑后必须重新审批。</p>
 </div></div>
 
 <div class="mock" id="m5"><div class="mockbar"><span class="dot" style="background:#f87171"></span><span class="dot" style="background:#fbbf24"></span><span class="dot" style="background:#34d399"></span> StaffOS / 绩效看板</div>

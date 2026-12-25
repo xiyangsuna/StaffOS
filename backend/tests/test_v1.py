@@ -71,7 +71,9 @@ def test_task_without_llm_config_keeps_retrieval_and_approval(monkeypatch):
     assert "依据《退换货政策》" in t["draft"]
     assert t["citations"] and t["citations"][0]["id"] == "kb-return"
     post.assert_not_called()
-    d = client.post(f"/api/approvals/{t['approval_id']}/decide", json={"decision": "approve"}).json()
+    d = client.post(f"/api/approvals/{t['approval_id']}/decide", json={
+        "decision": "approve", "approval_version": t["approval_version"],
+    }).json()
     assert d["task"]["status"] == "delivered"
     p = client.get(f"/api/employees/{emp['id']}/performance").json()
     assert p["completion_rate"] == "1/1"
@@ -84,48 +86,141 @@ def test_money_instruction_escalated_not_executed():
     assert any(e["kind"] == "blocked" for e in t["events"])
 
 
-def test_unknown_question_partial_does_not_call_llm(monkeypatch):
+def test_unknown_question_partial_does_not_call_llm(monkeypatch, llm_endpoint):
     generate = Mock(return_value="不应使用的回复")
     monkeypatch.setattr(m.llm, "draft_reply", generate)
     emp, _ = hire_and_pass()
     t = client.post("/api/tasks", json={"employee_id": emp["id"], "message": "你们老板的手机号是多少"}).json()
     assert t["confidence"] == "partial"
+    assert t["draft_source"] == "retrieval"
     assert t["escalated"] is True
     assert t["citations"] == []
     generate.assert_not_called()
+
+
+def assert_policy_draft(result, policy, source):
+    assert result["confidence"] == "verified"
+    assert result["draft_source"] == source
+    assert result["draft"] == f"您好，关于您的问题：{policy['body']}（依据《{policy['title']}》）"
+    assert result["citations"] == [{"id": policy["id"], "title": policy["title"]}]
+
+
+def mock_llm_content(monkeypatch, endpoint, content):
+    response = httpx.Response(200, request=httpx.Request("POST", endpoint),
+                              json={"choices": [{"message": {"content": content}}]})
+    post = Mock(return_value=response)
+    monkeypatch.setattr(httpx, "post", post)
+    return post
 
 
 def test_llm_timeout_falls_back_to_retrieval(monkeypatch, llm_endpoint):
     post = Mock(side_effect=httpx.ReadTimeout("mock timeout"))
     monkeypatch.setattr(httpx, "post", post)
     emp, _ = hire_and_pass()
-    t = client.post("/api/tasks", json={"employee_id": emp["id"], "message": "退货运费谁出？"}).json()
+    question = "退货运费谁出？"
+    t = client.post("/api/tasks", json={"employee_id": emp["id"], "message": question}).json()
     post.assert_called_once()
     assert post.call_args.args == (llm_endpoint,)
-    assert t["draft_source"] == "retrieval"
-    assert "依据《退换货政策》" in t["draft"]
-    assert t["citations"][0]["id"] == "kb-return"
+    assert post.call_args.kwargs["timeout"] == 5.0
+    assert_policy_draft(t, m.kb_search(question)[0], "retrieval")
 
 
-def test_llm_draft_uses_only_search_hits_and_keeps_citations(monkeypatch, llm_endpoint):
-    draft = "您好，商品完好时可以在签收后7天内申请无理由退货。"
-    response = httpx.Response(200, request=httpx.Request("POST", llm_endpoint),
-                              json={"choices": [{"message": {"content": draft}}]})
-    post = Mock(return_value=response)
-    monkeypatch.setattr(httpx, "post", post)
-    emp, _ = hire_and_pass()
-    question = "东西不合适还能退吗？"
-    t = client.post("/api/tasks", json={"employee_id": emp["id"], "message": question}).json()
+@pytest.mark.parametrize(("question", "policy_id"), [
+    ("东西不合适还能退吗？", "kb-return"),
+    ("您好，请问现货订单付款后多久发货？", "kb-shipping"),
+])
+def test_llm_draft_uses_only_supported_policy(monkeypatch, llm_endpoint, question, policy_id):
     hits = m.kb_search(question)
-    assert hits[0]["id"] == "kb-return"
+    assert len(hits) == 2 and hits[0]["id"] == policy_id
+    policy = hits[0]
+    evidence = json.dumps({"citation_id": policy["id"], "quote": policy["body"]})
+    post = mock_llm_content(monkeypatch, llm_endpoint, evidence)
+    emp, _ = hire_and_pass()
+    t = client.post("/api/tasks", json={"employee_id": emp["id"], "message": question}).json()
     post.assert_called_once()
     payload = post.call_args.kwargs["json"]
     assert payload["model"] == "test-model"
-    assert json.loads(payload["messages"][1]["content"]) == {"question": question, "references": hits}
-    assert t["draft_source"] == "llm"
-    assert t["draft"] == draft
-    assert t["citations"] == [{"id": d["id"], "title": d["title"]} for d in hits]
+    assert "tools" not in payload and "functions" not in payload
+    assert json.loads(payload["messages"][1]["content"]) == {"question": question, "references": [policy]}
+    assert_policy_draft(t, policy, "llm")
     assert t["status"] == "awaiting_approval"
+
+
+@pytest.mark.parametrize("invalid", ["other_hit", "snippet", "edited", "extra", "wrong_type", "fenced", "too_long"])
+def test_llm_invalid_evidence_falls_back_to_supported_policy(monkeypatch, llm_endpoint, invalid):
+    question = "退货运费谁出？"
+    policy, other_hit = m.kb_search(question)
+    options = {
+        "other_hit": {"citation_id": other_hit["id"], "quote": other_hit["body"]},
+        "snippet": {"quote": policy["body"].split("。")[1]},
+        "edited": {"quote": policy["body"] + "保证额外赔偿。"},
+        "extra": {"text": "保证额外赔偿。"},
+        "wrong_type": {"citation_id": 123},
+    }
+    content = json.dumps({"citation_id": policy["id"], "quote": policy["body"], **options.get(invalid, {})})
+    if invalid == "fenced":
+        content = f"```json\n{content}\n```"
+    elif invalid == "too_long":
+        content += " " * 8193
+    post = mock_llm_content(monkeypatch, llm_endpoint, content)
+    emp, _ = hire_and_pass()
+    t = client.post("/api/tasks", json={"employee_id": emp["id"], "message": question}).json()
+    post.assert_called_once()
+    assert_policy_draft(t, policy, "retrieval")
+
+
+def assert_partial_policy_draft(result, hits):
+    assert result["confidence"] == "partial"
+    assert result["draft_source"] == "retrieval"
+    assert result["escalated"] is True
+    assert result["citations"] == []
+    assert "待人工核实" in result["draft"]
+    assert all(hit["body"] not in result["draft"] for hit in hits)
+
+
+def test_llm_insufficient_context_escalates_without_policy(monkeypatch, llm_endpoint):
+    post = mock_llm_content(monkeypatch, llm_endpoint, "INSUFFICIENT_CONTEXT")
+    emp, _ = hire_and_pass()
+    question = "退货运费谁出？"
+    t = client.post("/api/tasks", json={"employee_id": emp["id"], "message": question}).json()
+    post.assert_called_once()
+    assert_partial_policy_draft(t, m.kb_search(question))
+
+
+@pytest.mark.parametrize("question", [
+    "退货需要身份证吗？",
+    "退货运费谁出？退到哪里？",
+    "现货付款后多久发货，能寄到国外吗？",
+    "退货运费能用积分抵扣吗？",
+    "定制商品不合适还能退吗？",
+    "退货运费由谁承担（跨境订单）？",
+])
+def test_retrieval_hit_without_full_coverage_skips_model(monkeypatch, llm_endpoint, question):
+    hits = m.kb_search(question)
+    assert hits
+    post = Mock()
+    monkeypatch.setattr(httpx, "post", post)
+    emp, _ = hire_and_pass()
+    t = client.post("/api/tasks", json={"employee_id": emp["id"], "message": question}).json()
+    post.assert_not_called()
+    assert_partial_policy_draft(t, hits)
+
+
+def test_policy_coverage_checks_retrieved_content_not_rank_or_id_alone(monkeypatch):
+    question = "退货运费谁出？"
+    policy, other_hit = m.kb_search(question)
+    post = Mock()
+    monkeypatch.setattr(httpx, "post", post)
+    reply = m.llm.draft_reply(question, [other_hit, policy])
+    assert reply["confidence"] == "verified"
+    assert reply["citations"] == [{"id": policy["id"], "title": policy["title"]}]
+    replacement = {**policy, "body": "签收后7天内可无理由退货，商品需保持完好。"}
+    reply = m.llm.draft_reply(question, [replacement, other_hit])
+    assert reply["confidence"] == "partial"
+    assert reply["source"] == "retrieval"
+    assert reply["citations"] == []
+    assert replacement["body"] not in reply["text"]
+    post.assert_not_called()
 
 
 def hire_sales():
