@@ -51,6 +51,15 @@ StaffOS 是一个数字员工平台：中小企业、个体户、自由职业者
 
 详细蓝图见 [docs/blueprint.md](docs/blueprint.md)。
 
+
+## 当前能力（v0.4.0 + 未发布批次）
+- 七岗全部可雇佣，员工自由组合技能包（合并考试 27/27），支持用户自定义员工扩展点。
+- 手搓 Agent 内核：上下文工程、历史压缩、记忆隔离、主循环；可换内核（Codex/Claude Code/OpenCode/Pi/Hermes/DeepSeek Harness/自研）。
+- 全插件化：内核、上下文、记忆、用户、工具、技能、模型、评测均可替换；Skill 与 MCP 拆分，6 个成熟技能包已装入 `skills/`。
+- React 六视图前端（总览/市场/入职/工作台/绩效/版本），接真实 API。
+- 严格版本化：23 版逐版文档见 [docs/versions](docs/versions/README.md)，计划见 [docs/roadmap.md](docs/roadmap.md)。
+- 文档实时更新铁律：代码文档同轮，见 [AGENTS.md](AGENTS.md)；技术方案 [docs/technical-design.md](docs/technical-design.md)，借鉴调研 [docs/borrowing-research.md](docs/borrowing-research.md)。
+
 ## 状态
 
 - **已发布 v0.4.0**：七岗单机闭环、能力授予、日预算、审计与培训；发布时后端 45 passed。审批只在站内交付，编辑后须批准新版本。
