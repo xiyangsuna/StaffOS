@@ -375,7 +375,11 @@ def create_task(req: TaskReq):
 
     msg = req.message.strip()
     ev("intent", f"意图识别：{msg[:40]}")
-    ev("plan", "拆解：查证 → 草拟回复 → 审批交付")
+    _ctx = kernel_mod.ContextWindow(
+        job_spec=emp.get("template_name", ""),
+        grant_boundary=f"工具{emp.get('grant', {}).get('tools', [])}；审批{emp.get('grant', {}).get('approval_mode')}",
+        memory=KERNEL.memory.read(emp["id"], emp["id"]))
+    ev("plan", f"手搓内核：上下文{len(_ctx.assemble())}段组装（指令/岗位/授予/记忆，证据隔离）→ 查证 → 草拟 → 反思 → 审批交付")
     draft, citations, confidence, escalated = "", [], "verified", False
     draft_source = None
     order_match = ORDER_RE.search(msg)
