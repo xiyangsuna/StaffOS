@@ -126,3 +126,4 @@ make test && make run                                          # 快捷方式
 - 严格版本化：SemVer，唯一版本源 VERSION 文件，health/README/CHANGELOG 一致；每版必备 CHANGELOG（依据+数字）、开发日志、测试全绿、Git 标签；计划见 docs/roadmap.md，规范见 docs/versioning.md。
 - 版本拆细：每版一份 docs/versions/vX.Y.Z.md（状态/做什么/为什么/门禁/证据/回滚），索引 docs/versions/README.md 为进度总览，状态变化同轮更新。
 - 员工自由组合：员工=岗位模板+技能包+工具授予+数据范围+预算+审批；组合后重跑合并金标考试，永不授权任何组合不可授予，技能冲突取更严审批。岗位目录见 docs/employee-catalog.md。
+- 频繁推送小步提交：每个可独立验收的模块/文档批次立即推送，一个提交一件事，提交信息写清依据；禁止攒大批，方便回滚与二分定位。推送后回读 SHA 验证。
