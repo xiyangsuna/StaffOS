@@ -10,7 +10,10 @@
 """
 from __future__ import annotations
 
+import copy
+import hmac
 import json
+import logging
 import re
 import time
 import uuid
@@ -41,6 +44,7 @@ from .wiring import router as _ext_router
 app.include_router(_ext_router)
 from .roundtable import router as _rt_router
 app.include_router(_rt_router)
+from .value_batch import router as _value_router; app.include_router(_value_router)
 
 import os as _os
 from fastapi import Request as _Request
@@ -50,7 +54,7 @@ from fastapi.responses import JSONResponse as _JSONResponse
 async def _api_key_guard(request: _Request, call_next):
     key = _os.getenv("STAFFOS_API_KEY", "").strip()
     if key and request.url.path.startswith("/api/") and request.url.path != "/api/health":
-        if request.headers.get("x-api-key") != key:
+        if not hmac.compare_digest(request.headers.get("x-api-key", ""), key):
             return _JSONResponse({"detail": "未授权"}, status_code=401)
     return await call_next(request)
 
@@ -102,12 +106,21 @@ def fresh_state() -> dict[str, Any]:
     return {"employees": {}, "tasks": {}, "approvals": {}, "audit": [],
             "ledger": [], "downstream_calls": 0, "seq": 0}
 
+class StateCorruptError(RuntimeError):
+    """状态文件损坏：显式报错并保留现场，绝不静默清零。"""
+
+class StatePersistError(RuntimeError):
+    """状态落盘失败：显式上抛，不吞错造成双写分叉无感知。"""
+
 def load_state() -> dict[str, Any]:
     if STATE_FILE.exists():
         try:
-            return json.loads(STATE_FILE.read_text(encoding="utf-8"))
-        except Exception:
-            pass
+            state = json.loads(STATE_FILE.read_text(encoding="utf-8"))
+        except Exception as exc:
+            raise StateCorruptError(f"状态文件损坏，已保留现场待人工恢复：{STATE_FILE}") from exc
+        if not isinstance(state, dict) or not {"employees", "tasks", "approvals", "audit", "ledger"} <= state.keys():
+            raise StateCorruptError(f"状态文件结构异常，已保留现场待人工恢复：{STATE_FILE}")
+        return state
     return fresh_state()
 
 STATE = load_state()
@@ -117,8 +130,9 @@ def save() -> None:
     try:
         with Store(STATE_FILE.parent / "staffos.db") as _store:
             _store.save_state(STATE)
-    except Exception:
-        pass  # SQLite 双写失败不阻断主链路，JSON 快照仍为回滚源
+    except Exception as exc:
+        logging.getLogger(__name__).error("sqlite_persist_failed path=%s", STATE_FILE.parent / "staffos.db")
+        raise StatePersistError("SQLite 落盘失败，状态未确认持久化") from exc
 
 def audit(event: str, **kw: Any) -> None:
     history = employee_history(STATE)
@@ -161,7 +175,10 @@ class GrantDenied(Exception):
     def __init__(self, reason: str):
         self.reason = reason
 
-def gateway_call(emp: dict, tool: str, fn, *, write_tier: str = "auto", trained: bool = False) -> Any:
+_IDEMPOTENCY_RESULTS: dict[str, Any] = {}
+
+def gateway_call(emp: dict, tool: str, fn, *, write_tier: str = "auto", trained: bool = False,
+                 idempotency_key: str | None = None) -> Any:
     """所有工具调用的唯一入口。校验失败抛 GrantDenied，下游零调用。"""
     with state_lock:
         grant = emp["grant"]
@@ -193,6 +210,15 @@ def gateway_call(emp: dict, tool: str, fn, *, write_tier: str = "auto", trained:
             audit("grant_denied", employee=emp["id"], tool=tool, reason="needs_approval")
             save()
             raise GrantDenied("写操作需雇主审批后执行")
+        if idempotency_key:
+            reversed_ids = {e.get("reverses") for e in STATE["ledger"] if e.get("kind") == "reversal"}
+            for prior in STATE["ledger"]:
+                if (prior.get("idempotency_key") == idempotency_key and prior.get("employee") == emp["id"]
+                        and prior.get("kind") != "reversal" and prior.get("id") not in reversed_ids):
+                    cache_key = f"{emp['id']}:{idempotency_key}"
+                    if cache_key in _IDEMPOTENCY_RESULTS:
+                        return copy.deepcopy(_IDEMPOTENCY_RESULTS[cache_key])
+                    raise GrantDenied("幂等键已处理，重复请求不重扣不重执行")
         cost = TOOL_COST.get(tool, 1)
         today = date.today().isoformat()
         history = employee_history(STATE)
@@ -201,19 +227,35 @@ def gateway_call(emp: dict, tool: str, fn, *, write_tier: str = "auto", trained:
             audit("grant_denied", employee=emp["id"], tool=tool, reason="budget_exceeded")
             save()
             raise GrantDenied(f"预算超限（已用 {spent}/{grant['daily_budget']} credits）")
-        entry = {"employee": emp["id"], "tool": tool, "credits": cost, "ts": time.time(), "day": today}
+        entry = {"id": "led-" + uuid.uuid4().hex[:12], "employee": emp["id"], "tool": tool,
+                 "credits": cost, "ts": time.time(), "day": today, "kind": "charge",
+                 "idempotency_key": idempotency_key}
         STATE["ledger"].append(entry)
         history.record_credit(entry)
         STATE["downstream_calls"] += 1
         audit("tool_call", employee=emp["id"], tool=tool, credits=cost)
     try:
-        return fn()
-    finally:
+        result = fn()
+    except Exception:
         with state_lock:
+            reversal = {"id": "led-" + uuid.uuid4().hex[:12], "employee": emp["id"], "tool": tool,
+                        "credits": -cost, "ts": time.time(), "day": today, "kind": "reversal",
+                        "reverses": entry["id"], "idempotency_key": idempotency_key}
+            STATE["ledger"].append(reversal)
+            employee_history(STATE).record_credit(reversal)
+            STATE["downstream_calls"] = max(0, STATE["downstream_calls"] - 1)
+            audit("tool_call_failed", employee=emp["id"], tool=tool, credits=-cost, reverses=entry["id"])
             save()
+        raise
+    if idempotency_key:
+        _IDEMPOTENCY_RESULTS[f"{emp['id']}:{idempotency_key}"] = copy.deepcopy(result)
+    with state_lock:
+        save()
+    return result
 
 # ---------------------------------------------------------------- 请求模型
 class HireReq(BaseModel):
+    employer_id: str = "default"
     template_id: str = "customer_service"
     name: str = "小客"
     skill_pack_ids: list[str] = Field(default_factory=list, max_length=32)
@@ -224,6 +266,7 @@ class GrantReq(BaseModel):
     approval_mode: str | None = None  # per_item / session / none
 
 class TaskReq(BaseModel):
+    employer_id: str | None = None
     employee_id: str
     message: str
     skill_pack_id: str | None = None
@@ -231,6 +274,7 @@ class TaskReq(BaseModel):
 class ToolTryReq(BaseModel):
     employee_id: str
     tool: str
+    idempotency_key: str | None = None
 
 # ---------------------------------------------------------------- API
 @app.get("/api/health")
@@ -268,7 +312,7 @@ def hire(req: HireReq):
     except ValueError as error:
         raise HTTPException(400, str(error)) from error
     emp_id = "emp-" + uuid.uuid4().hex[:8]
-    emp = {"id": emp_id, "name": req.name, "template_id": tpl["id"], "template_name": tpl["name"],
+    emp = {"id": emp_id, "employer_id": req.employer_id, "name": req.name, "template_id": tpl["id"], "template_name": tpl["name"],
            "status": "onboarding", "version": "v1.0", "created_at": time.time(),
            "skill_pack_ids": list(composition.pack_ids),
            "grant": {"tools": list(composition.tools), "data_scope": composition.data_scope,
@@ -281,8 +325,20 @@ def hire(req: HireReq):
     return emp
 
 @app.get("/api/employees")
-def employees():
-    return {"employees": [{"skill_pack_ids": [], **emp} for emp in STATE["employees"].values()]}
+def employees(employer_id: str | None = None):
+    rows = STATE["employees"].values()
+    if employer_id is not None:
+        rows = [e for e in rows if e.get("employer_id", "default") == employer_id]
+    return {"employees": [{"skill_pack_ids": [], **emp} for emp in rows]}
+
+@app.get("/api/tasks")
+def list_tasks(employer_id: str | None = None, employee_id: str | None = None):
+    rows = list(STATE["tasks"].values())
+    if employer_id is not None:
+        rows = [t for t in rows if t.get("employer_id", "default") == employer_id]
+    if employee_id is not None:
+        rows = [t for t in rows if t["employee"] == employee_id]
+    return {"tasks": rows}
 
 @app.put("/api/employees/{emp_id}/grants")
 def set_grants(emp_id: str, req: GrantReq):
@@ -378,6 +434,8 @@ ORDER_RE = re.compile(r"SO\d{4}", re.I)
 def create_task(req: TaskReq, request: _Request):
     with state_lock:
         emp = STATE["employees"].get(req.employee_id) or _404()
+        if req.employer_id is not None and emp.get("employer_id", "default") != req.employer_id:
+            _404()  # 跨雇主与不存在同码，防 IDOR 枚举
         try:
             composition = _composition(emp)
         except ValueError as error:
@@ -501,7 +559,7 @@ def create_task(req: TaskReq, request: _Request):
         ev("blocked", f"能力授予拦截：{error.reason}，已转人工")
         draft, citations, confidence, escalated = "当前技能授予或预算不足，请雇主复核后重试。", [], "partial", True
     ev("reflect", f"反思核查：引用 {len(citations)} 条，置信度 {confidence}")
-    task = {"id": task_id, "employee": emp["id"], "message": msg, "draft": draft,
+    task = {"id": task_id, "employer_id": emp.get("employer_id", "default"), "employee": emp["id"], "message": msg, "draft": draft,
             "draft_source": draft_source, "citations": citations, "confidence": confidence, "escalated": escalated,
             "events": events, "status": "awaiting_approval", "created_at": time.time()}
     if req.skill_pack_id is not None:
@@ -534,7 +592,7 @@ def try_tool(req: ToolTryReq):
     """雇主可实测：让员工尝试任意工具，看网关是否拦截。"""
     emp = STATE["employees"].get(req.employee_id) or _404()
     try:
-        gateway_call(emp, req.tool, lambda: "executed")
+        gateway_call(emp, req.tool, lambda: "executed", idempotency_key=req.idempotency_key)
         return {"tool": req.tool, "result": "executed", "downstream_delta": 1}
     except GrantDenied as e:
         return {"tool": req.tool, "result": "blocked", "reason": e.reason, "downstream_delta": 0}

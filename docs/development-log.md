@@ -70,3 +70,4 @@
 - 2026-12-26 并行第三批：v0.17 模板生态、v0.18 计费结算、v1.1 确定性复放、v1.2 多设备调度；全量 202 passed。
 - 2026-12-26 并行第四批：v0.19 私有化部署（Docker 未实测已标注）、v2.0 开放API/SDK、v0.14/v0.15 借鉴适配层、v1.0 发布门禁；全量 239 passed。
 - 2026-12-26 Docker 构建接通：GitHub Actions Docker #1 成功（30s，构建+容器健康检查），CI #37 成功；用户本地 Docker Engine 已恢复 running。
+- 2026-12-26 价值批次（圆桌第二轮共识）：新增 backend/app/value_batch.py 独立 router（main.py 只加一行 include）——知识库导入 API 雇主政策原地替换示例 KB 并逐条来源标注（kb_search 立即生效、可 reset 回示例）；定价统一口径 API 只出每员工月费+含咨询量+封顶（credits 不进响应，示例定价默认·待确认）；信任阶梯连续干净批准计数/阈值毕业（默认 20·待确认）/改稿驳回清零，NEVER_GRANTED 动钱永不免审，审计进程内（接主审计随地基批次）。

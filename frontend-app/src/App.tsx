@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import './App.css'
 type Template={id:string;name:string;desc:string;tools:string[];hireable:boolean}
 type SkillPack={id:string;name:string;version:string;template_id:string;tools:string[];data_scope:string;minimum_approval:string}
@@ -18,13 +18,25 @@ const ICONS:Record<string,string>={'总览':'M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10
 const FLOW:[string,string][]=[['岗位市场','选岗并组合技能包'],['入职配置','授予工具、数据与预算'],['上岗考试','金标集判分，≥90% 上岗'],['工作台','派活、审批、交付'],['绩效考核','考核、培训、升级']]
 async function api<T>(path:string,init?:RequestInit):Promise<T>{const r=await fetch(path,{headers:{'Content-Type':'application/json'},...init});if(!r.ok)throw new Error((await r.json().catch(()=>({}))).detail||'请求失败，请重试');return r.json()}
 const pct=(n:number,d:number)=>d?Math.round(n/d*100):0
+const KIND:Record<string,string>={intent:'理解意图',plan:'拆解任务',tool:'调用工具',reflect:'反思核对',conclusion:'得出结论',blocked:'越权拦截',context:'组装上下文',approval:'等待审批'}
+const STATUS:Record<string,string>={awaiting_approval:'待审批',delivered:'已交付',rejected:'已驳回',active:'在岗',onboarding:'入职中'}
+const MAIN_NAV=['总览','岗位市场','入职配置','工作台','绩效考核']
+const SYS_NAV=['模块','版本进度']
+function AnimatedNumber({value}:{value:number}){
+ const[shown,setShown]=useState(0);const prev=useRef(0)
+ useEffect(()=>{const from=prev.current;prev.current=value
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches||from===value){setShown(value);return}
+  const t0=performance.now();let raf=0
+  const tick=(t:number)=>{const k=Math.min(1,(t-t0)/500);setShown(Math.round(from+(value-from)*(1-Math.pow(1-k,3))));if(k<1)raf=requestAnimationFrame(tick)}
+  raf=requestAnimationFrame(tick);return()=>cancelAnimationFrame(raf)},[value])
+ return <>{shown}</>}
 export default function App(){
  const[view,setView]=useState('总览');const[templates,setTemplates]=useState<Template[]>([]);const[employees,setEmployees]=useState<Employee[]>([])
  const[current,setCurrent]=useState<Employee|null>(null);const[msg,setMsg]=useState('');const[task,setTask]=useState<Task|null>(null)
  const[perf,setPerf]=useState<Record<string,unknown>|null>(null);const[billing,setBilling]=useState<{rows:{name:string;credits:number;tasks:number}[]}|null>(null)
- const[modules,setModules]=useState<ModuleInfo[]>([]);const[tools,setTools]=useState<ToolInfo[]>([]);const[plans,setPlans]=useState<Plan[]>([]);const[market,setMarket]=useState<MarketTemplate[]>([]);const[obs,setObs]=useState<{metrics:ObsMetrics;alerts:unknown[]}|null>(null);const[busy,setBusy]=useState(false);const[error,setError]=useState('');const[packs,setPacks]=useState<SkillPack[]>([]);const[selectedPacks,setSelectedPacks]=useState<string[]>([])
+ const[modules,setModules]=useState<ModuleInfo[]>([]);const[tools,setTools]=useState<ToolInfo[]>([]);const[plans,setPlans]=useState<Plan[]>([]);const[market,setMarket]=useState<MarketTemplate[]>([]);const[obs,setObs]=useState<{metrics:ObsMetrics;alerts:unknown[]}|null>(null);const[busy,setBusy]=useState(false);const[loading,setLoading]=useState(true);const[error,setError]=useState('');const[packs,setPacks]=useState<SkillPack[]>([]);const[selectedPacks,setSelectedPacks]=useState<string[]>([])
  const load=useCallback(async()=>{const[t,e,sp]=await Promise.all([api<{templates:Template[]}>('/api/job-templates'),api<{employees:Employee[]}>('/api/employees'),api<{skill_packs:SkillPack[]}>('/api/skill-packs')]);setTemplates(t.templates);setEmployees(e.employees);setPacks(sp.skill_packs);if(e.employees.length)setCurrent(p=>e.employees.find(x=>x.id===p?.id)||e.employees[e.employees.length-1])},[])
- useEffect(()=>{load().catch(e=>setError(e.message))},[load])
+ useEffect(()=>{load().catch(e=>setError(e.message)).finally(()=>setLoading(false))},[load])
  async function act(fn:()=>Promise<void>){if(busy)return;setBusy(true);setError('');try{await fn()}catch(e){setError(e instanceof Error?e.message:'出错了')}finally{setBusy(false)}}
  const hire=(t:Template)=>act(async()=>{const emp=await api<Employee>('/api/employees',{method:'POST',body:JSON.stringify({template_id:t.id,name:NAMES[t.id]||'小员',skill_pack_ids:selectedPacks})});await load();setCurrent(emp);setView('入职配置')})
  const exam=()=>current&&act(async()=>{await api(`/api/employees/${current.id}/exam`,{method:'POST'});await load()})
@@ -33,15 +45,22 @@ export default function App(){
  const showModules=()=>act(async()=>{const[m,t,pl,mk,ob]=await Promise.all([api<{modules:ModuleInfo[]}>('/api/modules'),api<{tools:ToolInfo[]}>('/api/ext/tools'),api<{plans:Plan[]}>('/api/ext/billing/plans'),api<{templates:MarketTemplate[]}>('/api/ext/templates/market'),api<{metrics:ObsMetrics;alerts:unknown[]}>('/api/ext/observability/metrics')]);setModules(m.modules);setTools(t.tools);setPlans(pl.plans);setMarket(mk.templates);setObs(ob)})
  const showPerf=()=>current&&act(async()=>{setPerf(await api(`/api/employees/${current.id}/performance`));setBilling(await api('/api/billing'))})
  const hireable=templates.filter(t=>t.hireable).length,active=employees.filter(e=>e.status==='active').length
- const perfNums=perf?Object.entries(perf).filter(([,v])=>typeof v==='number') as [string,number][]:[]
- const perfMax=Math.max(1,...perfNums.map(([,v])=>Math.abs(v)))
+ const rate=(k:string)=>{const v=perf?.[k];if(typeof v!=='string')return null;const[a,b]=v.split('/').map(Number);return isNaN(a)||isNaN(b)?null:{a,b,p:b?Math.round(a/b*100):0}}
+ const completion=rate('completion_rate'),editRate=rate('human_edit_rate')
+ const perfRows:([string,number,string])[]=perf?[
+  ['任务总数',Number(perf.tasks_total||0),'件'],['已交付',Number(perf.delivered||0),'件'],
+  ['越权拦截',Number(perf.grant_blocked||0),'次'],['已用成本',Number(perf.credits_used||0),'credits'],
+  ['日预算',Number(perf.daily_budget||0),'credits']]:[]
  const billingMax=Math.max(1,...(billing?.rows.map(r=>r.credits)||[1]))
  return(<div className="layout"><aside>
   <div className="brand"><div className="brand-mark">S</div><div><h1>StaffOS</h1><p>像招人一样雇 AI 员工</p></div></div>
-  <nav className="nav-group"><div className="nav-label">雇主工作台</div>
-  {Object.keys(ICONS).map(v=><button key={v} className={view===v?'nav on':'nav'} onClick={()=>{setView(v);if(v==='绩效考核')showPerf();if(v==='模块')showModules()}}>
+  <nav className="nav-group"><div className="nav-label">老板的一天</div>
+  {MAIN_NAV.map(v=><button key={v} className={view===v?'nav on':'nav'} onClick={()=>{setView(v);if(v==='绩效考核')showPerf()}}>
    <svg viewBox="0 0 24 24" fill="none" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[v]}/></svg>{v}</button>)}
-  </nav>
+  <details className="nav-sys" open={SYS_NAV.includes(view)}><summary>系统（诊断）</summary>
+  {SYS_NAV.map(v=><button key={v} className={view===v?'nav on':'nav'} onClick={()=>{setView(v);if(v==='模块')showModules()}}>
+   <svg viewBox="0 0 24 24" fill="none" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[v]}/></svg>{v}</button>)}
+  </details></nav>
   <div className="side-foot"><span className="dot"/>示例数据可整体替换<br/>动钱 / 外发永不授权<br/>越权调用下游零执行</div></aside>
  <main><div className="main-inner">
   <header><div><h2>{view}</h2><p className="sub">{SUBS[view]}</p></div>
@@ -50,9 +69,9 @@ export default function App(){
 
   {view==='总览'&&<>
    <section className="ledger">
-    <div className="kpi"><div className="label">可雇佣岗位</div><div className="value">{hireable}</div><div className="note">岗位模板 {templates.length} 个中可雇佣</div></div>
-    <div className="kpi"><div className="label">已雇员工</div><div className="value">{employees.length}</div><div className="note">含入职中与在岗</div></div>
-    <div className="kpi"><div className="label">在岗员工</div><div className="value">{active}</div><div className="note">已雇 {employees.length} 人中通过考试 {active} 人</div></div>
+    <div className="kpi"><div className="label">可雇佣岗位</div><div className="value">{loading?<span className="skel" aria-label="加载中"/>:<AnimatedNumber value={hireable}/>}</div><div className="note">岗位模板 {templates.length} 个中可雇佣</div></div>
+    <div className="kpi"><div className="label">已雇员工</div><div className="value">{loading?<span className="skel" aria-label="加载中"/>:<AnimatedNumber value={employees.length}/>}</div><div className="note">含入职中与在岗</div></div>
+    <div className="kpi"><div className="label">在岗员工</div><div className="value">{loading?<span className="skel" aria-label="加载中"/>:<AnimatedNumber value={active}/>}</div><div className="note">已雇 {employees.length} 人中通过考试 {active} 人</div></div>
     <div className="kpi"><div className="label">当前版本</div><div className="value">v0.4.0</div><div className="note">SemVer，逐版文档见版本进度</div></div>
    </section>
    <section className="wide"><h3>雇佣全链路</h3>
@@ -115,8 +134,8 @@ export default function App(){
    <div className="composer-foot"><span className="hint">执行全程可见；写操作与交付按审批模式等待你确认</span>
     <button className="btn primary" disabled={busy||!current||!msg.trim()} onClick={send}>{busy?'执行中…':'派活'}</button></div>
    {task&&<div className="task">
-    <p className="draft-label">执行过程</p>
-    <div className="timeline">{task.events.map((e,i)=><div className="event done" key={i}><span className="kind">{e.kind}</span>{e.text}</div>)}</div>
+    <p className="draft-label">执行记录</p>
+    <div className="timeline">{task.events.map((e,i)=><div className={e.kind==='blocked'?'event blocked':'event done'} style={{animationDelay:`${i*140}ms`}} key={i}><span className="kind">{KIND[e.kind]||e.kind}</span>{e.text}{e.kind==='blocked'&&<span className="pill warn">下游零调用</span>}</div>)}</div>
     <p className="draft-label">交付草稿</p>
     <div className="draft">{task.draft}</div>
     <div className="task-meta">
@@ -128,7 +147,7 @@ export default function App(){
      ?<div className="approval"><div><b>等待你的审批</b><p>批准后才交付；驳回则不执行，审批绑定当前草稿版本。</p></div>
        <div className="actions"><button className="btn primary" disabled={busy} onClick={()=>decide('approve')}>批准交付</button>
        <button className="btn danger-ghost" disabled={busy} onClick={()=>decide('reject')}>驳回</button></div></div>
-     :<div className="approval settled"><div><b>状态：{task.status}</b><p>该任务已处理完毕，可继续派下一件活。</p></div></div>}
+     :<div className="approval settled"><div><b aria-live="polite">状态：{STATUS[task.status]||task.status}</b><p>该任务已处理完毕，可继续派下一件活。</p></div></div>}
    </div>}</>}
   </section>}
 
@@ -136,10 +155,17 @@ export default function App(){
    <section className="wide"><div className="section-head"><h3>{current?`${current.name}（${current.template_name}）绩效`:'绩效'}</h3>
     <button className="btn ghost sm" disabled={busy||!current} onClick={showPerf}>刷新绩效</button></div>
     {!current?<div className="empty"><b>还没有员工</b>雇佣并派活后，这里显示任务与成本绩效。</div>
-    :perfNums.length?perfNums.map(([k,v])=><div className="perf-row" key={k}>
-      <span className="name">{k}</span>
-      <div className="bar"><i style={{width:`${Math.round(Math.abs(v)/perfMax*100)}%`}}/></div>
-      <span className="val">{Number.isInteger(v)?v:v.toFixed(2)}</span></div>)
+    :perf?<>
+      {completion&&<div className="perf-row"><span className="name">完成率</span>
+        <div className="bar"><i className="ok" style={{width:`${completion.p}%`}}/></div>
+        <span className="val">{completion.a}/{completion.b} · {completion.p}%</span></div>}
+      {editRate&&<div className="perf-row"><span className="name">人工修改率</span>
+        <div className="bar"><i className="warn" style={{width:`${editRate.p}%`}}/></div>
+        <span className="val">{editRate.a}/{editRate.b} · {editRate.p}%</span></div>}
+      {perfRows.map(([k,v,u])=><div className="perf-row" key={k}>
+        <span className="name">{k}</span><span className="hint">{u}</span>
+        <span className="val"><AnimatedNumber value={v}/></span></div>)}
+      <p className="pack-meta">完成率=已交付/任务总数；人工修改率=人工改稿/已交付。不同单位不共用同一把尺。</p></>
     :<p className="pack-meta">暂无绩效数据，去工作台派一件活后再回来刷新。</p>}
    </section>
    {billing&&<section className="wide"><div className="section-head"><h3>计费台账</h3><span className="hint">credits 为成本单位，含重试</span></div>

@@ -232,3 +232,33 @@ textarea:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px var(
   .event .kind{display:block;min-width:0;margin-bottom:2px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* round2: dynamic effects, CSS-first */
+@keyframes fadeUp{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+@keyframes breathe{0%,100%{opacity:1}50%{opacity:.45}}
+.event{animation:fadeUp .16s ease-out both}
+.event.blocked{border:1px solid #fecdca;background:var(--bad-bg);border-radius:var(--r-sm);padding:8px 10px}
+.skel{display:inline-block;width:44px;height:24px;border-radius:6px;vertical-align:middle;
+  background:linear-gradient(90deg,#f0f0f0 25%,#f7f7f7 50%,#f0f0f0 75%);background-size:200% 100%;animation:shimmer 1.2s infinite}
+.btn{transition:opacity .15s,transform .08s,background .15s}
+.btn:active:not(:disabled){transform:scale(.98)}
+.chip{transition:border-color .15s,color .15s,background .15s,transform .08s}
+.chip:active{transform:scale(.98)}
+.pack{transition:border-color .15s,background .15s}
+.pack input{transition:transform .15s}
+.pack.on input{transform:scale(1.15)}
+.approval{transition:border-color .24s,background .24s}
+.approval .dot{animation:breathe 2s ease-in-out infinite}
+.approval.settled .dot{animation:none}
+.bar i{transition:width .5s ease-out}
+.nav-sys{margin-top:14px}
+.nav-sys summary{cursor:pointer;color:var(--muted);font-size:12px;padding:6px 10px;list-style:none}
+.nav-sys summary::-webkit-details-marker{display:none}
+.nav-sys summary::after{content:' ▸'}
+.nav-sys[open] summary::after{content:' ▾'}
+@media(prefers-reduced-motion:reduce){
+  .event,.skel,.approval .dot{animation:none!important}
+  .btn:active:not(:disabled),.chip:active,.pack.on input{transform:none}
+  .bar i{transition:none!important}
+}
