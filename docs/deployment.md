@@ -2,7 +2,7 @@
 
 单容器部署：FastAPI 后端同源托管前端（`frontend/index.html`）与 `/api`，状态数据落命名卷。适用中小企业/个体户自有服务器或内网机器；不需要公网域名也能在本机/内网使用。
 
-> 诚实标注：本页命令按 Docker Compose v2 编写。编写环境无 Docker，镜像构建与容器启动**未实测**；`docker-compose.yml` 已做 YAML 语法与结构校验。首次部署请按「验收清单」逐项核对，实测结果回填本页。
+> 诚实标注：本页命令按 Docker Compose v2 编写。编写环境无 Docker，镜像构建与容器启动**已由 GitHub Actions Docker workflow 实测（构建+启动+健康检查通过，2026-12-26）**；`docker-compose.yml` 已做 YAML 语法与结构校验。首次部署请按「验收清单」逐项核对，实测结果回填本页。
 
 ## 1. 前置条件
 
