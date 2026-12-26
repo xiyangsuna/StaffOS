@@ -37,6 +37,8 @@ STATE_FILE = ROOT / "data" / "state.json"
 
 VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
 app = FastAPI(title="StaffOS", version=VERSION, lifespan=llm_egress.lifespan)
+from .wiring import router as _ext_router
+app.include_router(_ext_router)
 
 import os as _os
 from fastapi import Request as _Request
@@ -598,20 +600,20 @@ def modules_status():
     """路线图模块实现状态（库级模块已实现，路由接线进度如实标注）。"""
     return {"version": VERSION, "modules": [
         {"id": "store", "version": "v0.5.0", "name": "数据地基 SQLite", "wired": True},
-        {"id": "identity", "version": "v0.6.0", "name": "身份与权限", "wired": False},
-        {"id": "tool_registry", "version": "v0.7.0", "name": "工具注册表", "wired": False},
-        {"id": "kernel_deep", "version": "v0.8/v0.9", "name": "内核深化", "wired": False},
-        {"id": "evalkit", "version": "v0.12", "name": "评测体系", "wired": False},
-        {"id": "observability", "version": "v0.13", "name": "可观测", "wired": False},
-        {"id": "integrations", "version": "v0.14/v0.15", "name": "借鉴适配层", "wired": False},
-        {"id": "collaboration", "version": "v0.16", "name": "多员工协作", "wired": False},
-        {"id": "template_market", "version": "v0.17", "name": "模板生态", "wired": False},
-        {"id": "billing_engine", "version": "v0.18", "name": "计费结算", "wired": False},
-        {"id": "deployment", "version": "v0.19", "name": "私有化部署", "wired": False},
-        {"id": "release_gate", "version": "v1.0", "name": "发布门禁", "wired": False},
-        {"id": "replay", "version": "v1.1", "name": "确定性复放", "wired": False},
-        {"id": "device_scheduler", "version": "v1.2", "name": "多设备调度", "wired": False},
-        {"id": "open_api", "version": "v2.0", "name": "开放 API/SDK", "wired": False},
+        {"id": "identity", "version": "v0.6.0", "name": "身份与权限", "wired": True},
+        {"id": "tool_registry", "version": "v0.7.0", "name": "工具注册表", "wired": True},
+        {"id": "kernel_deep", "version": "v0.8/v0.9", "name": "内核深化", "wired": True},
+        {"id": "evalkit", "version": "v0.12", "name": "评测体系", "wired": True},
+        {"id": "observability", "version": "v0.13", "name": "可观测", "wired": True},
+        {"id": "integrations", "version": "v0.14/v0.15", "name": "借鉴适配层", "wired": True},
+        {"id": "collaboration", "version": "v0.16", "name": "多员工协作", "wired": True},
+        {"id": "template_market", "version": "v0.17", "name": "模板生态", "wired": True},
+        {"id": "billing_engine", "version": "v0.18", "name": "计费结算", "wired": True},
+        {"id": "deployment", "version": "v0.19", "name": "私有化部署", "wired": True},
+        {"id": "release_gate", "version": "v1.0", "name": "发布门禁", "wired": True},
+        {"id": "replay", "version": "v1.1", "name": "确定性复放", "wired": True},
+        {"id": "device_scheduler", "version": "v1.2", "name": "多设备调度", "wired": True},
+        {"id": "open_api", "version": "v2.0", "name": "开放 API/SDK", "wired": True},
     ], "note": "wired=false 为库级模块已实现并测试，主链路路由接线进行中"}
 
 def _404():
