@@ -137,3 +137,7 @@ make test && make run                                          # 快捷方式
 - Qoder 四模型必须不同：主模型旗舰（Ultra），其余 GLM-5.4、DeepSeek-V4-Pro、MiniMax-M4；统一 `--reasoning-effort xhigh --context-window 1000000`。
 - 席位分工：付费客户、顶尖架构师/安全、产品/增长、AI 评测/面试官、前端体验；每席报告落 `docs/roundtable/`，问题+证据+严重度（P0/P1/P2）+改进方案。
 - Muse 汇总去重成 P0 清单与改进路线，sang 拍板后按 OpenSpec 实施；评审结论与处置结果留痕开发日志。
+## 前端设计 Skill 铁律（2026-12-26 sang 定版）
+- 前端设计/模块/动态效果动手前，必须先参考好的前端设计 skill：GitHub 成熟项目与 X 上高热度帖子推荐的 skill 优先，从那里拿、审计后装入 `skills/` 再用，不凭空手搓。
+- 选型记录：来源（GitHub 仓库/X 帖子）、热度证据（stars/互动）、许可证、契合度、装入路径，落 `docs/skills.md` 与开发日志。
+- 动效/组件借成熟库（如 Motion for React、shadcn/ui、Radix），自研只写薄适配；禁止假进度/假反思动效，尊重 prefers-reduced-motion。
