@@ -39,6 +39,8 @@ VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
 app = FastAPI(title="StaffOS", version=VERSION, lifespan=llm_egress.lifespan)
 from .wiring import router as _ext_router
 app.include_router(_ext_router)
+from .roundtable import router as _rt_router
+app.include_router(_rt_router)
 
 import os as _os
 from fastapi import Request as _Request
