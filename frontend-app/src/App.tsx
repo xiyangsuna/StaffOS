@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import './App.css'
 type Template={id:string;name:string;desc:string;tools:string[];hireable:boolean}
 type Employee={id:string;name:string;template_id:string;template_name:string;status:string;version:string;grant:{tools:string[];daily_budget:number;approval_mode:string};exam?:{correct:number;total:number;passed:boolean}}
-type Task={id:string;draft:string;confidence:string;escalated:boolean;status:string;events:{kind:string;text:string}[];citations:{id:string;title:string}[];approval_version?:string}
+type Task={id:string;draft:string;confidence:string;escalated:boolean;status:string;events:{kind:string;text:string}[];citations:{id:string;title:string}[];approval_version?:number;approval_id?:string}
 const NAMES:Record<string,string>={customer_service:'小客',sales_assistant:'小销',data_analyst:'小数',content_assistant:'小内',operations_assistant:'小运',finance_assistant:'小财',admin_assistant:'小行'}
 const EXAMPLES:Record<string,string>={customer_service:'退货政策是什么？',sales_assistant:'整理线索和跟进提醒',data_analyst:'查一下销售额',content_assistant:'给小商家做选题',operations_assistant:'写今日经营日报',finance_assistant:'查回款认领',admin_assistant:'年假几天'}
 const VERSIONS=['v0.1.0 客服闭环 ✓','v0.2.0 销售与规则 ✓','v0.3.0 七岗治理 ✓','v0.4.0 优化与内核 ✓','v0.5.0 数据地基','v0.6.0 身份权限','v0.7.0 工具注册表','v0.8.0 内核深化一','v0.9.0 内核深化二','v0.10.0 前端React化（进行中）','v0.11.0 真实数据','v1.0.0 可雇佣发布']
@@ -19,7 +19,7 @@ export default function App(){
  const hire=(t:Template)=>act(async()=>{const emp=await api<Employee>('/api/employees',{method:'POST',body:JSON.stringify({template_id:t.id,name:NAMES[t.id]||'小员'})});await load();setCurrent(emp);setView('入职配置')})
  const exam=()=>current&&act(async()=>{await api(`/api/employees/${current.id}/exam`,{method:'POST'});await load()})
  const send=()=>current&&msg.trim()&&act(async()=>{setTask(await api<Task>('/api/tasks',{method:'POST',body:JSON.stringify({employee_id:current.id,message:msg})}))})
- const decide=(d:string)=>task&&act(async()=>{const t=await api<Task>(`/api/tasks/${task.id}/decide`,{method:'POST',body:JSON.stringify({decision:d,approval_version:task.approval_version})});setTask({...task,...t})})
+ const decide=(d:string)=>task&&act(async()=>{const r=await api<{task:Task}>(`/api/approvals/${task.approval_id}/decide`,{method:'POST',body:JSON.stringify({decision:d,approval_version:task.approval_version})});setTask(r.task)})
  const showPerf=()=>current&&act(async()=>{setPerf(await api(`/api/employees/${current.id}/performance`));setBilling(await api('/api/billing'))})
  return(<div className="layout"><aside><h1>StaffOS</h1><p>像招人一样雇 AI 员工</p>
  {['总览','岗位市场','入职配置','工作台','绩效考核','版本进度'].map(v=><button key={v} className={view===v?'nav on':'nav'} onClick={()=>{setView(v);if(v==='绩效考核')showPerf()}}>{v}</button>)}
@@ -48,7 +48,7 @@ export default function App(){
   <button disabled={busy||!current} onClick={send}>{busy?'执行中…':'派活'}</button>
   {task&&<div className="task">{task.events.map((e,i)=><div className="event" key={i}><span>{e.kind}</span>{e.text}</div>)}
   <pre>{task.draft}</pre><p>置信：{task.confidence}{task.escalated?' · 已转人工':''}｜引用：{task.citations.map(c=>c.title).join('、')||'无'}</p>
-  {task.status==='pending_approval'?<div className="row"><button disabled={busy} onClick={()=>decide('approve')}>批准交付</button><button disabled={busy} onClick={()=>decide('reject')}>驳回</button></div>:<p className="badge">状态：{task.status}</p>}</div>}
+  {task.status==='awaiting_approval'?<div className="row"><button disabled={busy} onClick={()=>decide('approve')}>批准交付</button><button disabled={busy} onClick={()=>decide('reject')}>驳回</button></div>:<p className="badge">状态：{task.status}</p>}</div>}
  </section>}
  {view==='绩效考核'&&<section className="wide"><button disabled={busy||!current} onClick={showPerf}>刷新绩效</button>
   {perf&&<pre>{JSON.stringify(perf,null,2)}</pre>}
