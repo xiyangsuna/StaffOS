@@ -1,0 +1,6 @@
+.venv/
+frontend-app/node_modules/
+frontend-app/dist/
+data/
+__pycache__/
+*.pyc

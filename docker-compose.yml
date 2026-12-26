@@ -1,0 +1,65 @@
+# StaffOS 私有化部署（v0.19）— 单服务：后端同源托管前端与 /api
+# 用法：cp .env.example .env（按需改）→ docker compose up -d --build
+# 详见 docs/deployment.md（备份恢复 / 环境变量 / 健康检查 / 回滚）
+name: staffos
+
+services:
+  staffos:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    # 升级/回滚靠 tag：STAFFOS_IMAGE_TAG=0.19.0 docker compose up -d
+    image: staffos:${STAFFOS_IMAGE_TAG:-latest}
+    container_name: staffos
+    restart: unless-stopped
+    ports:
+      # 默认只绑本机；对外服务请置于反向代理（TLS）之后再改绑定地址
+      - "${STAFFOS_BIND:-127.0.0.1}:${STAFFOS_PORT:-8801}:8801"
+    env_file:
+      # 可选：不存在也不报错（compose >= 2.24）；密钥只放 .env，不进仓库
+      - path: .env
+        required: false
+    environment:
+      # 访问控制：设置后 /api/*（除 /api/health）需带 x-api-key 头
+      STAFFOS_API_KEY: ${STAFFOS_API_KEY:-}
+      # 存储：sqlite（默认）/ json（回滚开关）
+      STAFFOS_STORE: ${STAFFOS_STORE:-sqlite}
+      # 内核选择：self（默认）/ codex / claude-code / opencode / pi / hermes / deepseek-harness
+      STAFFOS_KERNEL: ${STAFFOS_KERNEL:-self}
+      # LLM 草拟（可选；未配置自动降级检索式草拟，见 .env.example）
+      STAFFOS_LLM_BASE_URL: ${STAFFOS_LLM_BASE_URL:-}
+      STAFFOS_LLM_API_KEY: ${STAFFOS_LLM_API_KEY:-}
+      STAFFOS_LLM_MODEL: ${STAFFOS_LLM_MODEL:-}
+      STAFFOS_LLM_ALLOWED_HOSTS: ${STAFFOS_LLM_ALLOWED_HOSTS:-}
+      STAFFOS_LLM_ALLOW_LOCAL_HTTP: ${STAFFOS_LLM_ALLOW_LOCAL_HTTP:-0}
+      STAFFOS_LLM_TIMEOUT_MS: ${STAFFOS_LLM_TIMEOUT_MS:-4000}
+      STAFFOS_LLM_MAX_RETRIES: ${STAFFOS_LLM_MAX_RETRIES:-1}
+      STAFFOS_LLM_MAX_TOKENS: ${STAFFOS_LLM_MAX_TOKENS:-256}
+      STAFFOS_LLM_ATTEMPT_COST_UNITS: ${STAFFOS_LLM_ATTEMPT_COST_UNITS:-1}
+      STAFFOS_LLM_TASK_MAX_UNITS: ${STAFFOS_LLM_TASK_MAX_UNITS:-2}
+      STAFFOS_LLM_EMPLOYEE_DAILY_UNITS: ${STAFFOS_LLM_EMPLOYEE_DAILY_UNITS:-20}
+    volumes:
+      # 状态数据：state.json + staffos.db，备份/恢复对象就是这个卷
+      - staffos-data:/app/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8801/api/health', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  staffos-data:
+    name: staffos-data
