@@ -45,6 +45,7 @@ app.include_router(_ext_router)
 from .roundtable import router as _rt_router
 app.include_router(_rt_router)
 from .value_batch import router as _value_router; app.include_router(_value_router)
+from .chief import router as _chief_router; app.include_router(_chief_router)
 
 import os as _os
 from fastapi import Request as _Request

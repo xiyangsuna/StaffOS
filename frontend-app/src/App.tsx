@@ -13,14 +13,14 @@ type Task={id:string;draft:string;confidence:string;escalated:boolean;status:str
 const NAMES:Record<string,string>={customer_service:'小客',sales_assistant:'小销',data_analyst:'小数',content_assistant:'小内',operations_assistant:'小运',finance_assistant:'小财',admin_assistant:'小行'}
 const EXAMPLES:Record<string,string>={customer_service:'退货政策是什么？',sales_assistant:'整理线索和跟进提醒',data_analyst:'查一下销售额',content_assistant:'给小商家做选题',operations_assistant:'写今日经营日报',finance_assistant:'查回款认领',admin_assistant:'年假几天'}
 const VERSIONS:[string,string,boolean][]=[['v0.1.0','客服闭环',true],['v0.2.0','销售与规则',true],['v0.3.0','七岗治理',true],['v0.4.0','优化与内核',true],['v0.5.0','数据地基',false],['v0.6.0','身份权限',false],['v0.7.0','工具注册表',false],['v0.8.0','内核深化一',false],['v0.9.0','内核深化二',false],['v0.10.0','前端 React 化（进行中）',false],['v0.11.0','真实数据',false],['v1.0.0','可雇佣发布',false]]
-const SUBS:Record<string,string>={'总览':'雇佣全链路一屏看清：选岗、入职、派活、审批、绩效','岗位市场':'七个岗位可雇佣，可叠加技能包自由组合','入职配置':'授予边界与上岗考试，通过才能上岗','工作台':'派活后全程可见：意图、拆解、工具、反思、结论','绩效考核':'任务、成本与计费台账，口径可见','模块':'十五个路线图模块的接线状态与注册表','版本进度':'严格 SemVer 逐版推进，完整计划见仓库文档'}
-const ICONS:Record<string,string>={'总览':'M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10','岗位市场':'M4 7h16M4 12h16M4 17h10','入职配置':'M12 3l7 3v5c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6z','工作台':'M4 5h16v11H4zM2 20h20','绩效考核':'M5 20V10M12 20V4M19 20v-7','模块':'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z','版本进度':'M5 12h14M13 6l6 6-6 6'}
+const SUBS:Record<string,string>={'总收口':'一句话交代，总收口写契约、选人派活、盯进度、验收汇总，你只签字拍板','总览':'雇佣全链路一屏看清：选岗、入职、派活、审批、绩效','岗位市场':'七个岗位可雇佣，可叠加技能包自由组合','入职配置':'授予边界与上岗考试，通过才能上岗','工作台':'派活后全程可见：意图、拆解、工具、反思、结论','绩效考核':'任务、成本与计费台账，口径可见','模块':'十五个路线图模块的接线状态与注册表','版本进度':'严格 SemVer 逐版推进，完整计划见仓库文档'}
+const ICONS:Record<string,string>={'总收口':'M12 3v3M12 6a6 6 0 1 0 6 6M12 12l4-4M5 21h14','总览':'M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10','岗位市场':'M4 7h16M4 12h16M4 17h10','入职配置':'M12 3l7 3v5c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6z','工作台':'M4 5h16v11H4zM2 20h20','绩效考核':'M5 20V10M12 20V4M19 20v-7','模块':'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z','版本进度':'M5 12h14M13 6l6 6-6 6'}
 const FLOW:[string,string][]=[['岗位市场','选岗并组合技能包'],['入职配置','授予工具、数据与预算'],['上岗考试','金标集判分，≥90% 上岗'],['工作台','派活、审批、交付'],['绩效考核','考核、培训、升级']]
 async function api<T>(path:string,init?:RequestInit):Promise<T>{const r=await fetch(path,{headers:{'Content-Type':'application/json'},...init});if(!r.ok)throw new Error((await r.json().catch(()=>({}))).detail||'请求失败，请重试');return r.json()}
 const pct=(n:number,d:number)=>d?Math.round(n/d*100):0
 const KIND:Record<string,string>={intent:'理解意图',plan:'拆解任务',tool:'调用工具',reflect:'反思核对',conclusion:'得出结论',blocked:'越权拦截',context:'组装上下文',approval:'等待审批'}
 const STATUS:Record<string,string>={awaiting_approval:'待审批',delivered:'已交付',rejected:'已驳回',active:'在岗',onboarding:'入职中'}
-const MAIN_NAV=['总览','岗位市场','入职配置','工作台','绩效考核']
+const MAIN_NAV=['总收口','总览','岗位市场','入职配置','工作台','绩效考核']
 const SYS_NAV=['模块','版本进度']
 function AnimatedNumber({value}:{value:number}){
  const[shown,setShown]=useState(0);const prev=useRef(0)
@@ -30,11 +30,14 @@ function AnimatedNumber({value}:{value:number}){
   const tick=(t:number)=>{const k=Math.min(1,(t-t0)/500);setShown(Math.round(from+(value-from)*(1-Math.pow(1-k,3))));if(k<1)raf=requestAnimationFrame(tick)}
   raf=requestAnimationFrame(tick);return()=>cancelAnimationFrame(raf)},[value])
  return <>{shown}</>}
+type ChiefSub={id?:string;title?:string;task?:string;owner?:string;employee_name?:string;template_name?:string;role?:string;tools?:string[];budget_credits?:number;budget?:number;status?:string;deliverable?:string;acceptance?:string}
+type ChiefPlan={id?:string;plan_id?:string;mode?:string;needs_confirmation?:boolean;goal?:string;contract?:{goal?:string;deliverables?:string[];acceptance?:string|string[];budget_credits?:number;budget?:number;deadline?:string};subtasks?:ChiefSub[];steps?:ChiefSub[];clarify?:string;clarification?:string;options?:string[];candidates?:{template_id:string;template_name:string}[];never_granted_hint?:boolean}
+type ChiefRun={id?:string;run_id?:string;status?:string;events?:{kind:string;text:string;owner?:string}[];subtasks?:ChiefSub[];steps?:(ChiefSub&{employee?:{name?:string}|null;task?:Task|null})[];progress?:{step:string;who:string;template_name:string;status:string}[];summary?:string|{text:string;confidence:string;citations:{id:string;title:string}[];gaps:string[]};draft?:string;confidence?:string;citations?:{id:string;title:string}[];gaps?:string[];candidates?:{template_id:string;template_name:string}[]}
 export default function App(){
- const[view,setView]=useState('总览');const[templates,setTemplates]=useState<Template[]>([]);const[employees,setEmployees]=useState<Employee[]>([])
+ const[view,setView]=useState('总收口');const[templates,setTemplates]=useState<Template[]>([]);const[employees,setEmployees]=useState<Employee[]>([])
  const[current,setCurrent]=useState<Employee|null>(null);const[msg,setMsg]=useState('');const[task,setTask]=useState<Task|null>(null)
  const[perf,setPerf]=useState<Record<string,unknown>|null>(null);const[billing,setBilling]=useState<{rows:{name:string;credits:number;tasks:number}[]}|null>(null)
- const[modules,setModules]=useState<ModuleInfo[]>([]);const[tools,setTools]=useState<ToolInfo[]>([]);const[plans,setPlans]=useState<Plan[]>([]);const[market,setMarket]=useState<MarketTemplate[]>([]);const[obs,setObs]=useState<{metrics:ObsMetrics;alerts:unknown[]}|null>(null);const[busy,setBusy]=useState(false);const[loading,setLoading]=useState(true);const[error,setError]=useState('');const[packs,setPacks]=useState<SkillPack[]>([]);const[selectedPacks,setSelectedPacks]=useState<string[]>([])
+ const[modules,setModules]=useState<ModuleInfo[]>([]);const[tools,setTools]=useState<ToolInfo[]>([]);const[plans,setPlans]=useState<Plan[]>([]);const[market,setMarket]=useState<MarketTemplate[]>([]);const[obs,setObs]=useState<{metrics:ObsMetrics;alerts:unknown[]}|null>(null);const[busy,setBusy]=useState(false);const[loading,setLoading]=useState(true);const[error,setError]=useState('');const[chiefMsg,setChiefMsg]=useState('');const[chiefPlan,setChiefPlan]=useState<ChiefPlan|null>(null);const[chiefRun,setChiefRun]=useState<ChiefRun|null>(null);const[chiefNote,setChiefNote]=useState('');const[packs,setPacks]=useState<SkillPack[]>([]);const[selectedPacks,setSelectedPacks]=useState<string[]>([])
  const load=useCallback(async()=>{const[t,e,sp]=await Promise.all([api<{templates:Template[]}>('/api/job-templates'),api<{employees:Employee[]}>('/api/employees'),api<{skill_packs:SkillPack[]}>('/api/skill-packs')]);setTemplates(t.templates);setEmployees(e.employees);setPacks(sp.skill_packs);if(e.employees.length)setCurrent(p=>e.employees.find(x=>x.id===p?.id)||e.employees[e.employees.length-1])},[])
  useEffect(()=>{load().catch(e=>setError(e.message)).finally(()=>setLoading(false))},[load])
  async function act(fn:()=>Promise<void>){if(busy)return;setBusy(true);setError('');try{await fn()}catch(e){setError(e instanceof Error?e.message:'出错了')}finally{setBusy(false)}}
@@ -44,6 +47,10 @@ export default function App(){
  const decide=(d:string)=>task&&act(async()=>{const r=await api<{task:Task}>(`/api/approvals/${task.approval_id}/decide`,{method:'POST',body:JSON.stringify({decision:d,approval_version:task.approval_version})});setTask(r.task)})
  const showModules=()=>act(async()=>{const[m,t,pl,mk,ob]=await Promise.all([api<{modules:ModuleInfo[]}>('/api/modules'),api<{tools:ToolInfo[]}>('/api/ext/tools'),api<{plans:Plan[]}>('/api/ext/billing/plans'),api<{templates:MarketTemplate[]}>('/api/ext/templates/market'),api<{metrics:ObsMetrics;alerts:unknown[]}>('/api/ext/observability/metrics')]);setModules(m.modules);setTools(t.tools);setPlans(pl.plans);setMarket(mk.templates);setObs(ob)})
  const showPerf=()=>current&&act(async()=>{setPerf(await api(`/api/employees/${current.id}/performance`));setBilling(await api('/api/billing'))})
+ const chiefPlanFn=()=>chiefMsg.trim()&&act(async()=>{setChiefNote('');setChiefRun(null);try{setChiefPlan(await api<ChiefPlan>('/api/chief/plan',{method:'POST',body:JSON.stringify({message:chiefMsg})}))}catch{setChiefPlan(null);setChiefNote('总收口后端尚未接通（/api/chief/plan 无响应），你的交代已保留，可稍后重试或去工作台手动选岗派活。')}})
+ const chiefDispatch=()=>chiefPlan&&act(async()=>{try{const r=await api<ChiefRun>('/api/chief/dispatch',{method:'POST',body:JSON.stringify({plan_id:chiefPlan.id||chiefPlan.plan_id})});setChiefRun(r);const rid=r.id||r.run_id;if(rid&&!r.events?.length){setChiefRun(await api<ChiefRun>(`/api/chief/runs/${rid}`))}}catch{setChiefNote('派活接口未接通（/api/chief/dispatch），计划卡已保留，未重复派单。')}})
+ const chiefRefresh=()=>chiefRun&&act(async()=>{const rid=chiefRun.id||chiefRun.run_id;if(!rid)return;try{setChiefRun(await api<ChiefRun>(`/api/chief/runs/${rid}`))}catch{setChiefNote('进度接口未接通（/api/chief/runs），稍后刷新。')}})
+ const chiefAccept=(d:string)=>chiefRun&&act(async()=>{try{setChiefRun(await api<ChiefRun>('/api/chief/accept',{method:'POST',body:JSON.stringify({run_id:chiefRun.id||chiefRun.run_id,decision:d,reason:d==='return'?'老板退回返工：请补齐缺口后重新汇总':undefined})}))}catch{setChiefNote('验收接口未接通（/api/chief/accept），汇总未被改动。')}})
  const hireable=templates.filter(t=>t.hireable).length,active=employees.filter(e=>e.status==='active').length
  const rate=(k:string)=>{const v=perf?.[k];if(typeof v!=='string')return null;const[a,b]=v.split('/').map(Number);return isNaN(a)||isNaN(b)?null:{a,b,p:b?Math.round(a/b*100):0}}
  const completion=rate('completion_rate'),editRate=rate('human_edit_rate')
@@ -66,6 +73,55 @@ export default function App(){
   <header><div><h2>{view}</h2><p className="sub">{SUBS[view]}</p></div>
   {current&&<span className="badge"><span className={current.status==='active'?'dot live':'dot'}/>{current.template_name} · {current.name} · {current.status==='active'?'在岗':'入职中'} · {current.version}</span>}</header>
   {error&&<div className="error" role="alert"><b>没成功：</b><span>{error}。检查后端服务后重试，数据未被改动。</span></div>}
+
+  {view==='总收口'&&<>
+   <section className="wide chief-hero"><div className="section-head"><h3>跟总收口交代一句</h3><span className="hint">它零业务工具：只写契约、选人、盯进度、验收</span></div>
+    <textarea value={chiefMsg} onChange={e=>setChiefMsg(e.target.value)} placeholder="例如：把这周客服咨询和回款情况汇总成一份经营简报，引用要齐" aria-label="给总收口的任务"/>
+    <div className="composer-foot"><span className="hint">先定交付再选人；只在要签字、要拍板时打扰你</span>
+     <button className="btn primary" disabled={busy||!chiefMsg.trim()} onClick={chiefPlanFn}>{busy?'拟计划中…':'生成计划'}</button></div>
+    {chiefNote&&<div className="error" role="alert"><b>提示：</b><span>{chiefNote}</span></div>}
+   </section>
+   {chiefPlan&&<section className="wide chief-plan"><div className="section-head"><h3>计划确认卡</h3>
+     <span className="pill info">{chiefPlan.mode==='direct'?'直答':chiefPlan.mode==='single'?'单派':chiefPlan.mode==='clarify'?'需澄清点选':'多派协同'}</span></div>
+    <dl className="defs">
+     <div className="def"><dt>目标</dt><dd>{chiefPlan.contract?.goal||chiefPlan.goal||chiefMsg}</dd></div>
+     <div className="def"><dt>必交产物</dt><dd>{chiefPlan.contract?.deliverables?.join('、')||'见子任务交付物'}</dd></div>
+     <div className="def"><dt>验收标准</dt><dd>{Array.isArray(chiefPlan.contract?.acceptance)?chiefPlan.contract.acceptance.join('、'):chiefPlan.contract?.acceptance||'引用齐备、无依据断言为零'}</dd></div>
+     <div className="def"><dt>预算</dt><dd>{chiefPlan.contract?.budget_credits??chiefPlan.contract?.budget??'—'} credits（含重试，派活前预留）</dd></div>
+     {chiefPlan.contract?.deadline&&<div className="def"><dt>截止</dt><dd>{chiefPlan.contract.deadline}</dd></div>}
+    </dl>
+    {chiefPlan.mode==='clarify'&&chiefPlan.candidates&&<div className="approval"><div><b>说不清交付什么就不拆——请点选候选岗位</b><p>或补充说明后重新生成计划（澄清≤2轮）。</p></div><div className="actions">{chiefPlan.candidates.map(c=><button key={c.template_id} className="btn" disabled={busy} onClick={()=>setChiefMsg(m=>m+'（交给'+c.template_name+'）')}>{c.template_name}</button>)}</div></div>}
+    {chiefPlan.never_granted_hint&&<div className="error" role="alert"><b>永不授权提示：</b><span>涉及动钱/外发，总收口不会派发该动作，只给草稿与替代方案。</span></div>}
+    {(chiefPlan.clarify||chiefPlan.clarification)&&<div className="approval"><div><b>需要你拍板</b><p>{chiefPlan.clarify||chiefPlan.clarification}</p></div>
+     {chiefPlan.options&&<div className="actions">{chiefPlan.options.map(o=><button key={o} className="btn" disabled={busy} onClick={()=>{setChiefMsg(m=>m+'（'+o+'）')}}>{o}</button>)}</div>}</div>}
+    <div className="chief-subs">{(chiefPlan.subtasks||chiefPlan.steps||[]).map((st,i)=><div className="chief-sub" key={st.id||i}>
+      <span className="no">0{i+1}</span><div><b>{st.title||st.task||st.template_name||'子任务'}</b>
+      <small>负责：{st.owner||st.employee_name||st.template_name||st.role||'派活时选唯一 owner'}{st.deliverable?` · 交付：${st.deliverable}`:''}{(st.budget_credits??st.budget)!=null?` · 预算 ${st.budget_credits??st.budget} credits`:''}</small>
+      {st.tools&&<div className="tags">{st.tools.map(t=><span className="tag" key={t}>{t}</span>)}</div>}</div></div>)}</div>
+    <div className="row"><button className="btn primary" disabled={busy} onClick={chiefDispatch}>{busy?'派活中…':'确认计划并派活'}</button>
+     <button className="btn" disabled={busy} onClick={()=>setChiefPlan(null)}>改需求</button>
+     <span className="pack-meta">路由错总收口担责，执行错岗位担责</span></div>
+   </section>}
+   {chiefRun&&<section className="wide"><div className="section-head"><h3>进度：谁在干哪步</h3>
+     <button className="btn ghost sm" disabled={busy} onClick={chiefRefresh}>刷新进度</button></div>
+    {(chiefRun.steps||chiefRun.subtasks||[]).length>0&&<div className="chief-subs">{(chiefRun.steps||chiefRun.subtasks)!.map((st,i)=><div className="chief-sub" key={st.id||i}>
+      <span className="no">0{i+1}</span><div><b>{st.title||st.task||st.template_name||'子任务'}</b>
+      <small>{(st as {employee?:{name?:string}|null}).employee?.name||st.owner||st.employee_name||st.template_name||st.role||''} · {STATUS[st.status||'']||st.status||'进行中'}</small></div></div>)}</div>}
+    <div className="timeline">{(chiefRun.events||(chiefRun.steps||[]).flatMap(st=>(st.task?.events||[]).map(e=>({...e,owner:st.template_name})))).map((e,i)=><div className={e.kind==='blocked'?'event blocked':'event done'} style={{animationDelay:`${i*140}ms`}} key={i}><span className="kind">{KIND[e.kind]||e.kind}</span>{e.owner?`${e.owner}：`:''}{e.text}{e.kind==='blocked'&&<span className="pill warn">下游零调用</span>}</div>)}</div>
+    {(chiefRun.summary||chiefRun.draft)&&<>
+     <p className="draft-label">验收汇总（只引用证据，不补全事实）</p>
+     <div className="draft">{typeof chiefRun.summary==='string'?chiefRun.summary:chiefRun.summary?.text||chiefRun.draft}</div>
+     <div className="task-meta">
+      <span className={(chiefRun.confidence||(typeof chiefRun.summary==='object'?chiefRun.summary.confidence:''))==='verified'?'pill ok':'pill warn'}><span className="dot"/>{(chiefRun.confidence||(typeof chiefRun.summary==='object'?chiefRun.summary.confidence:''))==='verified'?'verified 证据齐备':'partial 有缺口'}</span>
+      <span>引用：</span>{(chiefRun.citations||(typeof chiefRun.summary==='object'?chiefRun.summary.citations:[]))?.length?(chiefRun.citations||(typeof chiefRun.summary==='object'?chiefRun.summary.citations:[]))!.map(c=><span className="cite" key={c.id}>{c.title}</span>):<span>无引用，不编造结论</span>}
+     </div>
+     {(chiefRun.gaps||(typeof chiefRun.summary==='object'?chiefRun.summary.gaps:[]))?.length>0&&<p className="pack-meta">缺口：{(chiefRun.gaps||(typeof chiefRun.summary==='object'?chiefRun.summary.gaps:[]))!.join('、')}（汇总不提升证据等级）</p>}
+     <div className="approval"><div><b>请你验收签字</b><p>通过则交付；退回则总收口带缺口清单返工一轮。</p></div>
+      <div className="actions"><button className="btn primary" disabled={busy} onClick={()=>chiefAccept('accept')}>验收通过</button>
+      <button className="btn danger-ghost" disabled={busy} onClick={()=>chiefAccept('return')}>退回返工</button></div></div>
+    </>}
+   </section>}
+  </>}
 
   {view==='总览'&&<>
    <section className="ledger">

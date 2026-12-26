@@ -262,3 +262,12 @@ textarea:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px var(
   .btn:active:not(:disabled),.chip:active,.pack.on input{transform:none}
   .bar i{transition:none!important}
 }
+
+/* chief orchestrator */
+.chief-hero textarea{min-height:84px}
+.chief-plan{border-top:3px solid var(--ink)}
+.chief-subs{display:grid;gap:10px;margin:14px 0}
+.chief-sub{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line2);border-radius:var(--r-sm);animation:fadeUp .16s ease-out both}
+.chief-sub .no{font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+.chief-sub small{display:block;color:var(--muted);margin-top:2px}
+@media(prefers-reduced-motion:reduce){.chief-sub{animation:none!important}}
