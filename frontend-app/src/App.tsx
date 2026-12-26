@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useState } from 'react'
 import './App.css'
 type Template={id:string;name:string;desc:string;tools:string[];hireable:boolean}
@@ -13,8 +12,12 @@ type ObsMetrics={task_count:number;success_count:number;error_count:number;succe
 type Task={id:string;draft:string;confidence:string;escalated:boolean;status:string;events:{kind:string;text:string}[];citations:{id:string;title:string}[];approval_version?:number;approval_id?:string}
 const NAMES:Record<string,string>={customer_service:'小客',sales_assistant:'小销',data_analyst:'小数',content_assistant:'小内',operations_assistant:'小运',finance_assistant:'小财',admin_assistant:'小行'}
 const EXAMPLES:Record<string,string>={customer_service:'退货政策是什么？',sales_assistant:'整理线索和跟进提醒',data_analyst:'查一下销售额',content_assistant:'给小商家做选题',operations_assistant:'写今日经营日报',finance_assistant:'查回款认领',admin_assistant:'年假几天'}
-const VERSIONS=['v0.1.0 客服闭环 ✓','v0.2.0 销售与规则 ✓','v0.3.0 七岗治理 ✓','v0.4.0 优化与内核 ✓','v0.5.0 数据地基','v0.6.0 身份权限','v0.7.0 工具注册表','v0.8.0 内核深化一','v0.9.0 内核深化二','v0.10.0 前端React化（进行中）','v0.11.0 真实数据','v1.0.0 可雇佣发布']
+const VERSIONS:[string,string,boolean][]=[['v0.1.0','客服闭环',true],['v0.2.0','销售与规则',true],['v0.3.0','七岗治理',true],['v0.4.0','优化与内核',true],['v0.5.0','数据地基',false],['v0.6.0','身份权限',false],['v0.7.0','工具注册表',false],['v0.8.0','内核深化一',false],['v0.9.0','内核深化二',false],['v0.10.0','前端 React 化（进行中）',false],['v0.11.0','真实数据',false],['v1.0.0','可雇佣发布',false]]
+const SUBS:Record<string,string>={'总览':'雇佣全链路一屏看清：选岗、入职、派活、审批、绩效','岗位市场':'七个岗位可雇佣，可叠加技能包自由组合','入职配置':'授予边界与上岗考试，通过才能上岗','工作台':'派活后全程可见：意图、拆解、工具、反思、结论','绩效考核':'任务、成本与计费台账，口径可见','模块':'十五个路线图模块的接线状态与注册表','版本进度':'严格 SemVer 逐版推进，完整计划见仓库文档'}
+const ICONS:Record<string,string>={'总览':'M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10','岗位市场':'M4 7h16M4 12h16M4 17h10','入职配置':'M12 3l7 3v5c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6z','工作台':'M4 5h16v11H4zM2 20h20','绩效考核':'M5 20V10M12 20V4M19 20v-7','模块':'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z','版本进度':'M5 12h14M13 6l6 6-6 6'}
+const FLOW:[string,string][]=[['岗位市场','选岗并组合技能包'],['入职配置','授予工具、数据与预算'],['上岗考试','金标集判分，≥90% 上岗'],['工作台','派活、审批、交付'],['绩效考核','考核、培训、升级']]
 async function api<T>(path:string,init?:RequestInit):Promise<T>{const r=await fetch(path,{headers:{'Content-Type':'application/json'},...init});if(!r.ok)throw new Error((await r.json().catch(()=>({}))).detail||'请求失败，请重试');return r.json()}
+const pct=(n:number,d:number)=>d?Math.round(n/d*100):0
 export default function App(){
  const[view,setView]=useState('总览');const[templates,setTemplates]=useState<Template[]>([]);const[employees,setEmployees]=useState<Employee[]>([])
  const[current,setCurrent]=useState<Employee|null>(null);const[msg,setMsg]=useState('');const[task,setTask]=useState<Task|null>(null)
@@ -29,62 +32,167 @@ export default function App(){
  const decide=(d:string)=>task&&act(async()=>{const r=await api<{task:Task}>(`/api/approvals/${task.approval_id}/decide`,{method:'POST',body:JSON.stringify({decision:d,approval_version:task.approval_version})});setTask(r.task)})
  const showModules=()=>act(async()=>{const[m,t,pl,mk,ob]=await Promise.all([api<{modules:ModuleInfo[]}>('/api/modules'),api<{tools:ToolInfo[]}>('/api/ext/tools'),api<{plans:Plan[]}>('/api/ext/billing/plans'),api<{templates:MarketTemplate[]}>('/api/ext/templates/market'),api<{metrics:ObsMetrics;alerts:unknown[]}>('/api/ext/observability/metrics')]);setModules(m.modules);setTools(t.tools);setPlans(pl.plans);setMarket(mk.templates);setObs(ob)})
  const showPerf=()=>current&&act(async()=>{setPerf(await api(`/api/employees/${current.id}/performance`));setBilling(await api('/api/billing'))})
- return(<div className="layout"><aside><h1>StaffOS</h1><p>像招人一样雇 AI 员工</p>
- {['总览','岗位市场','入职配置','工作台','绩效考核','模块','版本进度'].map(v=><button key={v} className={view===v?'nav on':'nav'} onClick={()=>{setView(v);if(v==='绩效考核')showPerf();if(v==='模块')showModules()}}>{v}</button>)}
- <div className="side-note">示例数据可整体替换<br/>动钱/外发永不授权</div></aside>
- <main><header><h2>{view}</h2>{current&&<span className="badge">{current.template_name} · {current.name} · {current.status==='active'?'在岗':'入职中'} {current.version}</span>}</header>
- {error&&<div className="error">{error}</div>}
- {view==='总览'&&<section className="grid">
-  <div className="card"><b>{templates.filter(t=>t.hireable).length}</b><span>可雇佣岗位</span></div>
-  <div className="card"><b>{employees.length}</b><span>已雇员工</span></div>
-  <div className="card"><b>{employees.filter(e=>e.status==='active').length}</b><span>在岗员工</span></div>
-  <div className="card"><b>v0.4.0</b><span>当前版本</span></div>
-  <div className="wide"><h3>雇佣全链路</h3><p>岗位市场选岗 → 入职配置授予与考试 → 工作台派活审批 → 绩效考核 → 培训升级。每个员工有明确工具、数据、预算与审批边界，可自由组合技能包，也可自定义员工。</p></div></section>}
- {view==='岗位市场'&&<section className="grid">
-  <div className="wide"><h3>技能包组合（可选多选，雇佣时一并授予）</h3>
-  <div className="packs">{packs.map(pk=><label key={pk.id} className={selectedPacks.includes(pk.id)?'pack on':'pack'}>
-   <input type="checkbox" checked={selectedPacks.includes(pk.id)} onChange={ev=>setSelectedPacks(prev=>ev.target.checked?[...prev,pk.id]:prev.filter(x=>x!==pk.id))}/>
-   <span><b>{pk.name}</b> {pk.version}<br/><small>{pk.data_scope}｜审批下限 {pk.minimum_approval}｜工具 {pk.tools.join('、')}</small></span></label>)}</div>
-  <p>{selectedPacks.length?`已选 ${selectedPacks.length} 个技能包，雇佣后需通过合并考试（原岗+各技能包分组与总分均 ≥90%）才能上岗。`:'未选技能包时按单岗位雇佣。'}</p></div>
-  {templates.map(t=><div className="card job" key={t.id}><h3>{t.name}</h3><p>{t.desc}</p><div>{t.tools.map(x=><span className="tag" key={x}>{x}</span>)}</div>
-  <button disabled={busy||!t.hireable} onClick={()=>hire(t)}>{t.hireable?'雇佣':'即将开放'}</button></div>)}
-  <div className="wide"><h3>自由组合与自定义</h3><p>员工 = 岗位模板 + 技能包 + 工具授予 + 数据范围 + 预算 + 审批。支持自定义岗位、技能、工具与考试。</p></div></section>}
- {view==='入职配置'&&<section className="wide">{!current?<p>先去岗位市场雇佣一位员工。</p>:<>
-  <h3>{current.name}（{current.template_name}）</h3>
-  <p>授予工具：{current.grant.tools.join('、')}｜日预算 {current.grant.daily_budget} credits｜审批 {current.grant.approval_mode}</p>
-  <p>技能包：{current.skill_pack_ids?.length?current.skill_pack_ids.map(id=>packs.find(pk=>pk.id===id)?.name||id).join('、'):'无（单岗位）'}</p>
-  <p>{current.skill_pack_ids?.length?'组合考试':'上岗考试'}：{current.exam?`${current.exam.correct}/${current.exam.total} ${current.exam.passed?'通过':'未通过'}`:'未考'}</p>
-  {current.exam?.components&&<div className="packs">{current.exam.components.map(c=><div className="pack" key={c.template_id}><b>{templates.find(t=>t.id===c.template_id)?.name||c.template_id}</b><span>{c.correct}/{c.total}（{Math.round(c.score*100)}%）{c.passed?'✓':'✗ 未达 90%'}</span></div>)}</div>}
-  <button disabled={busy} onClick={exam}>开始上岗考试</button>
-  <div className="row">{employees.map(e=><button key={e.id} className={e.id===current.id?'chip on':'chip'} onClick={()=>setCurrent(e)}>{e.template_name}·{e.name}</button>)}</div></>}</section>}
- {view==='工作台'&&<section className="wide">
-  <div className="row">{employees.map(e=><button key={e.id} className={e.id===current?.id?'chip on':'chip'} onClick={()=>{setCurrent(e);setMsg(EXAMPLES[e.template_id]||'')}}>{e.template_name}·{e.name}</button>)}</div>
-  <textarea value={msg} onChange={e=>setMsg(e.target.value)} placeholder="给员工派活，例如：退货政策是什么？"/>
-  <button disabled={busy||!current} onClick={send}>{busy?'执行中…':'派活'}</button>
-  {task&&<div className="task">{task.events.map((e,i)=><div className="event" key={i}><span>{e.kind}</span>{e.text}</div>)}
-  <pre>{task.draft}</pre><p>置信：{task.confidence}{task.escalated?' · 已转人工':''}｜引用：{task.citations.map(c=>c.title).join('、')||'无'}</p>
-  {task.status==='awaiting_approval'?<div className="row"><button disabled={busy} onClick={()=>decide('approve')}>批准交付</button><button disabled={busy} onClick={()=>decide('reject')}>驳回</button></div>:<p className="badge">状态：{task.status}</p>}</div>}
- </section>}
- {view==='绩效考核'&&<section className="wide"><button disabled={busy||!current} onClick={showPerf}>刷新绩效</button>
-  {perf&&<pre>{JSON.stringify(perf,null,2)}</pre>}
-  {billing&&<><h3>计费台账</h3>{billing.rows.map((r,i)=><p key={i}>{r.name}：{r.credits} credits · {r.tasks} 任务</p>)}</>}</section>}
- {view==='模块'&&<section className="grid">
-  <div className="card"><b>{modules.length}</b><span>路线图模块</span></div>
-  <div className="card"><b>{modules.filter(m=>m.wired).length}</b><span>已接线</span></div>
-  <div className="card"><b>{tools.length}</b><span>注册工具</span></div>
-  <div className="card"><b>{tools.filter(t=>!t.grantable).length}</b><span>永不授权</span></div>
-  <div className="wide"><h3>十五模块状态 <button disabled={busy} onClick={showModules}>刷新</button></h3>
-  <div className="modgrid">{modules.map(m=><div className="mod" key={m.id}><b>{m.name}</b><span>{m.version}</span><em className={m.wired?'ok':'todo'}>{m.wired?'已接线':'库级'}</em></div>)}</div></div>
-  <div className="wide"><h3>工具注册表（/api/ext/tools）</h3>
-  {tools.map(t=><div className="event" key={t.name}><span>{t.name}</span>{t.description}｜成本 {t.cost}｜风险 {t.risk_level}｜{t.access_tier}{t.requires_approval?'｜需审批':''}{t.grantable?'':'｜永不授权'}</div>)}</div>
-  <div className="wide"><h3>可观测指标（/api/ext/observability/metrics）</h3>
-  {obs?<p>任务 {obs.metrics.task_count}｜成功 {obs.metrics.success_count}｜错误 {obs.metrics.error_count}｜成功率 {obs.metrics.success_rate==null?'暂无样本':Math.round(obs.metrics.success_rate*100)+'%'}｜成本 {obs.metrics.total_cost_units}｜延迟 p50 {obs.metrics.latency_ms.p50??'—'}ms p95 {obs.metrics.latency_ms.p95??'—'}ms｜告警 {obs.alerts.length} 条</p>:<p>加载中…</p>}</div>
-  <div className="wide"><h3>模板市场（/api/ext/templates/market）</h3>
-  {market.length?market.map((t,i)=><div className="event" key={String(t.id||i)}><span>{String(t.name||t.title||t.id||'模板')}</span>{String(t.category||'')} 安装 {String(t.installs??0)} 评分 {String(t.rating??'—')}</div>):<p>暂无已发布模板，自定义模板审核通过后在此展示。</p>}</div>
-  <div className="wide"><h3>计费套餐（/api/ext/billing/plans，示例可替换）</h3>
-  <div className="modgrid">{plans.map(pl=><div className="mod" key={pl.id}><b>{pl.name}</b><span>¥{pl.monthly_fee_cents/100}/月 · 含 {pl.included_credits} credits</span><span>超额 {pl.overage_rate_cents} 分/credit · 员工上限 {pl.employee_limit??'不限'}</span></div>)}</div></div>
- </section>}
- {view==='版本进度'&&<section className="wide">{VERSIONS.map(v=><div className="event" key={v}><span>{v.includes('✓')?'已发布':'计划'}</span>{v}</div>)}
-  <p>完整 23 版计划见仓库 docs/versions/README.md。</p></section>}
- </main></div>)
+ const hireable=templates.filter(t=>t.hireable).length,active=employees.filter(e=>e.status==='active').length
+ const perfNums=perf?Object.entries(perf).filter(([,v])=>typeof v==='number') as [string,number][]:[]
+ const perfMax=Math.max(1,...perfNums.map(([,v])=>Math.abs(v)))
+ const billingMax=Math.max(1,...(billing?.rows.map(r=>r.credits)||[1]))
+ return(<div className="layout"><aside>
+  <div className="brand"><div className="brand-mark">S</div><div><h1>StaffOS</h1><p>像招人一样雇 AI 员工</p></div></div>
+  <nav className="nav-group"><div className="nav-label">雇主工作台</div>
+  {Object.keys(ICONS).map(v=><button key={v} className={view===v?'nav on':'nav'} onClick={()=>{setView(v);if(v==='绩效考核')showPerf();if(v==='模块')showModules()}}>
+   <svg viewBox="0 0 24 24" fill="none" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[v]}/></svg>{v}</button>)}
+  </nav>
+  <div className="side-foot"><span className="dot"/>示例数据可整体替换<br/>动钱 / 外发永不授权<br/>越权调用下游零执行</div></aside>
+ <main><div className="main-inner">
+  <header><div><h2>{view}</h2><p className="sub">{SUBS[view]}</p></div>
+  {current&&<span className="badge"><span className={current.status==='active'?'dot live':'dot'}/>{current.template_name} · {current.name} · {current.status==='active'?'在岗':'入职中'} · {current.version}</span>}</header>
+  {error&&<div className="error" role="alert"><b>没成功：</b><span>{error}。检查后端服务后重试，数据未被改动。</span></div>}
+
+  {view==='总览'&&<>
+   <section className="ledger">
+    <div className="kpi"><div className="label">可雇佣岗位</div><div className="value">{hireable}</div><div className="note">岗位模板 {templates.length} 个中可雇佣</div></div>
+    <div className="kpi"><div className="label">已雇员工</div><div className="value">{employees.length}</div><div className="note">含入职中与在岗</div></div>
+    <div className="kpi"><div className="label">在岗员工</div><div className="value">{active}</div><div className="note">已雇 {employees.length} 人中通过考试 {active} 人</div></div>
+    <div className="kpi"><div className="label">当前版本</div><div className="value">v0.4.0</div><div className="note">SemVer，逐版文档见版本进度</div></div>
+   </section>
+   <section className="wide"><h3>雇佣全链路</h3>
+    <p>每个员工有明确的工具、数据、预算与审批边界，可自由组合技能包，也可自定义员工。动钱与外发类工具永不授权，越权请求在网关拦截、下游零调用。</p>
+    <div className="flow">{FLOW.map(([t,d],i)=><div className="step" key={t}><span className="no">0{i+1}</span><b>{t}</b><span>{d}</span></div>)}</div>
+   </section>
+   {employees.length>0&&<section className="wide"><div className="section-head"><h3>员工名册</h3><span className="hint">点击切换当前员工</span></div>
+    <div className="row" style={{margin:0}}>{employees.map(e=><button key={e.id} className={e.id===current?.id?'chip on':'chip'} onClick={()=>setCurrent(e)}>{e.template_name} · {e.name} · {e.status==='active'?'在岗':'入职中'}</button>)}</div></section>}
+  </>}
+
+  {view==='岗位市场'&&<>
+   <section className="wide"><div className="section-head"><h3>技能包组合</h3><span className="hint">可选多选，雇佣时一并授予</span></div>
+    <div className="packs">{packs.map(pk=><label key={pk.id} className={selectedPacks.includes(pk.id)?'pack on':'pack'}>
+     <input type="checkbox" checked={selectedPacks.includes(pk.id)} onChange={ev=>setSelectedPacks(prev=>ev.target.checked?[...prev,pk.id]:prev.filter(x=>x!==pk.id))}/>
+     <span><b>{pk.name}</b><span className="ver">{pk.version}</span>
+     <small>{pk.data_scope}｜审批下限 {pk.minimum_approval}<br/>工具 {pk.tools.join('、')}</small></span></label>)}</div>
+    <p className="pack-meta">{selectedPacks.length?`已选 ${selectedPacks.length} 个技能包：雇佣后须通过合并考试（原岗与各技能包分组、总分均 ≥90%）才能上岗。`:'未选技能包时按单岗位雇佣，之后组合需重新考试。'}</p></section>
+   <section className="grid">
+    {templates.map(t=><div className="panel job" key={t.id}>
+     <div className="job-head"><div className="avatar">{t.name.slice(0,1)}</div>
+      <div><h3>{t.name}</h3><div className="role-note">{t.hireable?'可雇佣 · 考试上岗':'即将开放'}</div></div></div>
+     <p>{t.desc}</p>
+     <div className="tags">{t.tools.map(x=><span className="tag" key={x}>{x}</span>)}</div>
+     <button className={t.hireable?'btn primary':'btn'} disabled={busy||!t.hireable} onClick={()=>hire(t)}>{t.hireable?`雇佣${NAMES[t.id]||''}`:'即将开放'}</button></div>)}
+   </section>
+   <section className="wide" style={{marginTop:16}}><h3>自由组合与自定义</h3>
+    <p>员工 = 岗位模板 + 技能包 + 工具授予 + 数据范围 + 预算 + 审批。支持自定义岗位、技能、工具与考试；任何组合都不能授予动钱与外发工具。</p></section>
+  </>}
+
+  {view==='入职配置'&&<section className="wide">{!current
+   ?<div className="empty"><b>还没有员工</b>先去岗位市场雇佣一位，再回来配置授予与考试。</div>
+   :<>
+    <div className="section-head"><h3>{current.name}（{current.template_name}）</h3>
+     <span className={current.status==='active'?'pill ok':'pill warn'}><span className="dot"/>{current.status==='active'?'在岗':'入职中'}</span></div>
+    <dl className="defs">
+     <div className="def"><dt>授予工具</dt><dd>{current.grant.tools.join('、')||'无'}</dd></div>
+     <div className="def"><dt>日预算</dt><dd>{current.grant.daily_budget} credits（含重试，超限拒绝并审计）</dd></div>
+     <div className="def"><dt>审批模式</dt><dd>{current.grant.approval_mode}</dd></div>
+     <div className="def"><dt>技能包</dt><dd>{current.skill_pack_ids?.length?current.skill_pack_ids.map(id=>packs.find(pk=>pk.id===id)?.name||id).join('、'):'无（单岗位）'}</dd></div>
+     <div className="def"><dt>{current.skill_pack_ids?.length?'组合考试':'上岗考试'}</dt><dd>{current.exam
+       ?<>{current.exam.correct}/{current.exam.total}（{pct(current.exam.correct,current.exam.total)}%，门槛 90%）{' '}
+         <span className={current.exam.passed?'pill ok':'pill warn'}><span className="dot"/>{current.exam.passed?'通过':'未通过'}</span></>
+       :'未考，通过前不能接活'}</dd></div>
+    </dl>
+    {current.exam?.components&&<div className="exam-grid">{current.exam.components.map(c=><div className="exam-card" key={c.template_id}>
+      <div className="top"><b>{templates.find(t=>t.id===c.template_id)?.name||c.template_id}</b>
+       <span className={c.passed?'pill ok':'pill warn'}><span className="dot"/>{c.passed?'达标':'未达 90%'}</span></div>
+      <div className="score">{c.correct}<small> / {c.total} 题 · {Math.round(c.score*100)}%</small></div>
+      <div className="bar"><i className={c.passed?'ok':'warn'} style={{width:`${Math.round(c.score*100)}%`}}/></div></div>)}</div>}
+    <div className="row"><button className="btn primary" disabled={busy} onClick={exam}>{busy?'考试中…':'开始上岗考试'}</button>
+     <span className="pack-meta">金标集判分，分数如实报告分子 / 分母</span></div>
+    {employees.length>1&&<><div className="section-head" style={{marginTop:8}}><h3>切换员工</h3></div>
+     <div className="row" style={{margin:0}}>{employees.map(e=><button key={e.id} className={e.id===current.id?'chip on':'chip'} onClick={()=>setCurrent(e)}>{e.template_name} · {e.name}</button>)}</div></>}
+   </>}</section>}
+
+  {view==='工作台'&&<section className="wide">
+   {employees.length===0?<div className="empty"><b>还没有员工可派活</b>先去岗位市场雇佣并通过上岗考试。</div>:<>
+   <div className="row" style={{marginTop:0}}>{employees.map(e=><button key={e.id} className={e.id===current?.id?'chip on':'chip'} onClick={()=>{setCurrent(e);setMsg(EXAMPLES[e.template_id]||'')}}>{e.template_name} · {e.name}</button>)}</div>
+   <textarea value={msg} onChange={e=>setMsg(e.target.value)} placeholder="给员工派活，例如：退货政策是什么？" aria-label="任务内容"/>
+   <div className="composer-foot"><span className="hint">执行全程可见；写操作与交付按审批模式等待你确认</span>
+    <button className="btn primary" disabled={busy||!current||!msg.trim()} onClick={send}>{busy?'执行中…':'派活'}</button></div>
+   {task&&<div className="task">
+    <p className="draft-label">执行过程</p>
+    <div className="timeline">{task.events.map((e,i)=><div className="event done" key={i}><span className="kind">{e.kind}</span>{e.text}</div>)}</div>
+    <p className="draft-label">交付草稿</p>
+    <div className="draft">{task.draft}</div>
+    <div className="task-meta">
+     <span className={task.confidence==='verified'?'pill ok':'pill warn'}><span className="dot"/>{task.confidence==='verified'?'verified 有依据':'partial 部分依据'}</span>
+     {task.escalated&&<span className="pill warn"><span className="dot"/>已转人工</span>}
+     <span>引用：</span>{task.citations.length?task.citations.map(c=><span className="cite" key={c.id}>{c.title}</span>):<span>无引用，不编造结论</span>}
+    </div>
+    {task.status==='awaiting_approval'
+     ?<div className="approval"><div><b>等待你的审批</b><p>批准后才交付；驳回则不执行，审批绑定当前草稿版本。</p></div>
+       <div className="actions"><button className="btn primary" disabled={busy} onClick={()=>decide('approve')}>批准交付</button>
+       <button className="btn danger-ghost" disabled={busy} onClick={()=>decide('reject')}>驳回</button></div></div>
+     :<div className="approval settled"><div><b>状态：{task.status}</b><p>该任务已处理完毕，可继续派下一件活。</p></div></div>}
+   </div>}</>}
+  </section>}
+
+  {view==='绩效考核'&&<>
+   <section className="wide"><div className="section-head"><h3>{current?`${current.name}（${current.template_name}）绩效`:'绩效'}</h3>
+    <button className="btn ghost sm" disabled={busy||!current} onClick={showPerf}>刷新绩效</button></div>
+    {!current?<div className="empty"><b>还没有员工</b>雇佣并派活后，这里显示任务与成本绩效。</div>
+    :perfNums.length?perfNums.map(([k,v])=><div className="perf-row" key={k}>
+      <span className="name">{k}</span>
+      <div className="bar"><i style={{width:`${Math.round(Math.abs(v)/perfMax*100)}%`}}/></div>
+      <span className="val">{Number.isInteger(v)?v:v.toFixed(2)}</span></div>)
+    :<p className="pack-meta">暂无绩效数据，去工作台派一件活后再回来刷新。</p>}
+   </section>
+   {billing&&<section className="wide"><div className="section-head"><h3>计费台账</h3><span className="hint">credits 为成本单位，含重试</span></div>
+    {billing.rows.length?billing.rows.map((r,i)=><div className="perf-row" key={i}>
+      <span className="name">{r.name}</span>
+      <div className="bar"><i className="ok" style={{width:`${Math.round(r.credits/billingMax*100)}%`}}/></div>
+      <span className="val">{r.credits} credits · {r.tasks} 任务</span></div>)
+    :<p className="pack-meta">暂无计费记录。</p>}</section>}
+  </>}
+
+  {view==='模块'&&<>
+   <section className="ledger">
+    <div className="kpi"><div className="label">路线图模块</div><div className="value">{modules.length}</div><div className="note">v0.5–v2.0 逐版计划</div></div>
+    <div className="kpi"><div className="label">已接线</div><div className="value">{modules.filter(m=>m.wired).length}</div><div className="note">模块 {modules.length} 个中已接线 {modules.filter(m=>m.wired).length} 个</div></div>
+    <div className="kpi"><div className="label">注册工具</div><div className="value">{tools.length}</div><div className="note">网关唯一入口校验</div></div>
+    <div className="kpi"><div className="label">永不授权</div><div className="value">{tools.filter(t=>!t.grantable).length}</div><div className="note">动钱 / 外发类，任何组合不可授予</div></div>
+   </section>
+   <section className="wide"><div className="section-head"><h3>十五模块状态</h3>
+    <button className="btn ghost sm" disabled={busy} onClick={showModules}>刷新</button></div>
+    <div className="modgrid">{modules.map(m=><div className="mod" key={m.id}>
+     <div className="top"><b>{m.name}</b><span className={m.wired?'pill ok':'pill warn'}><span className="dot"/>{m.wired?'已接线':'库级'}</span></div>
+     <span>{m.version}</span></div>)}</div></section>
+   <section className="wide"><div className="section-head"><h3>工具注册表</h3><span className="hint">/api/ext/tools</span></div>
+    <div className="table-wrap"><table className="table"><thead><tr>
+     <th>工具</th><th>说明</th><th className="r">成本</th><th>风险</th><th>读写分级</th><th>授权</th></tr></thead>
+     <tbody>{tools.map(t=><tr key={t.name}>
+      <td className="mono">{t.name}</td><td>{t.description}</td><td className="r">{t.cost}</td>
+      <td>{t.risk_level}</td><td>{t.access_tier}{t.requires_approval?' · 需审批':''}</td>
+      <td>{t.grantable?<span className="pill info">可授予</span>:<span className="pill warn"><span className="dot"/>永不授权</span>}</td></tr>)}</tbody></table></div></section>
+   <section className="wide"><div className="section-head"><h3>可观测指标</h3><span className="hint">/api/ext/observability/metrics</span></div>
+    {obs?<dl className="defs">
+     <div className="def"><dt>任务</dt><dd>{obs.metrics.task_count} 件（成功 {obs.metrics.success_count} · 错误 {obs.metrics.error_count}）</dd></div>
+     <div className="def"><dt>成功率</dt><dd>{obs.metrics.success_rate==null?'暂无样本，不编造':`${Math.round(obs.metrics.success_rate*100)}%（${obs.metrics.success_count}/${obs.metrics.task_count}）`}</dd></div>
+     <div className="def"><dt>成本</dt><dd>{obs.metrics.total_cost_units} 成本单位</dd></div>
+     <div className="def"><dt>延迟</dt><dd>p50 {obs.metrics.latency_ms.p50??'—'} ms · p95 {obs.metrics.latency_ms.p95??'—'} ms</dd></div>
+     <div className="def"><dt>告警</dt><dd>{obs.alerts.length} 条</dd></div></dl>
+    :<p className="pack-meta">加载中…</p>}</section>
+   <section className="wide"><div className="section-head"><h3>模板市场</h3><span className="hint">/api/ext/templates/market</span></div>
+    {market.length?<div className="modgrid">{market.map((t,i)=><div className="mod" key={String(t.id||i)}>
+      <b>{String(t.name||t.title||t.id||'模板')}</b>
+      <span>{String(t.category||'')} · 安装 {String(t.installs??0)} · 评分 {String(t.rating??'—')}</span></div>)}</div>
+    :<div className="empty"><b>暂无已发布模板</b>自定义模板审核通过后在此展示。</div>}</section>
+   <section className="wide"><div className="section-head"><h3>计费套餐</h3><span className="hint">示例可替换 · /api/ext/billing/plans</span></div>
+    <div className="modgrid">{plans.map(pl=><div className="mod" key={pl.id}><b>{pl.name}</b>
+     <span className="price">¥{pl.monthly_fee_cents/100}<small> / 月 · 含 {pl.included_credits} credits</small></span>
+     <span>超额 {pl.overage_rate_cents} 分 / credit · 员工上限 {pl.employee_limit??'不限'}</span></div>)}</div></section>
+  </>}
+
+  {view==='版本进度'&&<section className="wide">
+   {VERSIONS.map(([v,name,done])=><div className="ver-row" key={v}>
+    <span className="v">{v}</span><span className="name">{name}</span>
+    <span className={done?'pill ok':'pill neutral'}><span className="dot"/>{done?'已发布':'计划'}</span></div>)}
+   <p className="pack-meta" style={{marginTop:14}}>完整 23 版计划见仓库 docs/versions/README.md；未完成项如实标注，不冒充已交付。</p>
+  </section>}
+ </div></main></div>)
 }
