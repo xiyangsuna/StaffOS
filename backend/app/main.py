@@ -29,6 +29,7 @@ from . import employee_exam, llm, llm_egress, skill_packs
 KERNEL = kernel_mod.AgentKernel()
 from .approvals import DecideReq, new_approval, prepare_decision
 from .job_catalog import JOB_INDEX, JOB_TEMPLATES, NEVER_GRANTED, TOOL_COST
+from .store import Store
 from .state_support import billing_rows, employee_history, record_model_event, state_lock, write_snapshot
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -109,6 +110,11 @@ STATE = load_state()
 
 def save() -> None:
     write_snapshot(STATE_FILE, STATE)
+    try:
+        with Store(STATE_FILE.parent / "staffos.db") as _store:
+            _store.save_state(STATE)
+    except Exception:
+        pass  # SQLite 双写失败不阻断主链路，JSON 快照仍为回滚源
 
 def audit(event: str, **kw: Any) -> None:
     history = employee_history(STATE)
