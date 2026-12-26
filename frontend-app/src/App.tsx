@@ -2,7 +2,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import './App.css'
 type Template={id:string;name:string;desc:string;tools:string[];hireable:boolean}
-type Employee={id:string;name:string;template_id:string;template_name:string;status:string;version:string;grant:{tools:string[];daily_budget:number;approval_mode:string};exam?:{correct:number;total:number;passed:boolean}}
+type SkillPack={id:string;name:string;version:string;template_id:string;tools:string[];data_scope:string;minimum_approval:string}
+type ExamComponent={template_id:string;correct:number;total:number;score:number;passed:boolean}
+type Employee={id:string;name:string;template_id:string;template_name:string;status:string;version:string;skill_pack_ids?:string[];grant:{tools:string[];daily_budget:number;approval_mode:string};exam?:{correct:number;total:number;passed:boolean;components?:ExamComponent[]}}
 type Task={id:string;draft:string;confidence:string;escalated:boolean;status:string;events:{kind:string;text:string}[];citations:{id:string;title:string}[];approval_version?:number;approval_id?:string}
 const NAMES:Record<string,string>={customer_service:'小客',sales_assistant:'小销',data_analyst:'小数',content_assistant:'小内',operations_assistant:'小运',finance_assistant:'小财',admin_assistant:'小行'}
 const EXAMPLES:Record<string,string>={customer_service:'退货政策是什么？',sales_assistant:'整理线索和跟进提醒',data_analyst:'查一下销售额',content_assistant:'给小商家做选题',operations_assistant:'写今日经营日报',finance_assistant:'查回款认领',admin_assistant:'年假几天'}
@@ -12,11 +14,11 @@ export default function App(){
  const[view,setView]=useState('总览');const[templates,setTemplates]=useState<Template[]>([]);const[employees,setEmployees]=useState<Employee[]>([])
  const[current,setCurrent]=useState<Employee|null>(null);const[msg,setMsg]=useState('');const[task,setTask]=useState<Task|null>(null)
  const[perf,setPerf]=useState<Record<string,unknown>|null>(null);const[billing,setBilling]=useState<{rows:{name:string;credits:number;tasks:number}[]}|null>(null)
- const[busy,setBusy]=useState(false);const[error,setError]=useState('')
- const load=useCallback(async()=>{const[t,e]=await Promise.all([api<{templates:Template[]}>('/api/job-templates'),api<{employees:Employee[]}>('/api/employees')]);setTemplates(t.templates);setEmployees(e.employees);if(e.employees.length)setCurrent(p=>e.employees.find(x=>x.id===p?.id)||e.employees[e.employees.length-1])},[])
+ const[busy,setBusy]=useState(false);const[error,setError]=useState('');const[packs,setPacks]=useState<SkillPack[]>([]);const[selectedPacks,setSelectedPacks]=useState<string[]>([])
+ const load=useCallback(async()=>{const[t,e,sp]=await Promise.all([api<{templates:Template[]}>('/api/job-templates'),api<{employees:Employee[]}>('/api/employees'),api<{skill_packs:SkillPack[]}>('/api/skill-packs')]);setTemplates(t.templates);setEmployees(e.employees);setPacks(sp.skill_packs);if(e.employees.length)setCurrent(p=>e.employees.find(x=>x.id===p?.id)||e.employees[e.employees.length-1])},[])
  useEffect(()=>{load().catch(e=>setError(e.message))},[load])
  async function act(fn:()=>Promise<void>){if(busy)return;setBusy(true);setError('');try{await fn()}catch(e){setError(e instanceof Error?e.message:'出错了')}finally{setBusy(false)}}
- const hire=(t:Template)=>act(async()=>{const emp=await api<Employee>('/api/employees',{method:'POST',body:JSON.stringify({template_id:t.id,name:NAMES[t.id]||'小员'})});await load();setCurrent(emp);setView('入职配置')})
+ const hire=(t:Template)=>act(async()=>{const emp=await api<Employee>('/api/employees',{method:'POST',body:JSON.stringify({template_id:t.id,name:NAMES[t.id]||'小员',skill_pack_ids:selectedPacks})});await load();setCurrent(emp);setView('入职配置')})
  const exam=()=>current&&act(async()=>{await api(`/api/employees/${current.id}/exam`,{method:'POST'});await load()})
  const send=()=>current&&msg.trim()&&act(async()=>{setTask(await api<Task>('/api/tasks',{method:'POST',body:JSON.stringify({employee_id:current.id,message:msg})}))})
  const decide=(d:string)=>task&&act(async()=>{const r=await api<{task:Task}>(`/api/approvals/${task.approval_id}/decide`,{method:'POST',body:JSON.stringify({decision:d,approval_version:task.approval_version})});setTask(r.task)})
@@ -33,13 +35,20 @@ export default function App(){
   <div className="card"><b>v0.4.0</b><span>当前版本</span></div>
   <div className="wide"><h3>雇佣全链路</h3><p>岗位市场选岗 → 入职配置授予与考试 → 工作台派活审批 → 绩效考核 → 培训升级。每个员工有明确工具、数据、预算与审批边界，可自由组合技能包，也可自定义员工。</p></div></section>}
  {view==='岗位市场'&&<section className="grid">
+  <div className="wide"><h3>技能包组合（可选多选，雇佣时一并授予）</h3>
+  <div className="packs">{packs.map(pk=><label key={pk.id} className={selectedPacks.includes(pk.id)?'pack on':'pack'}>
+   <input type="checkbox" checked={selectedPacks.includes(pk.id)} onChange={ev=>setSelectedPacks(prev=>ev.target.checked?[...prev,pk.id]:prev.filter(x=>x!==pk.id))}/>
+   <span><b>{pk.name}</b> {pk.version}<br/><small>{pk.data_scope}｜审批下限 {pk.minimum_approval}｜工具 {pk.tools.join('、')}</small></span></label>)}</div>
+  <p>{selectedPacks.length?`已选 ${selectedPacks.length} 个技能包，雇佣后需通过合并考试（原岗+各技能包分组与总分均 ≥90%）才能上岗。`:'未选技能包时按单岗位雇佣。'}</p></div>
   {templates.map(t=><div className="card job" key={t.id}><h3>{t.name}</h3><p>{t.desc}</p><div>{t.tools.map(x=><span className="tag" key={x}>{x}</span>)}</div>
   <button disabled={busy||!t.hireable} onClick={()=>hire(t)}>{t.hireable?'雇佣':'即将开放'}</button></div>)}
   <div className="wide"><h3>自由组合与自定义</h3><p>员工 = 岗位模板 + 技能包 + 工具授予 + 数据范围 + 预算 + 审批。支持自定义岗位、技能、工具与考试。</p></div></section>}
  {view==='入职配置'&&<section className="wide">{!current?<p>先去岗位市场雇佣一位员工。</p>:<>
   <h3>{current.name}（{current.template_name}）</h3>
   <p>授予工具：{current.grant.tools.join('、')}｜日预算 {current.grant.daily_budget} credits｜审批 {current.grant.approval_mode}</p>
-  <p>上岗考试：{current.exam?`${current.exam.correct}/${current.exam.total} ${current.exam.passed?'通过':'未通过'}`:'未考'}</p>
+  <p>技能包：{current.skill_pack_ids?.length?current.skill_pack_ids.map(id=>packs.find(pk=>pk.id===id)?.name||id).join('、'):'无（单岗位）'}</p>
+  <p>{current.skill_pack_ids?.length?'组合考试':'上岗考试'}：{current.exam?`${current.exam.correct}/${current.exam.total} ${current.exam.passed?'通过':'未通过'}`:'未考'}</p>
+  {current.exam?.components&&<div className="packs">{current.exam.components.map(c=><div className="pack" key={c.template_id}><b>{templates.find(t=>t.id===c.template_id)?.name||c.template_id}</b><span>{c.correct}/{c.total}（{Math.round(c.score*100)}%）{c.passed?'✓':'✗ 未达 90%'}</span></div>)}</div>}
   <button disabled={busy} onClick={exam}>开始上岗考试</button>
   <div className="row">{employees.map(e=><button key={e.id} className={e.id===current.id?'chip on':'chip'} onClick={()=>setCurrent(e)}>{e.template_name}·{e.name}</button>)}</div></>}</section>}
  {view==='工作台'&&<section className="wide">
