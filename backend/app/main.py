@@ -177,6 +177,12 @@ def gateway_call(emp: dict, tool: str, fn, *, write_tier: str = "auto", trained:
                 audit("grant_denied", employee=emp["id"], tool=tool, reason="composition_blocked")
                 save()
                 raise GrantDenied("工具未纳入已授权组合，或有效授予变更后尚未通过考试")
+        from .wiring import registry as _registry
+        _decision = _registry.validate_call(tool, {}, grant_tools=grant["tools"], approval_mode=grant["approval_mode"])
+        if not _decision.allowed and any(k in _decision.reason for k in ("未注册", "永不授权", "未授予", "不在授予")):
+            audit("grant_denied", employee=emp["id"], tool=tool, reason=f"registry:{_decision.reason}")
+            save()
+            raise GrantDenied(f"工具注册表校验未通过：{_decision.reason}")
         if tool not in grant["tools"]:
             audit("grant_denied", employee=emp["id"], tool=tool, reason="not_in_whitelist")
             save()
