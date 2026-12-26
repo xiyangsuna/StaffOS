@@ -1,0 +1,15 @@
+name: Docker
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t staffos:ci .
+      - name: Run and health check
+        run: |
+          docker run -d --name staffos -p 8801:8801 staffos:ci
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:8801/api/health && break || sleep 2; done
+          curl -fs http://127.0.0.1:8801/api/health
+          curl -fs http://127.0.0.1:8801/api/modules
