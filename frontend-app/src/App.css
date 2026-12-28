@@ -449,3 +449,87 @@ button.kpi:hover{background:var(--hover)}
   button.kpi{border-left:0}
   .ledger button.kpi:nth-child(even){border-left:1px solid var(--line-2)}
 }
+
+/* 总收口 Codex 式页面：左会话列表 / 中对话流 / 底输入，功能入口集成侧栏 */
+.layout.codex-mode>aside{display:none}
+.layout.codex-mode main{padding:0}
+.layout.codex-mode .main-inner{max-width:none;height:100dvh}
+.codex-shell{display:grid;grid-template-columns:280px minmax(0,1fr);height:100dvh;background:var(--panel)}
+.codex-rail{border-right:1px solid var(--line);background:var(--paper);padding:var(--s5) var(--s4);
+  display:flex;flex-direction:column;gap:var(--s3);overflow-y:auto;min-height:0}
+.codex-new{width:100%}
+.codex-rail-label{font-size:var(--fs-note);font-weight:700;letter-spacing:.1em;color:var(--faint);margin-top:var(--s2)}
+.codex-sessions{display:grid;gap:4px}
+.codex-session{display:flex;align-items:stretch;border-radius:var(--r-sm)}
+.codex-session:hover{background:var(--hover)}
+.codex-session.on{background:var(--accent-bg)}
+.codex-session-main{flex:1;min-width:0;text-align:left;background:transparent;border:0;padding:9px 10px;border-radius:var(--r-sm)}
+.codex-session-title{display:block;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.codex-session-main small{display:block;color:var(--muted);font-size:var(--fs-note);margin-top:2px}
+.codex-session-del{background:transparent;border:0;color:var(--faint);padding:0 10px;font-size:16px}
+.codex-session-del:hover{color:var(--bad)}
+.codex-rail-empty{color:var(--muted);font-size:var(--fs-sub);margin:0;padding:0 10px}
+.codex-fns{display:flex;flex-direction:column;gap:2px}
+.codex-rail-foot{margin-top:auto}
+.codex-main{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--panel)}
+.codex-thread{flex:1;overflow-y:auto;padding:var(--s8) var(--s6) var(--s6)}
+.codex-thread>*{max-width:820px;margin-left:auto;margin-right:auto}
+.codex-empty{text-align:center;padding-top:8vh}
+.codex-empty .ask{font-family:var(--font-serif);font-size:30px;font-weight:700;margin:0 0 var(--s2)}
+.codex-empty .ask-sub{color:var(--muted);margin:0 auto var(--s5);max-width:56ch}
+.codex-empty .chief-examples{justify-content:center}
+.codex-stats{display:flex;justify-content:center;gap:var(--s2);flex-wrap:wrap;margin:var(--s5) 0}
+.codex-stats button{background:var(--paper);border:1px solid var(--line);border-radius:999px;
+  padding:8px 16px;color:var(--muted);font-size:var(--fs-sub)}
+.codex-stats button:hover{border-color:#d6d3cd;color:var(--ink)}
+.codex-stats b{color:var(--ink);font-variant-numeric:tabular-nums}
+.codex-msg{display:flex;gap:var(--s3);margin-bottom:var(--s6);animation:fadeUp .18s var(--ease) both}
+.codex-msg.user{flex-direction:row-reverse}
+.codex-avatar{width:32px;height:32px;flex:none;border-radius:50%;background:var(--ink);color:#fff;
+  display:grid;place-items:center;font-size:13px;font-weight:700}
+.codex-avatar.you{background:var(--accent)}
+.codex-bubble{background:var(--accent-bg);border-radius:var(--r-lg);padding:var(--s3) var(--s4);
+  max-width:75%;white-space:pre-wrap;line-height:1.7}
+.codex-body{flex:1;min-width:0}
+.codex-who{display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap;font-weight:700;font-size:13.5px;margin-bottom:var(--s3)}
+.codex-who small{color:var(--muted);font-weight:500}
+.codex-thinking{border-left:2px solid var(--line);margin-left:5px;padding-left:var(--s5);display:grid;gap:var(--s3)}
+.codex-think{position:relative;display:flex;gap:var(--s3)}
+.codex-think-dot{position:absolute;left:calc(-1*var(--s5) - 6px);top:6px;width:10px;height:10px;border-radius:50%;
+  background:var(--ok-bg);border:2px solid var(--ok)}
+.codex-think.waiting .codex-think-dot{border-color:var(--accent);background:var(--accent-bg);animation:breathe 1.6s ease-in-out infinite}
+.codex-think.blocked .codex-think-dot{border-color:var(--bad);background:var(--bad-bg)}
+.codex-think b{font-size:13.5px}
+.codex-think p{margin:2px 0 0;color:var(--muted);font-size:var(--fs-sub);line-height:1.65}
+.codex-step{border:1px solid var(--line-2);border-radius:var(--r);padding:var(--s4);margin-bottom:var(--s3);background:var(--paper)}
+.codex-step-head{display:flex;align-items:center;gap:var(--s3);flex-wrap:wrap}
+.codex-step-head .no{font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+.codex-tools{display:grid;gap:6px;margin-top:var(--s3)}
+.codex-tool{display:flex;gap:var(--s3);align-items:flex-start;background:var(--panel);border:1px solid var(--line-2);
+  border-radius:var(--r-sm);padding:8px 12px;font-size:13px;color:var(--ink-2)}
+.codex-tool.blocked{border-color:var(--bad-line);background:var(--bad-bg)}
+.codex-tool-kind{flex:none;font-family:var(--font-mono);font-size:var(--fs-note);font-weight:700;color:var(--accent-deep);
+  background:var(--accent-bg);border-radius:6px;padding:2px 8px;margin-top:1px}
+.codex-composer{border-top:1px solid var(--line);padding:var(--s4) var(--s6) calc(var(--s4) + env(safe-area-inset-bottom));background:var(--panel)}
+.codex-composer>*{max-width:820px;margin-left:auto;margin-right:auto}
+.codex-composer textarea{min-height:64px;border-radius:var(--r-lg);box-shadow:var(--shadow)}
+.codex-composer-bar{display:flex;align-items:center;gap:var(--s3);margin-top:var(--s2);flex-wrap:wrap}
+.codex-planner{display:flex;align-items:center;gap:var(--s2);color:var(--muted);font-size:var(--fs-sub)}
+.codex-planner .select{min-height:36px;padding:6px 10px;font-size:var(--fs-sub)}
+.codex-composer-bar .hint{color:var(--faint);font-size:var(--fs-note);flex:1}
+.codex-send{width:40px;height:40px;border-radius:50%;padding:0;font-size:18px;line-height:1}
+@media(max-width:860px){
+  .layout.codex-mode .main-inner{height:auto}
+  .codex-shell{grid-template-columns:1fr;height:auto;min-height:100dvh}
+  .codex-rail{border-right:0;border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 16px 12px;overflow:visible}
+  .codex-rail .brand p{display:none}
+  .codex-sessions{display:flex;overflow-x:auto;padding-bottom:4px}
+  .codex-session{flex:none;max-width:220px;border:1px solid var(--line-2)}
+  .codex-fns,.codex-rail-foot{display:none}
+  .codex-thread{overflow:visible;padding:var(--s5) 14px var(--s4)}
+  .codex-empty{padding-top:2vh}
+  .codex-empty .ask{font-size:24px}
+  .codex-bubble{max-width:88%}
+  .codex-composer{position:sticky;bottom:calc(68px + env(safe-area-inset-bottom));padding:var(--s3) 14px}
+  .codex-send{width:48px;height:48px}
+}

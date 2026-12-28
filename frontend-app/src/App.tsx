@@ -39,8 +39,10 @@ type Connector={id:string;name:string;vendor:string;category:string;status:strin
 type Platform={id:string;name:string;vendor:string;region:string;kind:string;status:string;active_provider:string;providers:{id:string;name:string}[]}
 type ModelFormat={id:string;name:string;vendor:string;endpoint:string;stream:string}
 type CustomDef={id:string;name:string;role?:string;industry?:string;status?:string;version?:number}
-type ChiefSub={id?:string;title?:string;task?:string;owner?:string;employee_name?:string;template_name?:string;role?:string;tools?:string[];budget_credits?:number;budget?:number;status?:string;deliverable?:string;acceptance?:string}
-type ChiefPlan={id?:string;plan_id?:string;mode?:string;needs_confirmation?:boolean;goal?:string;contract?:{goal?:string;deliverables?:string[];acceptance?:string|string[];budget_credits?:number;budget?:number;deadline?:string};subtasks?:ChiefSub[];steps?:ChiefSub[];clarify?:string;clarification?:string;options?:string[];candidates?:{template_id:string;template_name:string}[];never_granted_hint?:boolean}
+type ChiefSub={id?:string;title?:string;task?:string;instruction?:string;owner?:string|null;employee_name?:string;template_id?:string;template_name?:string;role?:string;tools?:string[];budget_credits?:number;budget?:number;status?:string;deliverable?:string;acceptance?:string}
+type ThinkingEvent={seq:number;phase:string;title:string;detail:string;status?:string;source?:string}
+type ChiefSession={id:string;title:string;msg:string;plan:ChiefPlan|null;run:ChiefRun|null;at:number}
+type ChiefPlan={id?:string;plan_id?:string;mode?:string;needs_confirmation?:boolean;goal?:string;contract?:{goal?:string;deliverables?:string[];acceptance?:string|string[];budget_credits?:number;budget?:number;deadline?:string};subtasks?:ChiefSub[];steps?:ChiefSub[];clarify?:string;clarification?:string;options?:string[];candidates?:{template_id:string;template_name:string}[];never_granted_hint?:boolean;message?:string;planner?:{source?:string;label?:string;model?:string;degraded?:boolean;reason?:string};thinking_events?:ThinkingEvent[]}
 type ChiefRun={id?:string;run_id?:string;status?:string;events?:{kind:string;text:string;owner?:string}[];subtasks?:ChiefSub[];steps?:(ChiefSub&{employee?:{name?:string}|null;task?:Task|null})[];progress?:{step:string;who:string;template_name:string;status:string}[];summary?:string|{text:string;confidence:string;citations:{id:string;title:string}[];gaps:string[]};draft?:string;confidence?:string;citations?:{id:string;title:string}[];gaps?:string[];candidates?:{template_id:string;template_name:string}[]}
 export default function App(){
  const[view,setView]=useState('总收口');const[templates,setTemplates]=useState<Template[]>([]);const[employees,setEmployees]=useState<Employee[]>([])
@@ -52,11 +54,16 @@ export default function App(){
  const[apiKey,setApiKey]=useState('');const[v2Note,setV2Note]=useState('');const[subName,setSubName]=useState('');const[subDesc,setSubDesc]=useState('');const[subResult,setSubResult]=useState('')
  const[evalGate,setEvalGate]=useState<{passed?:boolean;failures?:string[]}|null>(null)
  const[industries,setIndustries]=useState<Industry[]>([]);const[connectors,setConnectors]=useState<Connector[]>([]);const[platforms,setPlatforms]=useState<Platform[]>([]);const[formats,setFormats]=useState<ModelFormat[]>([]);const[customDefs,setCustomDefs]=useState<CustomDef[]>([]);const[customName,setCustomName]=useState('');const[customRole,setCustomRole]=useState('');const[customNote,setCustomNote]=useState('')
+ const[sessions,setSessions]=useState<ChiefSession[]>(()=>{try{return JSON.parse(localStorage.getItem('staffos-chief-sessions')||'[]')}catch{return[]}})
+ const[activeSession,setActiveSession]=useState('');const[liveThinking,setLiveThinking]=useState<ThinkingEvent[]>([]);const[planner,setPlanner]=useState('auto')
+ const threadRef=useRef<HTMLDivElement>(null)
  const[empQuery,setEmpQuery]=useState('');const[empStatus,setEmpStatus]=useState('all');const[empRole,setEmpRole]=useState('all')
  const[installEvt,setInstallEvt]=useState<{prompt:()=>Promise<void>}|null>(null);const[installed,setInstalled]=useState(false)
  const load=useCallback(async()=>{const[t,e,sp]=await Promise.all([api<{templates:Template[]}>('/api/job-templates'),api<{employees:Employee[]}>('/api/employees'),api<{skill_packs:SkillPack[]}>('/api/skill-packs')]);setTemplates(t.templates);setEmployees(e.employees);setPacks(sp.skill_packs);api<{tasks:Task[]}>('/api/tasks').then(r=>{setTasksAll(r.tasks);setInbox(r.tasks.filter(x=>x.status==='awaiting_approval'))}).catch(()=>{});if(e.employees.length)setCurrent(p=>e.employees.find(x=>x.id===p?.id)||e.employees[e.employees.length-1])},[])
  useEffect(()=>{load().catch(e=>setError(e.message)).finally(()=>setLoading(false))},[load])
  useEffect(()=>{const h=(e:Event)=>{e.preventDefault();setInstallEvt(e as unknown as {prompt:()=>Promise<void>})};window.addEventListener('beforeinstallprompt',h);if(window.matchMedia('(display-mode: standalone)').matches)setInstalled(true);return()=>window.removeEventListener('beforeinstallprompt',h)},[])
+ useEffect(()=>{try{localStorage.setItem('staffos-chief-sessions',JSON.stringify(sessions.slice(0,30)))}catch{}},[sessions])
+ useEffect(()=>{const el=threadRef.current;if(el)el.scrollTop=el.scrollHeight},[chiefPlan,chiefRun,liveThinking,busy,view])
  async function act(fn:()=>Promise<void>){if(busy)return;setBusy(true);setError('');try{await fn()}catch(e){setError(e instanceof Error?e.message:'出错了')}finally{setBusy(false)}}
  const hire=(t:Template)=>act(async()=>{const emp=await api<Employee>('/api/employees',{method:'POST',body:JSON.stringify({template_id:t.id,name:NAMES[t.id]||'小员',skill_pack_ids:selectedPacks})});await load();setCurrent(emp);setView('入职配置')})
  const exam=()=>current&&act(async()=>{await api(`/api/employees/${current.id}/exam`,{method:'POST'});await load()})
@@ -64,10 +71,26 @@ export default function App(){
  const decide=(d:string)=>task&&act(async()=>{const r=await api<{task:Task}>(`/api/approvals/${task.approval_id}/decide`,{method:'POST',body:JSON.stringify({decision:d,approval_version:task.approval_version})});setTask(r.task)})
  const showModules=()=>act(async()=>{const[m,t,pl,mk,ob]=await Promise.all([api<{modules:ModuleInfo[]}>('/api/modules'),api<{tools:ToolInfo[]}>('/api/ext/tools'),api<{plans:Plan[]}>('/api/ext/billing/plans'),api<{templates:MarketTemplate[]}>('/api/ext/templates/market'),api<{metrics:ObsMetrics;alerts:unknown[]}>('/api/ext/observability/metrics')]);setModules(m.modules);setTools(t.tools);setPlans(pl.plans);setMarket(mk.templates);setObs(ob)})
  const showPerf=()=>current&&act(async()=>{setPerf(await api(`/api/employees/${current.id}/performance`));setBilling(await api('/api/billing'))})
- const chiefPlanFn=()=>chiefMsg.trim()&&act(async()=>{setChiefNote('');setChiefRun(null);try{setChiefPlan(await api<ChiefPlan>('/api/chief/plan',{method:'POST',body:JSON.stringify({message:chiefMsg})}))}catch{setChiefPlan(null);setChiefNote('总收口后端尚未接通（/api/chief/plan 无响应），你的交代已保留，可稍后重试或去工作台手动选岗派活。')}})
- const chiefDispatch=()=>chiefPlan&&act(async()=>{try{const r=await api<ChiefRun>('/api/chief/dispatch',{method:'POST',body:JSON.stringify({plan_id:chiefPlan.id||chiefPlan.plan_id})});setChiefRun(r);const rid=r.id||r.run_id;if(rid&&!r.events?.length){setChiefRun(await api<ChiefRun>(`/api/chief/runs/${rid}`))}}catch{setChiefNote('派活接口未接通（/api/chief/dispatch），计划卡已保留，未重复派单。')}})
+ const upsertSession=(msg:string,plan:ChiefPlan|null,run:ChiefRun|null)=>{const id=plan?.id||plan?.plan_id||activeSession||('local-'+Date.now());setActiveSession(id);setSessions(prev=>[{id,title:msg.slice(0,42),msg,plan,run,at:Date.now()},...prev.filter(x=>x.id!==id)].slice(0,30))}
+ const newSession=()=>{setActiveSession('');setChiefMsg('');setChiefPlan(null);setChiefRun(null);setChiefNote('');setLiveThinking([])}
+ const openSession=(x:ChiefSession)=>{setActiveSession(x.id);setChiefMsg(x.msg);setChiefPlan(x.plan);setChiefRun(x.run);setChiefNote('');setLiveThinking([]);const rid=x.run?.id||x.run?.run_id;if(rid)api<ChiefRun>(`/api/chief/runs/${rid}`).then(r=>{setChiefRun(r);upsertSession(x.msg,x.plan,r)}).catch(()=>{})}
+ const chiefPlanFn=()=>chiefMsg.trim()&&act(async()=>{setChiefNote('');setChiefRun(null);setChiefPlan(null);setLiveThinking([]);const msg=chiefMsg
+  try{const r=await fetch('/api/chief/plan/stream',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:msg,planner})})
+   if(!r.ok||!r.body)throw new Error('stream unavailable')
+   const reader=r.body.getReader();const dec=new TextDecoder();let buf='';let got:ChiefPlan|null=null
+   for(;;){const{done,value}=await reader.read();if(done)break;buf+=dec.decode(value,{stream:true})
+    const parts=buf.split('\n\n');buf=parts.pop()||''
+    for(const part of parts){const ev=part.match(/^event: (.+)$/m)?.[1];const data=part.match(/^data: (.+)$/m)?.[1];if(!data)continue
+     try{const obj=JSON.parse(data)
+      if(ev==='thinking')setLiveThinking(prev=>[...prev.filter(e=>e.seq!==obj.seq||e.status==='waiting'&&obj.status!=='waiting'),obj].sort((a,b)=>a.seq-b.seq))
+      if(ev==='plan')got=obj as ChiefPlan}catch{}}}
+   if(!got)throw new Error('no plan')
+   setChiefPlan(got);upsertSession(msg,got,null)
+  }catch{try{const plan=await api<ChiefPlan>('/api/chief/plan',{method:'POST',body:JSON.stringify({message:msg,planner})});setChiefPlan(plan);upsertSession(msg,plan,null)}
+   catch{setChiefPlan(null);setChiefNote('总收口后端尚未接通（/api/chief/plan 无响应），你的交代已保留，可稍后重试或去员工页手动选岗派活。')}}})
+ const chiefDispatch=()=>chiefPlan&&act(async()=>{try{const r=await api<ChiefRun>('/api/chief/dispatch',{method:'POST',body:JSON.stringify({plan_id:chiefPlan.id||chiefPlan.plan_id})});setChiefRun(r);upsertSession(chiefMsg,chiefPlan,r);const rid=r.id||r.run_id;if(rid&&!r.events?.length){const full=await api<ChiefRun>(`/api/chief/runs/${rid}`);setChiefRun(full);upsertSession(chiefMsg,chiefPlan,full)}}catch{setChiefNote('派活接口未接通（/api/chief/dispatch），计划卡已保留，未重复派单。')}})
  const chiefRefresh=()=>chiefRun&&act(async()=>{const rid=chiefRun.id||chiefRun.run_id;if(!rid)return;try{setChiefRun(await api<ChiefRun>(`/api/chief/runs/${rid}`))}catch{setChiefNote('进度接口未接通（/api/chief/runs），稍后刷新。')}})
- const chiefAccept=(d:string)=>chiefRun&&act(async()=>{try{setChiefRun(await api<ChiefRun>('/api/chief/accept',{method:'POST',body:JSON.stringify({run_id:chiefRun.id||chiefRun.run_id,decision:d,reason:d==='return'?'退回返工：请补齐缺口后重新汇总':undefined})}))}catch{setChiefNote('验收接口未接通（/api/chief/accept），汇总未被改动。')}})
+ const chiefAccept=(d:string)=>chiefRun&&act(async()=>{try{const r=await api<ChiefRun>('/api/chief/accept',{method:'POST',body:JSON.stringify({run_id:chiefRun.id||chiefRun.run_id,decision:d,reason:d==='return'?'退回返工：请补齐缺口后重新汇总':undefined})});setChiefRun(r);upsertSession(chiefMsg,chiefPlan,r)}catch{setChiefNote('验收接口未接通（/api/chief/accept），汇总未被改动。')}})
  const loadInbox=()=>act(async()=>{const r=await api<{tasks:Task[]}>('/api/tasks');setInbox(r.tasks.filter(t=>t.status==='awaiting_approval'))})
  const inboxDecide=(t:Task,d:string)=>act(async()=>{await api(`/api/approvals/${t.approval_id}/decide`,{method:'POST',body:JSON.stringify({decision:d,approval_version:t.approval_version,edited_text:d==='edit'?editTexts[t.id]:undefined})});await loadInbox()})
  const loadChannels=()=>act(async()=>{const r=await api<{channels:typeof channels}>('/api/channel/status');setChannels(r.channels)})
@@ -81,7 +104,7 @@ export default function App(){
  useEffect(()=>{const rid=chiefRun?.id||chiefRun?.run_id;if(!rid||!['running','awaiting_acceptance'].includes(chiefRun?.status||''))return;const iv=setInterval(()=>{api<ChiefRun>(`/api/chief/runs/${rid}`).then(r=>setChiefRun(prev=>JSON.stringify(prev)===JSON.stringify(r)?prev:r)).catch(()=>{})},2000);return()=>clearInterval(iv)},[chiefRun?.id,chiefRun?.run_id,chiefRun?.status])
  const hireable=templates.filter(t=>t.hireable).length,active=employees.filter(e=>e.status==='active').length
  const running=tasksAll.filter(t=>!['delivered','rejected','awaiting_approval'].includes(t.status)).length
- const delivered=tasksAll.filter(t=>t.status==='delivered').length,pending=tasksAll.filter(t=>t.status==='awaiting_approval').length,rejected=tasksAll.filter(t=>t.status==='rejected').length
+ const delivered=tasksAll.filter(t=>t.status==='delivered').length,pending=tasksAll.filter(t=>t.status==='awaiting_approval').length
  const rate=(k:string)=>{const v=perf?.[k];if(typeof v!=='string')return null;const[a,b]=v.split('/').map(Number);return isNaN(a)||isNaN(b)?null:{a,b,p:b?Math.round(a/b*100):0}}
  const completion=rate('completion_rate'),editRate=rate('human_edit_rate')
  const perfRows:([string,number,string])[]=perf?[
@@ -89,7 +112,7 @@ export default function App(){
   ['越权拦截',Number(perf.grant_blocked||0),'次'],['已用成本',Number(perf.credits_used||0),'点'],
   ['日预算',Number(perf.daily_budget||0),'点']]:[]
  const billingMax=Math.max(1,...(billing?.rows.map(r=>r.credits)||[1]))
- return(<div className="layout"><aside>
+ return(<div className={view==='总收口'?'layout codex-mode':'layout'}><aside>
   <div className="brand"><div className="brand-mark">S</div><div><h1>StaffOS</h1><p>像招人一样雇 AI 员工</p></div></div>
   <nav className="nav-group"><div className="nav-label">导航</div>
   {MAIN_NAV.map(([label,v])=><button key={v} className={view===v||(v==='员工'&&['岗位市场','入职配置','工作台'].includes(view))?'nav on':'nav'} aria-current={view===v?'page':undefined} onClick={()=>go(v)}>
@@ -101,97 +124,141 @@ export default function App(){
   </details></nav>
   <div className="side-foot"><span className="dot"/>示例数据可整体替换<br/>动钱 / 外发高风险开关默认关<br/>越权调用下游零执行</div></aside>
  <main><div className="main-inner">
-  <header><div><div className="crumb">STAFFOS · {SYS_NAV.includes(view)?'更多功能':'数字员工'}</div><h2>{VIEW_LABEL[view]||view}</h2><p className="sub">{SUBS[view]}</p></div>
-  {current&&<span className="badge"><span className={current.status==='active'?'dot live':'dot'}/>{current.template_name} · {current.name} · {current.status==='active'?'在岗':'入职中'} · {current.version}</span>}</header>
+  {view!=='总收口'&&<header><div><div className="crumb">STAFFOS · {SYS_NAV.includes(view)?'更多功能':'数字员工'}</div><h2>{VIEW_LABEL[view]||view}</h2><p className="sub">{SUBS[view]}</p></div>
+  {current&&<span className="badge"><span className={current.status==='active'?'dot live':'dot'}/>{current.template_name} · {current.name} · {current.status==='active'?'在岗':'入职中'} · {current.version}</span>}</header>}
   {error&&<div className="error" role="alert"><b>没成功：</b><span>{error}。检查后端服务后重试，数据未被改动。</span></div>}
 
-  {view==='总收口'&&<>
-   <section className="wide chief-hero"><p className="ask">今天交代什么？</p>
-    <p className="ask-sub">跟总收口交代一句——它零业务工具，只写契约、选人、盯进度、验收。</p>
-    <div className="chief-examples">{['汇总这周客服咨询与回款，引用要齐','查退货政策并起草回复','写今日经营日报'].map(ex=><button key={ex} className="chip" onClick={()=>setChiefMsg(ex)}>{ex}</button>)}</div>
-    <textarea value={chiefMsg} onChange={e=>setChiefMsg(e.target.value)} placeholder="例如：把这周客服咨询和回款情况汇总成一份经营简报，引用要齐" aria-label="给总收口的任务"/>
-    <div className="composer-foot"><span className="hint">先定交付再选人；只在要签字、要拍板时打扰你</span>
-     <button className="btn primary" disabled={busy||!chiefMsg.trim()} onClick={chiefPlanFn}>{busy?'拟计划中…':'生成计划'}</button></div>
-    {chiefNote&&<div className="error" role="alert"><b>提示：</b><span>{chiefNote}</span></div>}
-   </section>
-   {chiefPlan&&<section className="wide chief-plan" ref={el=>{el?.scrollIntoView({behavior:'smooth',block:'start'})}} aria-label="计划确认"><div className="section-head"><h3>计划确认卡</h3>
-     <span className="pill info">{chiefPlan.mode==='direct'?'直答':chiefPlan.mode==='single'?'单派':chiefPlan.mode==='clarify'?'需澄清点选':'多派协同'}</span></div>
-    <dl className="defs">
-     <div className="def"><dt>目标</dt><dd>{chiefPlan.contract?.goal||chiefPlan.goal||chiefMsg}</dd></div>
-     <div className="def"><dt>必交产物</dt><dd>{chiefPlan.contract?.deliverables?.join('、')||'见子任务交付物'}</dd></div>
-     <div className="def"><dt>验收标准</dt><dd>{Array.isArray(chiefPlan.contract?.acceptance)?chiefPlan.contract.acceptance.join('、'):chiefPlan.contract?.acceptance||'引用齐备、无依据断言为零'}</dd></div>
-     <div className="def"><dt>预算</dt><dd>{chiefPlan.contract?.budget_credits??chiefPlan.contract?.budget??'—'} 点预算（含重试，派活前预留）</dd></div>
-     {chiefPlan.contract?.deadline&&<div className="def"><dt>截止</dt><dd>{chiefPlan.contract.deadline}</dd></div>}
-    </dl>
-    {chiefPlan.mode==='clarify'&&chiefPlan.candidates&&<div className="approval"><div><b>说不清交付什么就不拆——请点选候选岗位</b><p>或补充说明后重新生成计划（澄清≤2轮）。</p></div><div className="actions">{chiefPlan.candidates.map(c=><button key={c.template_id} className="btn" disabled={busy} onClick={()=>setChiefMsg(m=>m+'（交给'+c.template_name+'）')}>{c.template_name}</button>)}</div></div>}
-    {chiefPlan.never_granted_hint&&<div className="error" role="alert"><b>高风险开关默认关提示：</b><span>涉及动钱/外发，总收口不会派发该动作，只给草稿与替代方案。</span></div>}
-    {(chiefPlan.clarify||chiefPlan.clarification)&&<div className="approval"><div><b>需要你拍板</b><p>{chiefPlan.clarify||chiefPlan.clarification}</p></div>
-     {chiefPlan.options&&<div className="actions">{chiefPlan.options.map(o=><button key={o} className="btn" disabled={busy} onClick={()=>{setChiefMsg(m=>m+'（'+o+'）')}}>{o}</button>)}</div>}</div>}
-    <div className="chief-subs">{(chiefPlan.subtasks||chiefPlan.steps||[]).map((st,i)=><div className="chief-sub" key={st.id||i}>
-      <span className="no">0{i+1}</span><div><b>{st.title||st.task||st.template_name||'子任务'}</b>
-      <small>负责：{st.owner||st.employee_name||st.template_name||st.role||'派活时选唯一负责人'}{st.deliverable?` · 交付：${st.deliverable}`:''}{(st.budget_credits??st.budget)!=null?` · 预算 ${st.budget_credits??st.budget} 点`:''}</small>
-      {st.tools&&<div className="tags">{st.tools.map(t=><span className="tag" key={t} title={toolTitle(t)}>{toolLabel(t)}</span>)}</div>}</div></div>)}</div>
-    <div className="row"><button className="btn primary" disabled={busy} onClick={chiefDispatch}>{busy?'派活中…':'确认计划并派活'}</button>
-     <button className="btn" disabled={busy} onClick={()=>setChiefPlan(null)}>改需求</button>
-     <span className="pack-meta">路由错总收口担责，执行错岗位担责</span></div>
-   </section>}
-   {chiefRun&&<section className="wide"><div className="section-head"><h3>进度：谁在干哪步</h3>
-     <button className="btn ghost sm" disabled={busy} onClick={chiefRefresh}>刷新进度</button></div>
-    {(chiefRun.steps||chiefRun.subtasks||[]).length>0&&<div className="chief-subs">{(chiefRun.steps||chiefRun.subtasks)!.map((st,i)=><div className="chief-sub" key={st.id||i}>
-      <span className="no">0{i+1}</span><div><b>{st.title||st.task||st.template_name||'子任务'}</b>
-      <small>{(st as {employee?:{name?:string}|null}).employee?.name||st.owner||st.employee_name||st.template_name||st.role||''} · {STATUS[st.status||'']||st.status||'进行中'}</small></div></div>)}</div>}
-    <div className="timeline">{(chiefRun.events||(chiefRun.steps||[]).flatMap(st=>(st.task?.events||[]).map(e=>({...e,owner:st.template_name})))).map((e,i)=><div className={e.kind==='blocked'?'event blocked':'event done'} style={{animationDelay:`${i*140}ms`}} key={i}><span className="kind">{KIND[e.kind]||e.kind}</span>{e.owner?`${e.owner}：`:''}{e.text}{e.kind==='blocked'&&<span className="pill warn">下游零调用</span>}</div>)}</div>
-    {(chiefRun.summary||chiefRun.draft)&&<>
-     <p className="draft-label">验收汇总（只引用证据，不补全事实）</p>
-     <div className="draft">{typeof chiefRun.summary==='string'?chiefRun.summary:chiefRun.summary?.text||chiefRun.draft}</div>
-     <div className="task-meta">
-      <span className={(chiefRun.confidence||(typeof chiefRun.summary==='object'?chiefRun.summary.confidence:''))==='verified'?'pill ok':'pill warn'}><span className="dot"/>{(chiefRun.confidence||(typeof chiefRun.summary==='object'?chiefRun.summary.confidence:''))==='verified'?'已核验 · 证据齐备':'部分完成 · 有缺口'}</span>
-      <span>引用：</span>{(chiefRun.citations||(typeof chiefRun.summary==='object'?chiefRun.summary.citations:[]))?.length?(chiefRun.citations||(typeof chiefRun.summary==='object'?chiefRun.summary.citations:[]))!.map(c=><span className="cite" key={c.id}>{c.title}</span>):<span>无引用，不编造结论</span>}
+  {view==='总收口'&&<div className="codex-shell">
+   <aside className="codex-rail" aria-label="会话与功能">
+    <div className="brand"><div className="brand-mark">S</div><div><h1>StaffOS</h1><p>总收口 · 像招人一样雇 AI 员工</p></div></div>
+    <button className="btn primary codex-new" onClick={newSession}>＋ 新交代</button>
+    <div className="codex-rail-label">会话</div>
+    <div className="codex-sessions">
+     {sessions.length?sessions.map(x=><div key={x.id} className={x.id===activeSession?'codex-session on':'codex-session'}>
+      <button className="codex-session-main" onClick={()=>openSession(x)} aria-current={x.id===activeSession?'true':undefined}>
+       <span className="codex-session-title">{x.title||'未命名交代'}</span>
+       <small>{x.run?`运行 ${STATUS[x.run.status||'']||x.run.status||''}`:x.plan?'计划待确认':'草稿'} · {new Date(x.at).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</small></button>
+      <button className="codex-session-del" aria-label={`删除会话 ${x.title}`} onClick={()=>{setSessions(prev=>prev.filter(y=>y.id!==x.id));if(x.id===activeSession)newSession()}}>×</button></div>)
+     :<p className="codex-rail-empty">还没有会话。交代一件事，计划与执行会留在这里。</p>}
+    </div>
+    <div className="codex-rail-label">功能</div>
+    <nav className="codex-fns" aria-label="全部功能入口">
+     {MAIN_NAV.filter(([,v])=>v!=='总收口').map(([label,v])=><button key={v} className="nav" onClick={()=>go(v)}>
+      <svg viewBox="0 0 24 24" fill="none" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[v]}/></svg>{label}
+      {v==='审批收件箱'&&inbox.length>0&&<span className="nav-count">{inbox.length>99?'99+':inbox.length}</span>}</button>)}
+     {(['岗位市场','入职配置','工作台','总览'] as string[]).map(v=><button key={v} className="nav" onClick={()=>go(v)}>
+      <svg viewBox="0 0 24 24" fill="none" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[v]}/></svg>{v}</button>)}
+     <details className="nav-sys"><summary>更多功能</summary>
+      {SYS_NAV.map(v=><button key={v} className="nav" onClick={()=>go(v)}>
+       <svg viewBox="0 0 24 24" fill="none" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[v]}/></svg>{v}</button>)}
+     </details>
+    </nav>
+    <div className="side-foot codex-rail-foot"><span className="dot"/>在岗 {active}/{employees.length} 人 · 待审批 {pending} 件<br/>高风险开关默认关 · 越权下游零执行</div>
+   </aside>
+
+   <section className="codex-main" aria-label="总收口对话">
+    <div className="codex-thread" ref={threadRef}>
+     {!chiefPlan&&!chiefRun&&!busy&&!liveThinking.length&&<div className="codex-empty">
+      <p className="ask">今天交代什么？</p>
+      <p className="ask-sub">跟总收口交代一句——它零业务工具，只写契约、选人派活、盯进度、验收汇总，你只签字拍板。</p>
+      <div className="chief-examples">{['汇总这周客服咨询与回款，引用要齐','查退货政策并起草回复','写今日经营日报'].map(ex=><button key={ex} className="chip" onClick={()=>setChiefMsg(ex)}>{ex}</button>)}</div>
+      <div className="codex-stats" aria-label="当前状态">
+       <button onClick={()=>go('员工')}>在岗员工 <b>{loading?'…':active}</b></button>
+       <button onClick={()=>go('审批收件箱')}>待我审批 <b>{pending}</b></button>
+       <button onClick={()=>go('绩效考核')}>已交付 <b>{delivered}</b></button>
+       <button onClick={()=>go('绩效考核')}>执行中 <b>{running}</b></button>
+      </div>
+      {pending>0&&<button className="btn primary sm" onClick={()=>go('审批收件箱')}>有 {pending} 件草稿等你审批，去处理</button>}
+      {employees.length===0&&!loading&&<button className="btn primary sm" onClick={()=>go('岗位市场')}>还没有员工，先招一位</button>}
+     </div>}
+
+     {(chiefPlan||busy||liveThinking.length>0)&&<div className="codex-msg user"><span className="codex-avatar you">你</span>
+      <div className="codex-bubble">{chiefPlan?.message||chiefMsg}</div></div>}
+
+     {(liveThinking.length>0||chiefPlan?.thinking_events?.length)&&<div className="codex-msg">
+      <span className="codex-avatar">收</span><div className="codex-body">
+       <div className="codex-who">总收口 · 思考过程 <small>编排决策轨迹，非模型原始思维链</small></div>
+       <div className="codex-thinking">{(chiefPlan?.thinking_events?.length?chiefPlan.thinking_events:liveThinking).map(e=>
+        <div key={e.seq} className={e.status==='blocked'?'codex-think blocked':e.status==='waiting'?'codex-think waiting':'codex-think'}>
+         <span className="codex-think-dot" aria-hidden="true"/><div><b>{e.title}</b><p>{e.detail}</p></div></div>)}
+        {busy&&!chiefPlan&&<div className="codex-think waiting"><span className="codex-think-dot" aria-hidden="true"/><div><b>规划中…</b><p>Qoder CLI 优先生成计划，失败降级规则并标注来源。</p></div></div>}
+       </div>
+      </div></div>}
+
+     {chiefNote&&<div className="error" role="alert"><b>提示：</b><span>{chiefNote}</span></div>}
+
+     {chiefPlan&&<div className="codex-msg"><span className="codex-avatar">收</span><div className="codex-body">
+      <div className="codex-who">总收口 · 计划确认
+       <span className="pill info">{chiefPlan.mode==='direct'?'直答':chiefPlan.mode==='single'?'单派':chiefPlan.mode==='clarify'?'需澄清点选':'多派协同'}</span>
+       {chiefPlan.planner&&<small>规划器：{chiefPlan.planner.label||chiefPlan.planner.source}{chiefPlan.planner.degraded?'（已降级）':''}</small>}</div>
+      <dl className="defs">
+       <div className="def"><dt>目标</dt><dd>{chiefPlan.contract?.goal||chiefPlan.goal||chiefMsg}</dd></div>
+       <div className="def"><dt>必交产物</dt><dd>{chiefPlan.contract?.deliverables?.join('、')||'见子任务交付物'}</dd></div>
+       <div className="def"><dt>验收标准</dt><dd>{Array.isArray(chiefPlan.contract?.acceptance)?chiefPlan.contract.acceptance.join('、'):chiefPlan.contract?.acceptance||'引用齐备、无依据断言为零'}</dd></div>
+       <div className="def"><dt>预算</dt><dd>{chiefPlan.contract?.budget_credits??chiefPlan.contract?.budget??'—'} 点预算（含重试，派活前预留）</dd></div>
+       {chiefPlan.contract?.deadline&&<div className="def"><dt>截止</dt><dd>{chiefPlan.contract.deadline}</dd></div>}
+      </dl>
+      {chiefPlan.mode==='clarify'&&chiefPlan.candidates&&<div className="approval"><div><b>说不清交付什么就不拆——请点选候选岗位</b><p>或在下方补充说明后重新发送（澄清≤2轮）。</p></div><div className="actions">{chiefPlan.candidates.map(c=><button key={c.template_id} className="btn" disabled={busy} onClick={()=>setChiefMsg(m=>m+'（交给'+c.template_name+'）')}>{c.template_name}</button>)}</div></div>}
+      {chiefPlan.never_granted_hint&&<div className="error" role="alert"><b>高风险开关默认关提示：</b><span>涉及动钱/外发，总收口不会派发该动作，只给草稿与替代方案。</span></div>}
+      {(chiefPlan.clarify||chiefPlan.clarification)&&<div className="approval"><div><b>需要你拍板</b><p>{chiefPlan.clarify||chiefPlan.clarification}</p></div>
+       {chiefPlan.options&&<div className="actions">{chiefPlan.options.map(o=><button key={o} className="btn" disabled={busy} onClick={()=>setChiefMsg(m=>m+'（'+o+'）')}>{o}</button>)}</div>}</div>}
+      <div className="chief-subs">{(chiefPlan.subtasks||chiefPlan.steps||[]).map((st,i)=><div className="chief-sub" key={st.id||i}>
+        <span className="no">0{i+1}</span><div><b>{st.title||st.template_name||st.task||'子任务'}</b>
+        <small>负责：{st.owner||st.employee_name||st.template_name||st.role||'派活时选唯一负责人'}{st.instruction?` · ${st.instruction}`:''}{st.deliverable?` · 交付：${st.deliverable}`:''}{(st.budget_credits??st.budget)!=null?` · 预算 ${st.budget_credits??st.budget} 点`:''}</small>
+        {st.tools&&<div className="tags">{st.tools.map(t=><span className="tag" key={t} title={toolTitle(t)}>{toolLabel(t)}</span>)}</div>}</div></div>)}</div>
+      {!chiefRun&&<div className="row"><button className="btn primary" disabled={busy} onClick={chiefDispatch}>{busy?'派活中…':'确认计划并派活'}</button>
+       <button className="btn" disabled={busy} onClick={()=>{setChiefPlan(null);setLiveThinking([])}}>改需求</button>
+       <span className="pack-meta">路由错总收口担责，执行错岗位担责</span></div>}
+     </div></div>}
+
+     {chiefRun&&<div className="codex-msg"><span className="codex-avatar">收</span><div className="codex-body">
+      <div className="codex-who">总收口 · 执行与验收
+       <span className="pill info">{STATUS[chiefRun.status||'']||chiefRun.status||'进行中'}</span>
+       <button className="btn ghost sm" disabled={busy} onClick={chiefRefresh}>刷新进度</button></div>
+      {(chiefRun.steps||chiefRun.subtasks||[]).map((st,i)=><div className="codex-step" key={st.id||i}>
+        <div className="codex-step-head"><span className="no">0{i+1}</span><b>{st.title||st.template_name||st.task||'子任务'}</b>
+         <span className="pack-meta">{(st as {employee?:{name?:string}|null}).employee?.name||st.owner||st.employee_name||st.template_name||st.role||''} · {STATUS[st.status||'']||st.status||'进行中'}</span></div>
+        {(st as {task?:Task|null}).task?.events?.length?<div className="codex-tools">
+         {(st as {task?:Task|null}).task!.events.map((e,j)=><div key={j} className={e.kind==='blocked'?'codex-tool blocked':'codex-tool'}>
+          <span className="codex-tool-kind">{KIND[e.kind]||e.kind}</span><span>{e.text}</span>
+          {e.kind==='blocked'&&<span className="pill warn">下游零调用</span>}</div>)}
+        </div>:<p className="pack-meta">暂无工具调用记录（缺岗或未派发时如实显示，不冒充执行）。</p>}
+        {(st as {task?:Task|null}).task?.draft&&<><p className="draft-label">员工草稿</p><div className="draft">{(st as {task?:Task|null}).task!.draft}</div></>}
+       </div>)}
+      {(chiefRun.events||[]).filter(e=>e.kind&&KIND[e.kind]).length>0&&!(chiefRun.steps||[]).some(st=>(st as {task?:Task|null}).task?.events?.length)&&
+       <div className="codex-tools">{chiefRun.events!.filter(e=>KIND[e.kind]).map((e,i)=><div key={i} className={e.kind==='blocked'?'codex-tool blocked':'codex-tool'}>
+        <span className="codex-tool-kind">{KIND[e.kind]}</span><span>{e.owner?`${e.owner}：`:''}{e.text}</span></div>)}</div>}
+      {(chiefRun.summary||chiefRun.draft)&&<>
+       <p className="draft-label">验收汇总（只引用证据，不补全事实）</p>
+       <div className="draft">{typeof chiefRun.summary==='string'?chiefRun.summary:chiefRun.summary?.text||chiefRun.draft}</div>
+       <div className="task-meta">
+        <span className={(chiefRun.confidence||(typeof chiefRun.summary==='object'?chiefRun.summary.confidence:''))==='verified'?'pill ok':'pill warn'}><span className="dot"/>{(chiefRun.confidence||(typeof chiefRun.summary==='object'?chiefRun.summary.confidence:''))==='verified'?'已核验 · 证据齐备':'部分完成 · 有缺口'}</span>
+        <span>引用：</span>{(chiefRun.citations||(typeof chiefRun.summary==='object'?chiefRun.summary.citations:[]))?.length?(chiefRun.citations||(typeof chiefRun.summary==='object'?chiefRun.summary.citations:[]))!.map(c=><span className="cite" key={c.id}>{c.title}</span>):<span>无引用，不编造结论</span>}
+       </div>
+       {(chiefRun.gaps||(typeof chiefRun.summary==='object'?chiefRun.summary.gaps:[]))?.length>0&&<p className="pack-meta">缺口：{(chiefRun.gaps||(typeof chiefRun.summary==='object'?chiefRun.summary.gaps:[]))!.join('、')}（汇总不提升证据等级）</p>}
+       {!['delivered','returned'].includes(chiefRun.status||'')&&<div className="approval"><div><b>请你验收签字</b><p>通过则交付；退回则总收口带缺口清单返工一轮。</p></div>
+        <div className="actions"><button className="btn primary" disabled={busy} onClick={()=>chiefAccept('accept')}>验收通过</button>
+        <button className="btn danger-ghost" disabled={busy} onClick={()=>chiefAccept('return')}>退回返工</button></div></div>}
+      </>}
+     </div></div>}
+    </div>
+
+    <div className="codex-composer">
+     <textarea value={chiefMsg} onChange={e=>setChiefMsg(e.target.value)} rows={3}
+      onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();chiefPlanFn()}}}
+      placeholder="交代一件事…（Enter 发送，Shift+Enter 换行）" aria-label="给总收口的任务"/>
+     <div className="codex-composer-bar">
+      <label className="codex-planner">规划器
+       <select className="select" value={planner} onChange={e=>setPlanner(e.target.value)} aria-label="选择规划器">
+        <option value="auto">自动（Qoder 优先）</option><option value="qoder">Qoder CLI</option>
+        <option value="codex">Codex</option><option value="claude_code">Claude Code</option>
+        <option value="rule">规则规划</option></select></label>
+      <span className="hint">先定交付再选人 · 高风险开关默认关</span>
+      <button className="btn primary codex-send" disabled={busy||!chiefMsg.trim()} onClick={chiefPlanFn} aria-label="发送交代">{busy?'…':'↑'}</button>
      </div>
-     {(chiefRun.gaps||(typeof chiefRun.summary==='object'?chiefRun.summary.gaps:[]))?.length>0&&<p className="pack-meta">缺口：{(chiefRun.gaps||(typeof chiefRun.summary==='object'?chiefRun.summary.gaps:[]))!.join('、')}（汇总不提升证据等级）</p>}
-     <div className="approval"><div><b>请你验收签字</b><p>通过则交付；退回则总收口带缺口清单返工一轮。</p></div>
-      <div className="actions"><button className="btn primary" disabled={busy} onClick={()=>chiefAccept('accept')}>验收通过</button>
-      <button className="btn danger-ghost" disabled={busy} onClick={()=>chiefAccept('return')}>退回返工</button></div></div>
-    </>}
-   </section>}
-   <section className="summary-bar" aria-label="当前状态">
-    <p>{loading?'正在加载团队状态…':pending>0?`有 ${pending} 件草稿等你审批，批准后才交付。`:employees.length===0?'还没有员工，先招一位并通过上岗考试。':'当前没有需要你处理的事项，可以交代新任务。'}</p>
-    <button className="btn primary sm" onClick={()=>go(pending>0?'审批收件箱':employees.length===0?'岗位市场':'总收口')}>{pending>0?'查看待审批':employees.length===0?'招新员工':'交代任务'}</button>
+    </div>
    </section>
-   <section className="ledger home-kpis" aria-label="今日台账">
-    <button className="kpi" onClick={()=>go('员工')} title="查看员工名册"><div className="label">在岗数字员工</div><div className="value">{loading?<span className="skel"/>:<AnimatedNumber value={active}/>}</div><div className="note">已雇 {employees.length} 人 · 可雇岗位 {hireable} 个</div></button>
-    <button className="kpi" onClick={()=>go('审批收件箱')} title="查看待审批"><div className="label">待我处理</div><div className="value"><AnimatedNumber value={pending}/></div><div className="note">草稿不外发，批准才交付</div></button>
-    <button className="kpi" onClick={()=>go('绩效考核')} title="查看绩效"><div className="label">已交付</div><div className="value"><AnimatedNumber value={delivered}/></div><div className="note">任务共 {tasksAll.length} 件 · 已驳回 {rejected} 件</div></button>
-    <button className="kpi" onClick={()=>go('绩效考核')} title="查看绩效口径"><div className="label">执行中</div><div className="value"><AnimatedNumber value={running}/></div><div className="note">{tasksAll.length?`完成率 ${Math.round(delivered/tasksAll.length*100)}%（${delivered}/${tasksAll.length}）`:'暂无任务样本，不编造'}</div></button>
-   </section>
-   {!chiefPlan&&!chiefRun&&<div className="home-grid">
-    <section className="wide home-card"><div className="section-head"><h3>计划卡 · 交代后生成</h3><span className="pill info">契约先行</span></div>
-     <div className="chief-subs">
-      <div className="chief-sub"><span className="no">01</span><div><b>定契约</b><small>目标 / 必交产物 / 验收标准 / 预算封顶</small></div></div>
-      <div className="chief-sub"><span className="no">02</span><div><b>选员工派活</b><small>每步唯一负责人，工具经能力授予网关</small></div></div>
-      <div className="chief-sub"><span className="no">03</span><div><b>带引用汇总验收</b><small>缺口如实标注，不补全事实，你签字拍板</small></div></div>
-     </div>
-     <p className="pack-meta">在上方交代一件事，计划确认卡会出现在这里；高风险开关默认关，动钱/外发不自动执行。</p></section>
-    <section className="wide home-card"><div className="section-head"><h3>待审批预览</h3><button className="btn ghost sm" onClick={()=>go('审批收件箱')}>进收件箱</button></div>
-     {inbox.length?inbox.slice(0,3).map(t=><div className="home-row" key={t.id}><div><b>{employees.find(e=>e.id===t.employee)?.template_name||'员工'}草稿</b><small>{t.message||t.draft.slice(0,42)}</small></div><span className="pill warn"><span className="dot"/>待审批</span></div>)
-     :<div className="empty"><b>暂无待审批</b>新草稿会先到收件箱，不会直接外发。</div>}</section>
-   </div>}
-   <div className="home-grid">
-    <section className="wide home-card"><div className="section-head"><h3>我的数字员工</h3><button className="btn ghost sm" onClick={()=>go('员工')}>全部员工</button></div>
-     {employees.length?<div className="home-emps">{employees.slice(0,6).map(e=><button key={e.id} className="home-emp" onClick={()=>{setCurrent(e);go('入职配置')}}>
-       <span className="avatar">{e.name.slice(0,1)}</span><span className="emp-main"><b>{e.template_name} · {e.name}</b>
-       <small>{e.exam?`考试 ${e.exam.correct}/${e.exam.total}`:'未考试'} · {e.grant.tools.length} 工具 · 日预算 {e.grant.daily_budget}</small></span>
-       <span className={e.status==='active'?'pill ok':'pill warn'}><span className="dot"/>{e.status==='active'?'在岗':'入职中'}</span></button>)}</div>
-     :<div className="empty"><b>还没有员工</b>去岗位市场雇佣第一位。</div>}
-     <div className="row"><button className="btn primary sm" onClick={()=>go('岗位市场')}>招新员工</button><button className="btn ghost sm" onClick={()=>go('行业目录')}>17 行业 51 岗</button><button className="btn ghost sm" onClick={()=>go('自定义员工')}>自定义员工</button></div></section>
-    <section className="wide home-card"><div className="section-head"><h3>绩效速览</h3><button className="btn ghost sm" onClick={()=>go('绩效考核')}>完整绩效</button></div>
-     <div className="perf-row"><span className="name">交付完成率</span><div className="bar"><i className="ok" style={{width:`${tasksAll.length?Math.round(delivered/tasksAll.length*100):0}%`}}/></div><span className="val">{tasksAll.length?`${delivered}/${tasksAll.length}`:'—'}</span></div>
-     <div className="perf-row"><span className="name">待审批负担</span><div className="bar"><i className="warn" style={{width:`${tasksAll.length?Math.round(pending/tasksAll.length*100):0}%`}}/></div><span className="val">{pending} 件</span></div>
-     <div className="perf-row"><span className="name">在岗覆盖</span><div className="bar"><i className="ok" style={{width:`${employees.length?Math.round(active/employees.length*100):0}%`}}/></div><span className="val">{active}/{employees.length} 人</span></div>
-     <p className="pack-meta">口径：真实任务与员工数据；采纳率、净省时在完整绩效页按样本计算，无样本不编造。</p>
-     <div className="flow home-flow">{FLOW.map(([t,d],i)=><div className="step" key={t}><span className="no">0{i+1}</span><b>{t}</b><span>{d}</span></div>)}</div></section>
-   </div>
-  </>}
+  </div>}
 
   {view==='审批收件箱'&&<section className="wide"><div className="section-head"><h3>待审批草稿</h3>
     <button className="btn ghost sm" disabled={busy} onClick={loadInbox}>刷新收件箱</button></div>
