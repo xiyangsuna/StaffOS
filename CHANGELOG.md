@@ -83,3 +83,5 @@
 - v1.1 检索同义词扩展（考试 19/20→20/20）+ LLM 草拟适配降级（OpenSpec: staffos-v1-1-llm-and-retrieval）。测试 8 passed。
 - v1 客服员工闭环（考试 19/20）。测试 6 passed。
 - 仓库创建、蓝图与 prep.html 前期准备。
+
+- Web端：计划确认卡位置修复紧跟输入，KPI口径优化。

@@ -80,6 +80,7 @@ export default function App(){
  const go=(v:string)=>{setView(v);window.scrollTo({top:0});if(['行业目录','自定义员工','连接器','Agent平台','模型格式'].includes(v))loadCatalog();if(v==='绩效考核')showPerf();if(v==='审批收件箱')loadInbox();if(v==='模块')showModules();if(v==='渠道与开放API')loadChannels()}
  useEffect(()=>{const rid=chiefRun?.id||chiefRun?.run_id;if(!rid||!['running','awaiting_acceptance'].includes(chiefRun?.status||''))return;const iv=setInterval(()=>{api<ChiefRun>(`/api/chief/runs/${rid}`).then(r=>setChiefRun(prev=>JSON.stringify(prev)===JSON.stringify(r)?prev:r)).catch(()=>{})},2000);return()=>clearInterval(iv)},[chiefRun?.id,chiefRun?.run_id,chiefRun?.status])
  const hireable=templates.filter(t=>t.hireable).length,active=employees.filter(e=>e.status==='active').length
+ const running=tasksAll.filter(t=>!['delivered','rejected','awaiting_approval'].includes(t.status)).length
  const delivered=tasksAll.filter(t=>t.status==='delivered').length,pending=tasksAll.filter(t=>t.status==='awaiting_approval').length,rejected=tasksAll.filter(t=>t.status==='rejected').length
  const rate=(k:string)=>{const v=perf?.[k];if(typeof v!=='string')return null;const[a,b]=v.split('/').map(Number);return isNaN(a)||isNaN(b)?null:{a,b,p:b?Math.round(a/b*100):0}}
  const completion=rate('completion_rate'),editRate=rate('human_edit_rate')
@@ -113,44 +114,7 @@ export default function App(){
      <button className="btn primary" disabled={busy||!chiefMsg.trim()} onClick={chiefPlanFn}>{busy?'拟计划中…':'生成计划'}</button></div>
     {chiefNote&&<div className="error" role="alert"><b>提示：</b><span>{chiefNote}</span></div>}
    </section>
-   <section className="summary-bar" aria-label="当前状态">
-    <p>{loading?'正在加载团队状态…':pending>0?`有 ${pending} 件草稿等你审批，批准后才交付。`:employees.length===0?'还没有员工，先招一位并通过上岗考试。':'当前没有需要你处理的事项，可以交代新任务。'}</p>
-    <button className="btn primary sm" onClick={()=>go(pending>0?'审批收件箱':employees.length===0?'岗位市场':'总收口')}>{pending>0?'查看待审批':employees.length===0?'招新员工':'交代任务'}</button>
-   </section>
-   <section className="ledger home-kpis" aria-label="今日台账">
-    <button className="kpi" onClick={()=>go('员工')} title="查看员工名册"><div className="label">在岗数字员工</div><div className="value">{loading?<span className="skel"/>:<AnimatedNumber value={active}/>}</div><div className="note">已雇 {employees.length} 人 · 可雇岗位 {hireable} 个</div></button>
-    <button className="kpi" onClick={()=>go('审批收件箱')} title="查看待审批"><div className="label">待我审批</div><div className="value"><AnimatedNumber value={pending}/></div><div className="note">草稿不外发，批准才交付</div></button>
-    <button className="kpi" onClick={()=>go('绩效考核')} title="查看绩效"><div className="label">已交付任务</div><div className="value"><AnimatedNumber value={delivered}/></div><div className="note">任务共 {tasksAll.length} 件 · 已驳回 {rejected} 件</div></button>
-    <button className="kpi" onClick={()=>go('绩效考核')} title="查看绩效口径"><div className="label">交付完成率</div><div className="value">{tasksAll.length?`${Math.round(delivered/tasksAll.length*100)}%`:'—'}</div><div className="note">{tasksAll.length?`${delivered}/${tasksAll.length} 件已交付`:'暂无任务样本，不编造'}</div></button>
-   </section>
-   {!chiefPlan&&!chiefRun&&<div className="home-grid">
-    <section className="wide home-card"><div className="section-head"><h3>计划卡 · 交代后生成</h3><span className="pill info">契约先行</span></div>
-     <div className="chief-subs">
-      <div className="chief-sub"><span className="no">01</span><div><b>定契约</b><small>目标 / 必交产物 / 验收标准 / 预算封顶</small></div></div>
-      <div className="chief-sub"><span className="no">02</span><div><b>选员工派活</b><small>每步唯一负责人，工具经能力授予网关</small></div></div>
-      <div className="chief-sub"><span className="no">03</span><div><b>带引用汇总验收</b><small>缺口如实标注，不补全事实，你签字拍板</small></div></div>
-     </div>
-     <p className="pack-meta">在上方交代一件事，计划确认卡会出现在这里；高风险开关默认关，动钱/外发不自动执行。</p></section>
-    <section className="wide home-card"><div className="section-head"><h3>待审批预览</h3><button className="btn ghost sm" onClick={()=>go('审批收件箱')}>进收件箱</button></div>
-     {inbox.length?inbox.slice(0,3).map(t=><div className="home-row" key={t.id}><div><b>{employees.find(e=>e.id===t.employee)?.template_name||'员工'}草稿</b><small>{t.message||t.draft.slice(0,42)}</small></div><span className="pill warn"><span className="dot"/>待审批</span></div>)
-     :<div className="empty"><b>暂无待审批</b>新草稿会先到收件箱，不会直接外发。</div>}</section>
-   </div>}
-   <div className="home-grid">
-    <section className="wide home-card"><div className="section-head"><h3>我的数字员工</h3><button className="btn ghost sm" onClick={()=>go('员工')}>全部员工</button></div>
-     {employees.length?<div className="home-emps">{employees.slice(0,6).map(e=><button key={e.id} className="home-emp" onClick={()=>{setCurrent(e);go('入职配置')}}>
-       <span className="avatar">{e.name.slice(0,1)}</span><span className="emp-main"><b>{e.template_name} · {e.name}</b>
-       <small>{e.exam?`考试 ${e.exam.correct}/${e.exam.total}`:'未考试'} · {e.grant.tools.length} 工具 · 日预算 {e.grant.daily_budget}</small></span>
-       <span className={e.status==='active'?'pill ok':'pill warn'}><span className="dot"/>{e.status==='active'?'在岗':'入职中'}</span></button>)}</div>
-     :<div className="empty"><b>还没有员工</b>去岗位市场雇佣第一位。</div>}
-     <div className="row"><button className="btn primary sm" onClick={()=>go('岗位市场')}>招新员工</button><button className="btn ghost sm" onClick={()=>go('行业目录')}>17 行业 51 岗</button><button className="btn ghost sm" onClick={()=>go('自定义员工')}>自定义员工</button></div></section>
-    <section className="wide home-card"><div className="section-head"><h3>绩效速览</h3><button className="btn ghost sm" onClick={()=>go('绩效考核')}>完整绩效</button></div>
-     <div className="perf-row"><span className="name">交付完成率</span><div className="bar"><i className="ok" style={{width:`${tasksAll.length?Math.round(delivered/tasksAll.length*100):0}%`}}/></div><span className="val">{tasksAll.length?`${delivered}/${tasksAll.length}`:'—'}</span></div>
-     <div className="perf-row"><span className="name">待审批负担</span><div className="bar"><i className="warn" style={{width:`${tasksAll.length?Math.round(pending/tasksAll.length*100):0}%`}}/></div><span className="val">{pending} 件</span></div>
-     <div className="perf-row"><span className="name">在岗覆盖</span><div className="bar"><i className="ok" style={{width:`${employees.length?Math.round(active/employees.length*100):0}%`}}/></div><span className="val">{active}/{employees.length} 人</span></div>
-     <p className="pack-meta">口径：真实任务与员工数据；采纳率、净省时在完整绩效页按样本计算，无样本不编造。</p>
-     <div className="flow home-flow">{FLOW.map(([t,d],i)=><div className="step" key={t}><span className="no">0{i+1}</span><b>{t}</b><span>{d}</span></div>)}</div></section>
-   </div>
-   {chiefPlan&&<section className="wide chief-plan"><div className="section-head"><h3>计划确认卡</h3>
+   {chiefPlan&&<section className="wide chief-plan" ref={el=>{el?.scrollIntoView({behavior:'smooth',block:'start'})}} aria-label="计划确认"><div className="section-head"><h3>计划确认卡</h3>
      <span className="pill info">{chiefPlan.mode==='direct'?'直答':chiefPlan.mode==='single'?'单派':chiefPlan.mode==='clarify'?'需澄清点选':'多派协同'}</span></div>
     <dl className="defs">
      <div className="def"><dt>目标</dt><dd>{chiefPlan.contract?.goal||chiefPlan.goal||chiefMsg}</dd></div>
@@ -190,6 +154,43 @@ export default function App(){
       <button className="btn danger-ghost" disabled={busy} onClick={()=>chiefAccept('return')}>退回返工</button></div></div>
     </>}
    </section>}
+   <section className="summary-bar" aria-label="当前状态">
+    <p>{loading?'正在加载团队状态…':pending>0?`有 ${pending} 件草稿等你审批，批准后才交付。`:employees.length===0?'还没有员工，先招一位并通过上岗考试。':'当前没有需要你处理的事项，可以交代新任务。'}</p>
+    <button className="btn primary sm" onClick={()=>go(pending>0?'审批收件箱':employees.length===0?'岗位市场':'总收口')}>{pending>0?'查看待审批':employees.length===0?'招新员工':'交代任务'}</button>
+   </section>
+   <section className="ledger home-kpis" aria-label="今日台账">
+    <button className="kpi" onClick={()=>go('员工')} title="查看员工名册"><div className="label">在岗数字员工</div><div className="value">{loading?<span className="skel"/>:<AnimatedNumber value={active}/>}</div><div className="note">已雇 {employees.length} 人 · 可雇岗位 {hireable} 个</div></button>
+    <button className="kpi" onClick={()=>go('审批收件箱')} title="查看待审批"><div className="label">待我处理</div><div className="value"><AnimatedNumber value={pending}/></div><div className="note">草稿不外发，批准才交付</div></button>
+    <button className="kpi" onClick={()=>go('绩效考核')} title="查看绩效"><div className="label">已交付</div><div className="value"><AnimatedNumber value={delivered}/></div><div className="note">任务共 {tasksAll.length} 件 · 已驳回 {rejected} 件</div></button>
+    <button className="kpi" onClick={()=>go('绩效考核')} title="查看绩效口径"><div className="label">执行中</div><div className="value"><AnimatedNumber value={running}/></div><div className="note">{tasksAll.length?`完成率 ${Math.round(delivered/tasksAll.length*100)}%（${delivered}/${tasksAll.length}）`:'暂无任务样本，不编造'}</div></button>
+   </section>
+   {!chiefPlan&&!chiefRun&&<div className="home-grid">
+    <section className="wide home-card"><div className="section-head"><h3>计划卡 · 交代后生成</h3><span className="pill info">契约先行</span></div>
+     <div className="chief-subs">
+      <div className="chief-sub"><span className="no">01</span><div><b>定契约</b><small>目标 / 必交产物 / 验收标准 / 预算封顶</small></div></div>
+      <div className="chief-sub"><span className="no">02</span><div><b>选员工派活</b><small>每步唯一负责人，工具经能力授予网关</small></div></div>
+      <div className="chief-sub"><span className="no">03</span><div><b>带引用汇总验收</b><small>缺口如实标注，不补全事实，你签字拍板</small></div></div>
+     </div>
+     <p className="pack-meta">在上方交代一件事，计划确认卡会出现在这里；高风险开关默认关，动钱/外发不自动执行。</p></section>
+    <section className="wide home-card"><div className="section-head"><h3>待审批预览</h3><button className="btn ghost sm" onClick={()=>go('审批收件箱')}>进收件箱</button></div>
+     {inbox.length?inbox.slice(0,3).map(t=><div className="home-row" key={t.id}><div><b>{employees.find(e=>e.id===t.employee)?.template_name||'员工'}草稿</b><small>{t.message||t.draft.slice(0,42)}</small></div><span className="pill warn"><span className="dot"/>待审批</span></div>)
+     :<div className="empty"><b>暂无待审批</b>新草稿会先到收件箱，不会直接外发。</div>}</section>
+   </div>}
+   <div className="home-grid">
+    <section className="wide home-card"><div className="section-head"><h3>我的数字员工</h3><button className="btn ghost sm" onClick={()=>go('员工')}>全部员工</button></div>
+     {employees.length?<div className="home-emps">{employees.slice(0,6).map(e=><button key={e.id} className="home-emp" onClick={()=>{setCurrent(e);go('入职配置')}}>
+       <span className="avatar">{e.name.slice(0,1)}</span><span className="emp-main"><b>{e.template_name} · {e.name}</b>
+       <small>{e.exam?`考试 ${e.exam.correct}/${e.exam.total}`:'未考试'} · {e.grant.tools.length} 工具 · 日预算 {e.grant.daily_budget}</small></span>
+       <span className={e.status==='active'?'pill ok':'pill warn'}><span className="dot"/>{e.status==='active'?'在岗':'入职中'}</span></button>)}</div>
+     :<div className="empty"><b>还没有员工</b>去岗位市场雇佣第一位。</div>}
+     <div className="row"><button className="btn primary sm" onClick={()=>go('岗位市场')}>招新员工</button><button className="btn ghost sm" onClick={()=>go('行业目录')}>17 行业 51 岗</button><button className="btn ghost sm" onClick={()=>go('自定义员工')}>自定义员工</button></div></section>
+    <section className="wide home-card"><div className="section-head"><h3>绩效速览</h3><button className="btn ghost sm" onClick={()=>go('绩效考核')}>完整绩效</button></div>
+     <div className="perf-row"><span className="name">交付完成率</span><div className="bar"><i className="ok" style={{width:`${tasksAll.length?Math.round(delivered/tasksAll.length*100):0}%`}}/></div><span className="val">{tasksAll.length?`${delivered}/${tasksAll.length}`:'—'}</span></div>
+     <div className="perf-row"><span className="name">待审批负担</span><div className="bar"><i className="warn" style={{width:`${tasksAll.length?Math.round(pending/tasksAll.length*100):0}%`}}/></div><span className="val">{pending} 件</span></div>
+     <div className="perf-row"><span className="name">在岗覆盖</span><div className="bar"><i className="ok" style={{width:`${employees.length?Math.round(active/employees.length*100):0}%`}}/></div><span className="val">{active}/{employees.length} 人</span></div>
+     <p className="pack-meta">口径：真实任务与员工数据；采纳率、净省时在完整绩效页按样本计算，无样本不编造。</p>
+     <div className="flow home-flow">{FLOW.map(([t,d],i)=><div className="step" key={t}><span className="no">0{i+1}</span><b>{t}</b><span>{d}</span></div>)}</div></section>
+   </div>
   </>}
 
   {view==='审批收件箱'&&<section className="wide"><div className="section-head"><h3>待审批草稿</h3>
@@ -394,8 +395,8 @@ export default function App(){
    return <>
    <section className="ledger" aria-label="员工概况">
     <div className="kpi"><div className="label">员工总数</div><div className="value">{employees.length}</div><div className="note">在岗 {active} 人 · 入职中 {employees.length-active} 人</div></div>
-    <button className="kpi" onClick={()=>go('审批收件箱')} title="查看待审批"><div className="label">待我审批</div><div className="value">{pending}</div><div className="note">批准后才交付</div></button>
-    <button className="kpi" onClick={()=>go('绩效考核')} title="查看绩效"><div className="label">已交付任务</div><div className="value">{delivered}</div><div className="note">{tasksAll.length?`完成率 ${Math.round(delivered/tasksAll.length*100)}%（${delivered}/${tasksAll.length}）`:'暂无任务样本'}</div></button>
+    <button className="kpi" onClick={()=>go('审批收件箱')} title="查看待审批"><div className="label">待我处理</div><div className="value">{pending}</div><div className="note">批准后才交付</div></button>
+    <button className="kpi" onClick={()=>go('绩效考核')} title="查看绩效"><div className="label">已交付</div><div className="value">{delivered}</div><div className="note">{tasksAll.length?`完成率 ${Math.round(delivered/tasksAll.length*100)}%（${delivered}/${tasksAll.length}）`:'暂无任务样本'}</div></button>
     <div className="kpi"><div className="label">可雇岗位</div><div className="value">{hireable}</div><div className="note">岗位模板 {templates.length} 个</div></div>
    </section>
    <section className="wide"><div className="section-head"><h3>员工名册</h3>

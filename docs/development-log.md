@@ -127,3 +127,5 @@
 - 2026-12-28 · 全量测试门禁跑批（并行C）：`.venv/bin/python -m pytest backend/tests -q` 首跑 421 passed/1 failed，失败为 test_open_api_routes 雇佣后考试未传 employer_id（雇主强制隔离后省略=default，考试 404 未上岗）；最小修复测试 helper 传 employer_id 并断言考试通过，模块 7 passed；复跑全量 **433 passed**，1 个既有 Starlette 警告，163.60s。README 测试徽章/评测表与 docs/github-about 同步 373→433。未推送。
 
 - 2026-12-28 · 前端整体重构（圆桌五席 docs/roundtable/frontend-2026-12-28/，雇主「整体版面都有问题/不要叫老板工作台，正常叫」）：五导航工作台/收件箱/员工/绩效/我的（Web 侧栏与 App 底部 Tab 同构，次级功能收「更多功能」）；新增展示映射层 frontend-app/src/labels.ts（工具 id→中文能力名、credits→预算点数、per_item→逐项审批、状态/风险/分级/置信中文化，未知值 fallback 不裸露 snake_case，原始 id 仅 title/技术详情）；工作台加结论摘要条（待审批数+下一步按钮）与可下钻 KPI；员工页长列表改卡片网格（桌面三列/App 单列，搜索+状态/岗位筛选、待处理优先、能力标签前三+N、日预算点数、派活/看档案、筛选计数）；同步 v0.7.0 与对抗 100/100 过期文案。API 与后端零改动，不新增依赖（shadcn 引入待 spike 批次）。实测 npm run build 通过，8801 同源桌面 1440/App 390 截图自查无溢出，dist 无 localhost:8000。未推送，等雇主验收。
+
+- Web优化（圆桌web-2026-12-28）：计划确认卡/进度紧跟交代输入并自动滚动到卡，KPI改待我处理/执行中/已交付/在岗，导航五项不变。构建通过。
