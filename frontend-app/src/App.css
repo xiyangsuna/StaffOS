@@ -271,3 +271,5 @@ textarea:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px var(
 .chief-sub .no{font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
 .chief-sub small{display:block;color:var(--muted);margin-top:2px}
 @media(prefers-reduced-motion:reduce){.chief-sub{animation:none!important}}
+.key-input{flex:1;min-width:180px;padding:9px 12px;border:1px solid var(--line,#e8e8e8);border-radius:10px;font:inherit;background:#fff}
+.key-input:focus-visible{outline:2px solid var(--accent,#2563eb);outline-offset:1px}
