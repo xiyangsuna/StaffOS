@@ -73,3 +73,17 @@
 - 2026-12-26 价值批次（圆桌第二轮共识）：新增 backend/app/value_batch.py 独立 router（main.py 只加一行 include）——知识库导入 API 雇主政策原地替换示例 KB 并逐条来源标注（kb_search 立即生效、可 reset 回示例）；定价统一口径 API 只出每员工月费+含咨询量+封顶（credits 不进响应，示例定价默认·待确认）；信任阶梯连续干净批准计数/阈值毕业（默认 20·待确认）/改稿驳回清零，NEVER_GRANTED 动钱永不免审，审计进程内（接主审计随地基批次）。
 - 2026-12-28 逐版升版 v0.5.0：VERSION 0.4.0→0.5.0，依据数据地基落地（SQLite WAL/迁移/回滚+状态显式化+记账冲正幂等，274 passed）；CHANGELOG 发布段、v0.5.0 版本文档、README 同步；标签待推送批次，未发布能力不冒充。
 - 2026-12-28 并行2持久化收口（OpenSpec `staffos-persistence-ext`，openspec CLI 不在 PATH 未能 validate）：新增 `backend/app/persistence_ext.py`，API Key/审核队列/信任阶梯/知识导入存主 STATE extra 键经 SQLite 单写落盘、重启懒回填；wiring keys/reviews 持久化子类、value_batch 最小接线、open_api_routes 零改动；Key 明文不落盘（仅哈希），限流窗口不持久化，高频计数快照随下次刷盘（全量 save 实测约 0.67s）。新增 test_persistence_ext 4 测试，相关模块（persistence/open_api/value/wiring/sqlite/chief/store）64 passed。未推送。
+
+## 2026-12-28 知识库对接+公网数据源（深度优化3）
+- 新增 `backend/app/knowledge_hub.py`，API `/api/knowledge/*`：文件/文本（txt/md/csv/json）、URL（SSRF 防护+HTML 转文本）、Notion 式 page/block 载荷导入；分块落 STATE/SQLite，employer 隔离，publish 进员工 KB。
+- 检索：OpenAI 兼容 embeddings 可选向量检索；未配置词法降级并如实标注 lexical_fallback，不冒充向量。
+- 公网搜索薄适配 Tavily / SearXNG（借成熟实现），无 key 降级 DDG Instant+Wikipedia 公开源并标 degraded；失败 partial 不编造。
+- 测试 `test_knowledge_hub.py` 5 passed。未推送（等统一验收）。
+- 2026-12-28 深度优化4可扩展化（OpenSpec `staffos-extensibility`）：新增 `backend/app/extensibility.py` 七类插件统一注册表+热插拔+版本兼容+第三方审核红线，`/api/plugins/*`，main.py 一行 include；借鉴清单式注册不自研动态加载器，planned 外部内核不冒充，进程内不持久化。新增 test_extensibility 6 测试，相关模块（extensibility/kernel/tool_registry/wiring）33 passed。未推送。
+
+## 2026-12-28 员工记忆+绩效评级自调整（深度优化1）
+- 新增 `backend/app/employee_growth.py`（main.py 一行 include），状态存 STATE extra 键经 SQLite 单写落盘。为什么：雇主指出离真实使用有差距，员工要有自己的记忆、评级并按评分调整自己。
+- 三层记忆情景/语义/程序，隔离+kernel_deep 防投毒复用；learn 规则沉淀（非模型反思如实标注）；评级五维真实计算、观察期样本门禁；自调整有界，降级/停岗人工确认，带技能包授予调整只建议防考试组合键静默失效。
+- 测试 `test_employee_growth.py` 7 passed（隔离/投毒/沉淀去重/暂定级/S 放宽/C 收紧+降级确认/连续 C 停岗建议/排行榜）。未推送，等统一验收。
+- 2026-12-28 考核学习技能（深度优化2，OpenSpec `staffos-learning-skills`，openspec CLI 不在 PATH 未能 validate）：依据雇主「考核、学习技能深度优化、根据评分调整」；新增 `backend/app/learning.py` 独立 router（main.py 一行 include）——题库分级复用七岗金标 50 题（客服 10/6/4）、L1/L2/L3 学习路径进度由真实考试/训练/版本推导、Badcase 三类自动生成训练题去重（改稿稿即金标候选）、复考门禁（未学 400 不扣预算）、复考通过员工 v1.0→v1.1 且技能包 v1→v2、失败保持旧版并生成错题训练题、版本栈回滚历史只追加、跨雇主 404。学习状态存 emp["learning"] 随员工落盘。新增 test_learning 6 passed。未推送。
+- 2026-12-28 修复 test_knowledge_hub 全量顺序失败：根因 main.kb_search 特征缓存 _KB_FEATURES 只建一次，知识库 publish 追加 KB 后 zip 截断新文档（单独跑缓存冷故通过，前序测试预热后 publish 查不到，test_eval_run+该用例可复现）。修复 kb_search 长度变化即重建特征；测试加预热缓存步骤锁回归。相关模块（eval_run/knowledge_hub/value_batch/learning）24 passed。未推送。

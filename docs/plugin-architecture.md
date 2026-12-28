@@ -25,3 +25,16 @@
 ## 落地
 - 本轮：KernelAdapter 注册表与配置选择（自研默认，外部适配器占位声明能力）。
 - v0.8/v0.9 内核深化时逐个接外部内核；v2.0 开放插件 SDK。
+
+## 2026-12-28 落地：统一插件注册表（深度优化4，OpenSpec `staffos-extensibility`）
+- `backend/app/extensibility.py`：kernel/context/memory/tool/skill/model/eval
+  七类统一清单 PluginManifest + PluginRegistry（注册/审核/热插拔启停/卸载/
+  resolve/审计），API `/api/plugins/*`（列表/统计/审计/active/validate/
+  登记/审核/启用/停用/卸载）。
+- 热插拔立即改变 resolve；core 内置不可停，每类至少留一已启用兜底。
+- 版本兼容 min/max 平台 SemVer 双检，不兼容可登记不可启用。
+- 第三方红线：永不授权工具/禁止能力/通配权限/分类强制声明
+  （内核 gateway_callback、记忆 employee_isolation、模型 data_egress）/
+  作者+许可证白名单/危险入口拒绝，作者不可自审，登记强制 third_party。
+- 内置种子如实登记现有实现；外部内核 planned 默认停用不冒充。
+  边界：进程内注册表不持久化、不执行第三方代码，加载走既有插件点路径。

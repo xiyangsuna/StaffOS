@@ -50,6 +50,10 @@ from .chief import router as _chief_router; app.include_router(_chief_router)
 from .open_api_routes import OpenApiKeyMiddleware as _OpenApiKeyMiddleware, router as _v2_router
 app.add_middleware(_OpenApiKeyMiddleware); app.include_router(_v2_router)
 from .channel import router as _channel_router; app.include_router(_channel_router)
+from .employee_growth import router as _growth_router; app.include_router(_growth_router)
+from .learning import router as _learning_router; app.include_router(_learning_router)
+from .extensibility import router as _plugins_router; app.include_router(_plugins_router)
+from .knowledge_hub import router as _knowledge_router; app.include_router(_knowledge_router)
 
 import os as _os
 from fastapi import Request as _Request
@@ -244,7 +248,9 @@ _KB_FEATURES = None
 
 def kb_search(query: str, top: int = 2) -> list[dict[str, Any]]:
     global _KB_FEATURES
-    if _KB_FEATURES is None:
+    # KB 可被知识库 publish/导入追加或移除：长度变化即重建特征，
+    # 否则 zip(KB, _KB_FEATURES) 会截断新文档（全量顺序下 publish 后查不到）。
+    if _KB_FEATURES is None or len(_KB_FEATURES) != len(KB):
         _KB_FEATURES = [(_tokens(d["title"]), _tokens(d["body"])) for d in KB]
     query = re.sub(r"退(?=[吗嘛么？?]|$)", "退货", query.strip())
     # 同义词/口语泛化扩展（通用词表，非针对单题）：口语说法映射到政策术语，

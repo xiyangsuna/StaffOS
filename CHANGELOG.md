@@ -4,6 +4,12 @@
 
 ## 未发布
 
+- 2026-12-28 · 考核学习技能（深度优化2，OpenSpec `staffos-learning-skills`，openspec CLI 不在 PATH 未能 validate）：新增 `backend/app/learning.py`，`/api/learning/*`——七岗金标题库分级（基础/进阶/精通，只分级不改题，分级规则默认·待确认）、每岗 L1/L2/L3 学习路径含技能包模块、Badcase（被拒/改稿/partial）自动生成训练题去重、未学训练题拦截复考、学完复考走金标链路通过才升员工+技能包版本、失败生成错题训练题、版本栈回滚历史只追加。新增测试 6 passed。未推送。
+
+- 2026-12-28 · 员工成长（深度优化1，OpenSpec `staffos-employee-growth`）：新增 `backend/app/employee_growth.py`，`/api/growth/*`——每员工情景/语义/程序三层独立记忆（复用 kernel_deep 防投毒：拒绝/隔离复核/入仓，召回带来源标记，跨员工/雇主隔离）、learn 从任务结果规则沉淀记忆去重；绩效评级 S/A/B/C 五维（完成率/修改率/引用覆盖/拦截/成本）由任务/审计/台账真实计算，样本不足观察期不自动调整；按评级自调整审批档与预算（有界，带技能包只建议防考试键失效），降级/停岗建议须雇主人工确认。权重阈值默认·待确认。新增测试 7 passed。未推送。
+
+- 2026-12-28 · 可扩展化插件注册表（深度优化4，OpenSpec `staffos-extensibility`，openspec CLI 不在 PATH 未能 validate）：七类插件（kernel/context/memory/tool/skill/model/eval）统一清单/注册/审核/热插拔/resolve/审计，版本兼容双检，第三方红线（永不授权/禁止能力/通配权限/分类强制声明/许可证白名单/不可自审），API `/api/plugins/*`；外部内核 planned 默认停用。新增测试 6，相关模块 33 passed。
+
 - 2026-12-28 · 持久化收口（并行2，OpenSpec `staffos-persistence-ext`）：开放 API Key（仅哈希）/模板审核队列/信任阶梯/知识库导入存主 STATE 经 SQLite 单写落盘，重启懒回填可读；关键写立即落盘，高频计数只进快照随下次刷盘。新增测试 4，相关模块 64 passed。
 
 - 2026-12-26 · 全量并行开发四批：v0.5 存储、v0.6 身份、v0.7 注册表、v0.8/v0.9 内核深化、v0.12 评测、v0.13 可观测、v0.14/v0.15 适配层、v0.16 协作、v0.17 模板生态、v0.18 计费、v0.19 部署、v1.0 发布门禁、v1.1 复放、v1.2 多设备、v2.0 开放 API 模块实现；路由接线 /api/ext/* 实测 200；Docker 构建 CI 实测通过。全量后端 239 passed。未逐版升版，v0.11 真实数据与 v1.0 真人验收未完成。
