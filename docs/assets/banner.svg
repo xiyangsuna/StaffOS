@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-label="StaffOS 数字员工平台 — 企业像招人一样雇 AI 员工">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1226"/>
+      <stop offset="0.55" stop-color="#12264d"/>
+      <stop offset="1" stop-color="#0e3a3a"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#38bdf8"/>
+      <stop offset="0.55" stop-color="#2dd4bf"/>
+      <stop offset="1" stop-color="#fbbf24"/>
+    </linearGradient>
+    <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.6" fill="#ffffff" opacity="0.10"/>
+    </pattern>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#000000" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="360" fill="url(#bg)"/>
+  <rect width="1200" height="360" fill="url(#dots)"/>
+  <circle cx="1080" cy="-60" r="220" fill="#2dd4bf" opacity="0.14"/>
+  <circle cx="60" cy="380" r="200" fill="#38bdf8" opacity="0.12"/>
+  <rect x="0" y="354" width="1200" height="6" fill="url(#accent)"/>
+
+  <!-- Logo mark -->
+  <g transform="translate(64,58)">
+    <rect width="72" height="72" rx="18" fill="url(#accent)"/>
+    <text x="36" y="52" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="42" font-weight="800" fill="#0b1226">S</text>
+  </g>
+  <text x="156" y="104" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="30" font-weight="700" fill="#e2e8f0" letter-spacing="3">STAFFOS</text>
+  <text x="158" y="128" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#94a3b8" letter-spacing="2">DIGITAL EMPLOYEE PLATFORM</text>
+
+  <text x="64" y="196" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif" font-size="52" font-weight="800" fill="#ffffff">企业像招人一样雇 AI 员工</text>
+  <text x="66" y="238" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif" font-size="21" fill="#cbd5e1">交代一件事 · 总收口拆任务、选员工、盯进度、验收汇总</text>
+  <text x="66" y="268" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif" font-size="17" fill="#94a3b8">岗位说明书 · 工具权限 · 预算 · 上岗考试 · 绩效评级 · 培训升级 — 全链路可审计</text>
+
+  <!-- Chips -->
+  <g font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif" font-size="15" font-weight="600">
+    <rect x="64" y="292" width="132" height="34" rx="17" fill="#ffffff" opacity="0.10"/>
+    <text x="130" y="315" text-anchor="middle" fill="#7dd3fc">🛡️ 越权零下游</text>
+    <rect x="208" y="292" width="132" height="34" rx="17" fill="#ffffff" opacity="0.10"/>
+    <text x="274" y="315" text-anchor="middle" fill="#5eead4">🎓 考试上岗</text>
+    <rect x="352" y="292" width="132" height="34" rx="17" fill="#ffffff" opacity="0.10"/>
+    <text x="418" y="315" text-anchor="middle" fill="#fcd34d">📊 绩效评级</text>
+    <rect x="496" y="292" width="132" height="34" rx="17" fill="#ffffff" opacity="0.10"/>
+    <text x="562" y="315" text-anchor="middle" fill="#c4b5fd">🔌 七类插件</text>
+  </g>
+
+  <!-- Right: chief -> employees card -->
+  <g filter="url(#soft)">
+    <rect x="800" y="52" width="336" height="256" rx="20" fill="#ffffff" opacity="0.07" stroke="#ffffff" stroke-opacity="0.16"/>
+  </g>
+  <g font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif">
+    <rect x="900" y="76" width="136" height="44" rx="12" fill="url(#accent)"/>
+    <text x="968" y="105" text-anchor="middle" font-size="19" font-weight="800" fill="#0b1226">🎯 总收口</text>
+    <path d="M968 120 L968 146 M968 146 L872 146 M968 146 L1064 146 M872 146 L872 166 M1064 146 L1064 166" stroke="#5eead4" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <g font-size="16" font-weight="700" fill="#e2e8f0" text-anchor="middle">
+      <rect x="824" y="166" width="96" height="40" rx="10" fill="#ffffff" opacity="0.12"/>
+      <text x="872" y="192">💬 客服</text>
+      <rect x="1016" y="166" width="96" height="40" rx="10" fill="#ffffff" opacity="0.12"/>
+      <text x="1064" y="192">🧾 财务</text>
+      <rect x="824" y="222" width="96" height="40" rx="10" fill="#ffffff" opacity="0.12"/>
+      <text x="872" y="248">📈 运营</text>
+      <rect x="1016" y="222" width="96" height="40" rx="10" fill="#ffffff" opacity="0.12"/>
+      <text x="1064" y="248">📚 知识库</text>
+    </g>
+    <text x="968" y="294" text-anchor="middle" font-size="14" fill="#94a3b8">零业务工具 · 只编排 · 带引用验收</text>
+  </g>
+</svg>

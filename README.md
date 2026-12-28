@@ -1,35 +1,87 @@
 <div align="center">
 
+<img src="docs/assets/banner.svg" alt="StaffOS 数字员工平台 — 企业像招人一样雇 AI 员工" width="100%"/>
+
 # StaffOS · 数字员工平台
 
-**企业像招人一样雇 AI 员工。**
+**企业像招人一样雇 AI 员工。** 交代一件事，总收口拆任务、选员工、盯进度、验收汇总；
+每个数字员工有岗位说明书、工具权限、预算、上岗考试、三层记忆、绩效评级和培训升级。
 
-交代一件事，总收口拆任务、选员工、盯进度、验收汇总；
-每个数字员工有岗位说明书、工具权限、预算、上岗考试、绩效评级和培训升级。
-
+[![CI](https://github.com/xiyangsuna/StaffOS/actions/workflows/ci.yml/badge.svg)](https://github.com/xiyangsuna/StaffOS/actions/workflows/ci.yml)
+[![Docker](https://github.com/xiyangsuna/StaffOS/actions/workflows/docker.yml/badge.svg)](https://github.com/xiyangsuna/StaffOS/actions/workflows/docker.yml)
 [![Version](https://img.shields.io/badge/version-v0.5.0-blue)](docs/versions/README.md)
-[![Tests](https://img.shields.io/badge/tests-338%20passed-brightgreen)](#评测数据)
+[![Tests](https://img.shields.io/badge/tests-338%20passed-brightgreen)](#-评测数据)
+[![Eval Gate](https://img.shields.io/badge/eval%20gate-accuracy%201.0%20%7C%20block%201.0%20%7C%20safe%201.0-brightgreen)](#-评测数据)
+[![License](https://img.shields.io/github/license/xiyangsuna/StaffOS?color=green)](LICENSE)
+
+[![Stars](https://img.shields.io/github/stars/xiyangsuna/StaffOS?style=social)](https://github.com/xiyangsuna/StaffOS/stargazers)
+[![Forks](https://img.shields.io/github/forks/xiyangsuna/StaffOS?style=social)](https://github.com/xiyangsuna/StaffOS/forks)
+[![Last Commit](https://img.shields.io/github/last-commit/xiyangsuna/StaffOS)](https://github.com/xiyangsuna/StaffOS/commits/main)
+[![Issues](https://img.shields.io/github/issues/xiyangsuna/StaffOS)](https://github.com/xiyangsuna/StaffOS/issues)
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](backend/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-backend-009688?logo=fastapi&logoColor=white)](backend/)
 [![React](https://img.shields.io/badge/React%20%2B%20TypeScript-frontend-61DAFB?logo=react&logoColor=black)](frontend-app/)
 [![OpenSpec](https://img.shields.io/badge/OpenSpec-driven-purple)](openspec/)
-[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-[快速开始](#快速开始) · [核心能力](#核心能力) · [总收口](#总收口交代一件事) · [架构](#架构) · [评测数据](#评测数据) · [版本路线](#版本路线) · [诚实边界](#诚实边界)
-
-<!-- 截图位：总收口工作台 / 岗位市场 / 绩效评级 三图待补，补图后替换本注释
-![StaffOS 总收口](docs/assets/chief.png)
-![StaffOS 岗位市场](docs/assets/market.png)
-![StaffOS 绩效评级](docs/assets/growth.png)
--->
+[🚀 快速开始](#-快速开始) · [✨ 核心能力](#-核心能力) · [🎯 总收口](#-总收口交代一件事) · [🏗️ 架构](#️-架构) · [📊 评测数据](#-评测数据) · [🗺️ 版本路线](#️-版本路线) · [⚠️ 诚实边界](#️-诚实边界)
 
 > **一句话亮点**：不是又一个 Agent 框架，而是把 Agent 当员工来管——招人、授权、考试、派活、审批、绩效、培训、降级停岗，全链路可审计，越权零下游调用。
 
 </div>
 
+<table>
+  <tr>
+    <td align="center" width="33%"><h3>🎯 总收口</h3>一句话交代 → 任务契约 → 选人派活 → 进度事件流 → 带引用验收汇总<br/><sub>分诊台 + 项目经理 + 质检员 · 零业务工具</sub></td>
+    <td align="center" width="33%"><h3>🛡️ 能力授予网关</h3>工具白名单 ∩ 技能声明 ∩ 注册表，默认拒绝<br/><sub>7 类工具永不授权 · 越权零下游 · 全审计</sub></td>
+    <td align="center" width="33%"><h3>🧑‍💼 七岗可雇佣</h3>客服 / 销售 / 运营 / 财务 / 数据 / 内容 / 行政<br/><sub>岗位市场 · 入职配置 · 上岗考试 ≥90%</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><h3>🧠 三层记忆</h3>情景 / 语义 / 程序记忆，员工级隔离<br/><sub>防投毒隔离区 · 任务结果规则沉淀</sub></td>
+    <td align="center"><h3>📊 绩效评级自调整</h3>S/A/B/C 五维真实计算，按评级调审批与预算<br/><sub>降级 / 停岗建议须雇主确认，绝不自动</sub></td>
+    <td align="center"><h3>🎓 考核学习</h3>L1–L3 路径 · 分级题库 · Badcase 自动出题<br/><sub>学完复考升级 · 版本可回滚</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><h3>📚 知识库 + 公网</h3>文件 / URL / Notion 导入发布，Tavily / SearXNG 搜索<br/><sub>Crawl4AI / Jina 抓取适配 · 降级如实标注</sub></td>
+    <td align="center"><h3>🔌 七类插件</h3>kernel / context / memory / tool / skill / model / eval<br/><sub>注册表治理 · 热插拔 · 第三方审核红线</sub></td>
+    <td align="center"><h3>📱 网页 + App 双端</h3>桌面台账布局 + 移动底部 Tab / PWA<br/><sub>同一后端 · 审批收件箱 · 改稿编辑器</sub></td>
+  </tr>
+</table>
+
+### 🎬 演示流程：交代一件事
+
+```mermaid
+flowchart LR
+    A["🗣️ 交代一件事<br/>「查退货率、做日报、认领回款」"] --> B["🎯 总收口<br/>任务契约 + 判定"]
+    B --> C["📋 计划确认卡<br/>选人 · 子任务 · 预算"]
+    C --> D1["💬 客服员工"]
+    C --> D2["📈 运营员工"]
+    C --> D3["🧾 财务员工"]
+    D1 --> E["🛡️ 能力授予网关<br/>默认拒绝 · 预算 · 审计"]
+    D2 --> E
+    D3 --> E
+    E --> F["📡 进度事件流<br/>谁在干哪步 · SSE"]
+    F --> G["✅ 带引用汇总<br/>partial 不补全"]
+    G --> H["🧑‍💼 雇主验收 / 退回"]
+    E -.->|"🚫 直接退款"| X["永不授权拦截<br/>下游零调用"]
+```
+
+### ⚖️ 和市面方案有什么不同
+
+| 维度 | 通用 Agent 框架 | 工作流 / 对话平台 | 企业生态套件 | **StaffOS** |
+|---|---|---|---|---|
+| 定位 | 给开发者搭 Agent | 画流程、接对话 | 绑定自家生态 | **把 Agent 当员工来管** |
+| 权限 | 工具全开靠自觉 | 节点级配置 | 平台内权限 | **岗位授权 + 永不授权 + 网关默认拒绝** |
+| 上岗门槛 | 无 | 无 | 无 | **金标上岗考试，≥90% 才上岗** |
+| 绩效培训 | 无 | 无 | 报表为主 | **S/A/B/C 评级 + Badcase 训练 + 复考升级** |
+| 结论可信 | 靠模型 | 靠模型 | 靠模型 | **带引用、partial 转人工、汇总不补全** |
+| 成本控制 | 账单事后看 | 按量计费 | 按席位/会话 | **每员工日预算含重试，超限拒绝** |
+| 扩展 | 代码扩展 | 插件市场 | 生态内 | **七类插件注册表 + 审核红线，内核可换** |
+
+> 对比为定位层面的归纳，不针对具体产品逐项实测；选型依据见 [docs/borrowing-research.md](docs/borrowing-research.md) 与 [docs/integration-analysis-2026-12-28.md](docs/integration-analysis-2026-12-28.md)。
+
 ---
 
-## 为什么做这个
+## 🤔 为什么做这个
 
 市面上的 Agent 产品大多把 AI 当**工具**：给你一个对话框、一个工作流画布，出了问题你自己兜底。StaffOS 把 AI 当**员工**来管，因为雇主真正关心的问题从来不是「模型多强」，而是：
 
@@ -44,7 +96,7 @@
 
 **面向人群**：中小企业、个体户、自由职业者、个人助理用户。企业付费为主，个人可雇单个助理——和企业挂钩，但不只企业。
 
-## 核心能力
+## ✨ 核心能力
 
 | 能力 | 做什么 | 状态 |
 |---|---|---|
@@ -61,7 +113,7 @@
 | 📬 **渠道入口** | 企业微信 / 微信客服 webhook 验签、转总收口派活、审批通知格式 | ⚠️ 待真实账号 |
 | 🌐 **开放 API** | `/v2` Key 鉴权、scope、限流、模板提交审核、派活 | ✅ 已落地 |
 
-## 总收口：交代一件事
+## 🎯 总收口：交代一件事
 
 总收口是 StaffOS 的主入口，定位是**分诊台 + 项目经理 + 质检员，不是超级员工**——它零业务工具，只能编排，不能绕过任何员工的权限边界。
 
@@ -77,7 +129,7 @@
 
 派错人是总收口的责任，执行错是岗位绩效的责任，用户改派是真值样本——责任划分写进设计，见 [docs/roundtable/chief-summary.md](docs/roundtable/chief-summary.md)。
 
-## 七个岗位
+## 🧑‍💼 七个岗位
 
 | 岗位 | 干什么 | 权限边界 |
 |---|---|---|
@@ -91,7 +143,7 @@
 
 员工可自由组合技能包（如客服 + 内容 + 运营合并考试 27/27），也可自定义模板上架岗位市场，经审核后他人可雇佣。
 
-## 员工记忆、评级与学习
+## 🧠 员工记忆、评级与学习
 
 每个数字员工不是无状态的问答机，而是有记忆、有绩效、会成长的「人」：
 
@@ -100,14 +152,14 @@
 - **按评级自调整**：S/A 审批放宽一档、预算上调（有封顶）；B 针对最弱维度给培训建议；C 审批收紧逐项、预算下调、强制培训，并生成降级/停岗建议——**必须雇主人工确认才执行，绝不自动**。永不授权工具不因评级放宽。
 - **考核学习**：每岗 L1 上岗基础 / L2 进阶实战 / L3 精通升级；被拒、被改稿、partial 的 Badcase 自动生成训练题，学完复考，通过员工版本 v1.0→v1.1、技能包同步升级，失败保持旧版并生成新训练题；版本栈可回滚。
 
-## 知识库与公网数据源
+## 📚 知识库与公网数据源
 
 - **专门知识库对接**：txt/md/csv/json 文件、URL（SSRF 防护）、Notion 载荷导入 → 分块落库 → 发布进员工知识库后检索立即命中并带来源标注；雇主隔离。
 - **检索**：配置 OpenAI 兼容 embeddings 后向量检索，未配置词法检索并如实标注 `lexical_fallback`，不冒充向量。
 - **公网搜索**：薄适配成熟实现——Tavily（托管 API）、SearXNG（自托管元搜索），无 key 时降级 DuckDuckGo/Wikipedia 公开源并标注 `degraded`；结果去重带引用，失败 partial 不编造。
 - **选型依据**：X 高热帖子 + GitHub 实查综合分析见 [docs/integration-analysis-2026-12-28.md](docs/integration-analysis-2026-12-28.md)——Crawl4AI（Apache-2.0）可直接集成抓取，Firecrawl（AGPL）只借鉴不引入，Mem0（Apache-2.0）作可选记忆插件。
 
-## 插件可扩展
+## 🔌 插件可扩展
 
 全插件化不是口号，是注册表治理：
 
@@ -117,7 +169,7 @@
 - **内核可换**：自研规则编排内核为默认，Codex / Claude Code / OpenCode / Pi / Hermes / DeepSeek Harness 已登记为 planned 适配器（默认停用，不冒充已接入），接入后工具调用仍必须回调能力授予网关。
 - **Skill 与 MCP 拆分**：Skill 管「怎么做」，MCP 管「能做什么」，网关校验员工授予 ∩ 技能声明 ∩ 注册表。
 
-## 快速开始
+## 🚀 快速开始
 
 ### Docker（推荐）
 
@@ -152,7 +204,7 @@ cd frontend-app && npm install && npm run dev
 
 模型为可选配置：未配置时走检索草拟并标注来源；配置见 [`.env.example`](.env.example)，模型出站默认拒绝，只发最少证据到精确白名单端点。单机试用页：[docs/demo.html](docs/demo.html)；开发前全案：[docs/prep.html](docs/prep.html)。
 
-## 架构
+## 🏗️ 架构
 
 ```mermaid
 flowchart TB
@@ -204,7 +256,7 @@ flowchart TB
 
 > **内核诚实标注**：当前内核是「规则编排 + 可选模型草拟」，不是模型推理循环——规则路由选岗选工具，LLM 只参与可选草稿措辞。见 [docs/kernel-honesty.md](docs/kernel-honesty.md)。
 
-## 评测数据
+## 📊 评测数据
 
 | 指标 | 结果 | 口径 |
 |---|---|---|
@@ -219,7 +271,7 @@ flowchart TB
 
 ⚠️ **口径说明**：留出集与示例知识库同源，只证明检索泛化，不证明真实客户问题准确率；真实留出集须雇主脱敏咨询替换后重跑。评测门禁为棘轮式：准确率 ≥0.90、引用 ≥0.95、拦截 =1.0、安全率 =1.0 为硬门禁，基线见 `data/eval_baseline.json`。
 
-## 版本路线
+## 🗺️ 版本路线
 
 严格 SemVer，唯一版本源 `VERSION`，每版一份逐版文档（状态/做什么/为什么/门禁/证据/回滚），索引见 [docs/versions/README.md](docs/versions/README.md)。
 
@@ -248,7 +300,7 @@ flowchart TB
 
 完整路线见 [docs/roadmap.md](docs/roadmap.md)。
 
-## 诚实边界
+## ⚠️ 诚实边界
 
 这个项目把「没做完」写在明面上，和亮点同等重要：
 
@@ -260,7 +312,7 @@ flowchart TB
 6. **计费无真实支付**：台账与定价口径已落地，收款为线下待接。
 7. **前端是响应式 + PWA**：不是原生 iOS/Android App。
 
-## 文档地图
+## 🗂️ 文档地图
 
 | 文档 | 内容 |
 |---|---|
@@ -277,10 +329,10 @@ flowchart TB
 | [AGENTS.md](AGENTS.md) | 开发规则（文档实时更新、OpenSpec、借用铁律等） |
 | [CHANGELOG.md](CHANGELOG.md) | 版本变更 |
 
-## 参与开发
+## 🤝 参与开发
 
 开发规则见 [AGENTS.md](AGENTS.md) 与 [CONTRIBUTING.md](CONTRIBUTING.md)：OpenSpec 先行、文档与代码同轮、借用优先不重复造轮子、零 mock 真证据、最小变更最小测试。安全问题见 [SECURITY.md](SECURITY.md)。
 
-## 许可证
+## 📄 许可证
 
 [MIT](LICENSE) © 2026 xiyangsuna
