@@ -4,6 +4,10 @@
 
 ## 未发布
 
+- 2026-12-28 · 行业目录（行业扩大1，OpenSpec `staffos-industry-catalog`）：新增 industry_catalog——17 行业 51 岗（软件开发/销售/技术研发/法务/人力/教育/医疗辅助/制造/零售/物流等），每岗 SOP 五步模板+工具权限分级（planned 诚实标注）+考试要点+KPI+红线，永不授权不授予，API `/api/industries/*`。新增测试 3，相关模块 35 passed。未推送。
+
+- 2026-12-28 · 自定义数字员工定义器（行业扩大2，OpenSpec `staffos-custom-employee`，openspec CLI 不在 PATH 未能 validate）：新增 `backend/app/employees/custom_employee.py`，`/api/custom-employees/*`——雇主自定名称/岗位/行业/SOP 步骤/工具/知识/预算/审批/考试题，预检校验红线（永不授权拒绝、SOP 工具须已授予、含写工具不可完全免审）；定义 CRUD 版本/归档/雇主隔离落盘，按快照雇佣、自定义考试真判分 ≥90% 上岗、SOP 派活经网关+引用草稿进审批流、动钱拦截零下游。新增测试 5，相关模块 19 passed。未推送。
+
 - 2026-12-28 · 国内外 Agent 平台接入（行业扩大3，OpenSpec `staffos-agent-platforms`）：参考 cc-switch 多供应商切换，新增 agent_platforms 注册表——17 平台登记（Claude Code/Codex/Gemini CLI/OpenCode/Pi/Hermes/Dify/Coze/DeepSeek/Qwen/豆包/扣子/GLM/Kimi/MiniMax/Qoder/内置）、官方/中转/自托管供应商切换、7 类任务模型路由故障转移、自定义登记红线；状态诚实标注 planned/configured_unverified/connected（仅内置），API `/api/agent-platforms/*`。新增测试 5，相关模块 12 passed。未推送。
 
 - 2026-12-28 · 集成落地（OpenSpec `staffos-crawl-mem0-integration`，依据集成分析）：knowledge_hub URL 抓取加 Crawl4AI/Jina Reader 可选适配（env 配置、auto 降级链、显式 provider 未配置 400、fetch 标注、status 三路），无配置降级本地并标注；extensibility 登记 Mem0 可选记忆插件 planned（Apache-2.0、默认停用不可启用、本地三层记忆兜底）。新增测试 6，相关模块 17 passed。未推送。

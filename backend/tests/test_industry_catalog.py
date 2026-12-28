@@ -1,9 +1,13 @@
 """行业目录：覆盖面、SOP/权限/考试完整性、红线、API。"""
+import sys
+from pathlib import Path
+
 from fastapi.testclient import TestClient
 
-from app.employees.industry_catalog import INDUSTRIES, ROLE_INDEX
-from app.employees.job_catalog import NEVER_GRANTED
-from app.main import app
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from app.employees.industry_catalog import INDUSTRIES, ROLE_INDEX  # noqa: E402
+from app.employees.job_catalog import NEVER_GRANTED  # noqa: E402
+from app.main import app  # noqa: E402
 
 client = TestClient(app)
 

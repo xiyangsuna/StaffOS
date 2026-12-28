@@ -20,7 +20,8 @@ backend/app/
 │   ├── skill_packs.py     技能包组合
 │   ├── employee_exam.py   上岗考试金标
 │   ├── employee_growth.py 三层记忆/绩效评级自调整
-│   └── learning.py        考核学习/复考升级回滚
+│   ├── learning.py        考核学习/复考升级回滚
+│   └── custom_employee.py 自定义员工定义器/SOP 派活
 ├── governance/        # 治理与钱
 │   ├── identity.py        身份/团队/授予
 │   ├── approvals.py       审批版本绑定

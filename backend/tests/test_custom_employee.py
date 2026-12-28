@@ -64,7 +64,7 @@ def create_hire_pass(**over):
 
 def test_validate_red_lines_and_warnings():
     bad = client.post("/api/custom-employees/validate", json=definition(
-        tools=["kb_search", "refund_execute", "unknown_tool"],
+        tools=["kb_search", "draft_write", "refund_execute", "unknown_tool"],
         sop_steps=[{"title": "x", "instruction": "y", "tool": "crm_read"}],
         approval_mode="none"))
     body = bad.json()
