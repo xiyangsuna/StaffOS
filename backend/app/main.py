@@ -58,6 +58,9 @@ from .custom_employee import router as _custom_employee_router; app.include_rout
 from .industry_catalog import router as _industry_router; app.include_router(_industry_router)
 from .agent_platforms import router as _platforms_router; app.include_router(_platforms_router)
 from .model_formats import router as _model_formats_router; app.include_router(_model_formats_router)
+# cn 先于 intl 注册：intl 的 /api/connectors/{id} 否则会吞掉 /cn
+from .connectors_cn import router as _connectors_cn_router; app.include_router(_connectors_cn_router)
+from .connectors_intl import router as _connectors_intl_router; app.include_router(_connectors_intl_router)
 
 import os as _os
 from fastapi import Request as _Request

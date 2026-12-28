@@ -1,0 +1,9 @@
+"""兼容 shim：connectors_cn 已分类至 app.channels.connectors_cn（见 docs/code-structure.md）。
+
+别名同一模块对象，旧 import 与 monkeypatch 行为不变；新代码请用新路径。
+"""
+import sys as _sys
+
+from app.channels import connectors_cn as _impl
+
+_sys.modules[__name__] = _impl
