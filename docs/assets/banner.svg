@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-label="StaffOS 数字员工平台 — 企业像招人一样雇 AI 员工">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-label="StaffOS 数字员工平台 — 像招人一样雇 AI 员工——企业、组织、个人都能拥有一支数字团队">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#0b1226"/>
@@ -32,7 +32,7 @@
   <text x="156" y="104" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="30" font-weight="700" fill="#e2e8f0" letter-spacing="3">STAFFOS</text>
   <text x="158" y="128" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#94a3b8" letter-spacing="2">DIGITAL EMPLOYEE PLATFORM</text>
 
-  <text x="64" y="196" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif" font-size="52" font-weight="800" fill="#ffffff">企业像招人一样雇 AI 员工</text>
+  <text x="64" y="196" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif" font-size="52" font-weight="800" fill="#ffffff">像招人一样雇 AI 员工——企业、组织、个人都能拥有一支数字团队</text>
   <text x="66" y="238" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif" font-size="21" fill="#cbd5e1">交代一件事 · 总收口拆任务、选员工、盯进度、验收汇总</text>
   <text x="66" y="268" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif" font-size="17" fill="#94a3b8">岗位说明书 · 工具权限 · 预算 · 上岗考试 · 绩效评级 · 培训升级 — 全链路可审计</text>
 

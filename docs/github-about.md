@@ -1,7 +1,7 @@
 # GitHub 简介文案稿（2026-12-28 同步，与 README 同口径）
 
 ## About Description
-StaffOS — 企业像招人一样雇 AI 员工的数字员工平台：总收口交代一件事、七岗可雇佣、入职考试、能力授予网关（越权零下游）、员工三层记忆、绩效评级自调整、考核学习、知识库+公网搜索、七类插件可扩展；网页+App 双端。v0.5.0 · 338 passed
+StaffOS — 像招人一样雇 AI 员工——企业、组织、个人都能拥有一支数字团队的数字员工平台：总收口交代一件事、七岗可雇佣、入职考试、能力授予网关（越权零下游）、员工三层记忆、绩效评级自调整、考核学习、知识库+公网搜索、七类插件可扩展；网页+App 双端。v0.5.0 · 338 passed
 
 ## Topics
 ai-agent, multi-agent, digital-employee, agent-platform, capability-grant, openspec, fastapi, react, mcp, llm

@@ -1,10 +1,10 @@
 <div align="center">
 
-<img src="docs/assets/banner.svg" alt="StaffOS 数字员工平台 — 企业像招人一样雇 AI 员工" width="100%"/>
+<img src="docs/assets/banner.svg" alt="StaffOS 数字员工平台 — 像招人一样雇 AI 员工——企业、组织、个人都能拥有一支数字团队" width="100%"/>
 
 # StaffOS · 数字员工平台
 
-**企业像招人一样雇 AI 员工。** 交代一件事，总收口拆任务、选员工、盯进度、验收汇总；
+**像招人一样雇 AI 员工——企业、组织、个人都能拥有一支数字团队。** 交代一件事，总收口拆任务、选员工、盯进度、验收汇总；
 每个数字员工有岗位说明书、工具权限、预算、上岗考试、三层记忆、绩效评级和培训升级。
 
 [![CI](https://github.com/xiyangsuna/StaffOS/actions/workflows/ci.yml/badge.svg)](https://github.com/xiyangsuna/StaffOS/actions/workflows/ci.yml)
