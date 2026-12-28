@@ -4,6 +4,8 @@
 
 ## 未发布
 
+- 2026-12-28 · README 评测口径同步+全量门禁复跑：评测表对抗集网关拦截率 10/10→**100/100（1.0）**（数据 `data/gold_holdout.json` adversarial=100、cases=20 核验），`docs/github-about.md` 同步；全量首跑 435 passed/1 failed（test_chief_runs_list 雇主隔离，同期并行批次修复固定雇主 id 持久化污染），单文件复跑 3 passed、chief 子集 22 passed、全量复跑 **436 passed, 1 warning in 229.87s**；README 徽章/评测表、github-about、versions 索引、roadmap 头部测试数 433→436。未推送。
+
 - 2026-12-28 · v0.9.0 升版（内核深化二：记忆与压缩）+ 前端消费 runs 接口：VERSION 0.8.0→0.9.0，README/roadmap/versions/github-about 同步（里程碑标签待打口径不变）；前端总收口会话列表改消费 `GET /api/chief/runs?limit=30` 合并本地 plan-only 会话，打开会话回取 plan/run，跨设备已派活会话可同步。相关测试 31 passed，前端 build 通过 JS 286.24kB/gzip 87.24。修复 test_chief_runs_list 雇主 id 固定导致持久化状态污染（改 uuid 唯一）。未推送。
 
 - 2026-12-28 · 总收口 runs 列表接口（持续推进B，会话同步后端）：新增 `GET /api/chief/runs` 轻量会话摘要列表（id/plan_id/title/message/mode/status/时间/汇总置信/缺口数/进度，不塞草稿与事件）按最近更新倒序，支持 employer_id/status 过滤与 limit（1–100 钳制），省略 employer_id 只见 default 租户（强制隔离口径）；`GET /api/chief/plans/{id}` 计划回取恢复计划卡，跨雇主与不存在同返 404；dispatch 新 run 落 employer_id+message，旧 run 从计划推导雇主。新增 test_chief_runs_list 3 测试，相关模块（runs_list/chief/thinking/recovery_sse）17 passed。边界：仅已派活 run 进列表，未派活 plan-only 会话仍只在前端 localStorage；前端消费列表替换本地快照待前端批次。未推送。

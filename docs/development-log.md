@@ -140,3 +140,5 @@
 - 2026-12-28 · 总收口 runs 列表（持续推进B）：为什么——Codex 式会话只存浏览器 localStorage，跨设备/清缓存丢会话。做法——GET /api/chief/runs 轻量摘要倒序+雇主隔离（省略=default）+status/limit，GET /api/chief/plans/{id} 计划回取跨户 404，dispatch 落 employer_id/message、旧 run 从计划推导。实测新增 3 测试，相关 17 passed。边界：plan-only 会话未进列表，前端消费待前端批次。未推送。
 
 - 2026-12-28 v0.9.0 升版+前端消费 runs 接口：31 passed，build 通过，未推送。
+
+- 2026-12-28 · README 评测 100/100 同步+全量测试：对抗拦截 10/10→100/100（README+github-about），测试数 433→436（README/github-about/versions/roadmap）；全量首跑 435 passed/1 failed（runs_list 隔离，同期固定雇主 id 污染修复中），复跑全量 436 passed/1 warning/229.87s。未推送。
