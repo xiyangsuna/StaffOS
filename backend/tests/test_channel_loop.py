@@ -60,7 +60,7 @@ def _enable_switch_and_grant(employer, emp):
 
 def test_receive_draft_approve_switch_off_blocks_zero_downstream(monkeypatch):
     employer, emp = _setup(monkeypatch)
-    d = _inbound()
+    d = _inbound("查订单 SO1002 状态")
     assert d["loop_stage"] == "drafted" and d["loop_id"]
     loop = c.get(f"/api/channel-loop/{d['loop_id']}?employer_id={employer}").json()
     assert loop["tasks"] and loop["tasks"][0]["draft"]

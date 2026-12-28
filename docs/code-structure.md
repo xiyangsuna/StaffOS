@@ -40,6 +40,7 @@ backend/app/
 │   └── observability.py   Trace/指标/告警
 ├── channels/          # 对外入口
 │   ├── channel.py         企业微信/微信客服 webhook
+│   ├── channel_loop.py    渠道闭环 接收→草拟→审批→发送开关→回执
 │   ├── open_api.py        开放 API Key/审核队列/Webhook
 │   ├── open_api_routes.py /v2 路由与鉴权中间件
 │   ├── agent_platforms.py 国内外 Agent 平台注册表/供应商切换/模型路由
