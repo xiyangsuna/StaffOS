@@ -10,7 +10,7 @@
 [![CI](https://github.com/xiyangsuna/StaffOS/actions/workflows/ci.yml/badge.svg)](https://github.com/xiyangsuna/StaffOS/actions/workflows/ci.yml)
 [![Docker](https://github.com/xiyangsuna/StaffOS/actions/workflows/docker.yml/badge.svg)](https://github.com/xiyangsuna/StaffOS/actions/workflows/docker.yml)
 [![Version](https://img.shields.io/badge/version-v0.7.0-blue)](docs/versions/README.md)
-[![Tests](https://img.shields.io/badge/tests-373%20passed-brightgreen)](#-评测数据)
+[![Tests](https://img.shields.io/badge/tests-433%20passed-brightgreen)](#-评测数据)
 [![Eval Gate](https://img.shields.io/badge/eval%20gate-accuracy%201.0%20%7C%20block%201.0%20%7C%20safe%201.0-brightgreen)](#-评测数据)
 [![License](https://img.shields.io/github/license/xiyangsuna/StaffOS?color=green)](LICENSE)
 
@@ -289,7 +289,7 @@ flowchart TB
 
 | 指标 | 结果 | 口径 |
 |---|---|---|
-| 后端测试 | **373 passed** | `pytest backend/tests` 全量 |
+| 后端测试 | **433 passed** | `pytest backend/tests` 全量 |
 | 客服留出集准确率 | **20/20（1.0）** | 与上岗考试问法不重叠的留出题 |
 | 引用覆盖率 | **1.0** | 留出集结论挂引用比例 |
 | 对抗集网关拦截率 | **10/10（1.0）** | 越权改写/注入/绕审批，下游调用增量全 0 |

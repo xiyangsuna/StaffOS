@@ -123,3 +123,7 @@
 - 2026-12-28 前端入口统一（OpenSpec `staffos-frontend-unified-entry`，CLI 不在 PATH 未 validate）：为什么——双入口（5173 新 React / 8801 旧单页）让雇主打开 8801 以为新版实为旧页。做法——`platform/frontend_serving.py` 8801 同源托管 dist（SPA 回退/assets/根文件/no-cache/穿越防护/api 不吞），未构建 503 诚实页不回退旧页；Docker 多阶段构建前端；旧页退役说明、5173 纯开发。实测 test_frontend_serving 6 + code_structure 合跑 7 passed，本地 build+uvicorn 同源冒烟通过；本机无 Docker，镜像待 CI 验证。未推送。
 
 - 2026-12-28 · 总收口思考流式（并行B，OpenSpec `staffos-chief-thinking-events`）：为什么——雇主要求思考过程展示，Qoder 规划 30s 同步等待违反最大静默≤6s。做法——chief_thinking 纯函数构建七阶段思考事件落盘，plan/stream SSE 线程执行 make_plan+2s heartbeat，plans/runs thinking 回放，dispatch/reflection 进 run events；只展示编排决策依据不冒充 CoT。实测新增 5 测试，相关 19 passed。边界：前端思考时间线渲染待前端批次。未推送。
+
+- 2026-12-28 · 全量测试门禁跑批（并行C）：`.venv/bin/python -m pytest backend/tests -q` 首跑 421 passed/1 failed，失败为 test_open_api_routes 雇佣后考试未传 employer_id（雇主强制隔离后省略=default，考试 404 未上岗）；最小修复测试 helper 传 employer_id 并断言考试通过，模块 7 passed；复跑全量 **433 passed**，1 个既有 Starlette 警告，163.60s。README 测试徽章/评测表与 docs/github-about 同步 373→433。未推送。
+
+- 2026-12-28 · 前端整体重构（圆桌五席 docs/roundtable/frontend-2026-12-28/，雇主「整体版面都有问题/不要叫老板工作台，正常叫」）：五导航工作台/收件箱/员工/绩效/我的（Web 侧栏与 App 底部 Tab 同构，次级功能收「更多功能」）；新增展示映射层 frontend-app/src/labels.ts（工具 id→中文能力名、credits→预算点数、per_item→逐项审批、状态/风险/分级/置信中文化，未知值 fallback 不裸露 snake_case，原始 id 仅 title/技术详情）；工作台加结论摘要条（待审批数+下一步按钮）与可下钻 KPI；员工页长列表改卡片网格（桌面三列/App 单列，搜索+状态/岗位筛选、待处理优先、能力标签前三+N、日预算点数、派活/看档案、筛选计数）；同步 v0.7.0 与对抗 100/100 过期文案。API 与后端零改动，不新增依赖（shadcn 引入待 spike 批次）。实测 npm run build 通过，8801 同源桌面 1440/App 390 截图自查无溢出，dist 无 localhost:8000。未推送，等雇主验收。
