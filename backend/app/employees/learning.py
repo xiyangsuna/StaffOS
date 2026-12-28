@@ -327,7 +327,7 @@ def reexam(emp_id: str, req: ReexamReq | None = None):
                 400, f"还有 {len(pending)} 道 Badcase 训练题未学，学完再复考")
         old_version = emp["version"]
         old_packs = dict(st["skill_versions"])
-    result = _main().exam(emp_id)  # 金标链路含网关/预算，自带锁与落盘
+    result = _main().exam(emp_id, emp.get("employer_id", "default"))  # 金标链路含网关/预算，自带锁与落盘
     with state_lock:
         emp = _emp_or_404(emp_id, employer_id)
         st = _state(emp)

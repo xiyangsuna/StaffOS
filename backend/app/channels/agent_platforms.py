@@ -15,7 +15,7 @@
 
 治理不变：外部平台的工具调用仍须回调能力授予网关，登记红线与
 extensibility 同口径（永不授权/绕网关/通配权限一律拒）。
-进程内状态（切换/路由规则/审计），持久化随地基批次。
+切换/路由/自定义/审计存统一 module_state 仓（圆桌地基批），重启不丢。
 """
 from __future__ import annotations
 
@@ -184,19 +184,75 @@ DEFAULT_ROUTING: dict[str, list[str]] = {
 
 
 class AgentPlatformRegistry:
-    """平台注册表：登记/切换/路由/审计，线程安全，进程内状态。"""
+    """平台注册表：登记/切换/路由/审计，线程安全。
 
-    def __init__(self, platforms: list[AgentPlatform] | None = None):
-        self._lock = threading.Lock()
+    persistent=True（全局实例）时状态存统一 module_state 仓重启不丢；
+    单元测试直构实例不落盘，避免污染主 STATE。
+    """
+
+    def __init__(self, platforms: list[AgentPlatform] | None = None,
+                 persistent: bool = False):
+        self._lock = threading.RLock()
+        self._persistent = persistent
+        self._custom_specs: list[dict] = []
         self._platforms = {p.id: p for p in (platforms or seed_platforms())}
         self._routing = {k: list(v) for k, v in DEFAULT_ROUTING.items()}
         self._audit: list[dict] = []
+
+    # ---- 统一持久化（module_state 仓，懒回填） ----
+    def _hydrate(self) -> None:
+        if not self._persistent:
+            return
+        from app.platform import persistence_ext as px
+        snap = px.load_module("agent_platforms")
+        if snap is None:
+            return
+        with self._lock:
+            self._platforms = {p.id: p for p in seed_platforms()}
+            self._custom_specs = []
+            for spec in snap.get("custom_specs") or []:
+                try:
+                    plat = self._make_custom(spec)
+                except Exception:
+                    continue  # 坏快照跳过该条，不拖垮启动
+                self._platforms[plat.id] = plat
+                self._custom_specs.append(spec)
+            for pid, provider in (snap.get("active_providers") or {}).items():
+                plat = self._platforms.get(pid)
+                if plat and provider in {x.id for x in plat.providers}:
+                    plat.active_provider = provider
+            routing = snap.get("routing") or {}
+            self._routing = {k: [c for c in routing.get(k, v) if c in self._platforms]
+                             for k, v in DEFAULT_ROUTING.items()}
+            self._audit = list(snap.get("audit") or [])
+
+    def _persist(self) -> None:
+        if not self._persistent:
+            return
+        from app.platform import persistence_ext as px
+        px.write_module("agent_platforms", {
+            "active_providers": {p.id: p.active_provider
+                                 for p in self._platforms.values()},
+            "routing": {k: list(v) for k, v in self._routing.items()},
+            "custom_specs": list(self._custom_specs),
+            "audit": list(self._audit)}, save=True)
+
+    @staticmethod
+    def _make_custom(spec: dict) -> AgentPlatform:
+        return _p(str(spec["id"]), str(spec.get("name") or spec["id"]),
+                  str(spec.get("vendor") or ""), spec["region"], spec["kind"],
+                  spec["access"],
+                  [str(e) for e in (spec.get("auth_envs") or [])],
+                  list(spec.get("default_models") or []),
+                  list(spec.get("capabilities") or []),
+                  str(spec.get("license_note") or ""))
 
     def _log(self, action: str, **kw: Any) -> None:
         self._audit.append({"ts": time.time(), "action": action, **kw})
 
     def list(self, region: str = "", kind: str = "", status: str = "",
              env: dict | None = None) -> list[dict]:
+        self._hydrate()
         out = []
         for p in self._platforms.values():
             d = p.to_dict(env)
@@ -210,12 +266,14 @@ class AgentPlatformRegistry:
         return out
 
     def get(self, platform_id: str) -> AgentPlatform:
+        self._hydrate()
         p = self._platforms.get(platform_id)
         if p is None:
             raise PlatformError(f"平台不存在：{platform_id}")
         return p
 
     def stats(self, env: dict | None = None) -> dict:
+        self._hydrate()
         by_status: dict[str, int] = {}
         by_region: dict[str, int] = {}
         for p in self._platforms.values():
@@ -227,6 +285,7 @@ class AgentPlatformRegistry:
 
     def switch_provider(self, platform_id: str, provider_id: str,
                         actor: str = "employer") -> dict:
+        self._hydrate()
         with self._lock:
             p = self.get(platform_id)
             if provider_id not in {x.id for x in p.providers}:
@@ -235,12 +294,15 @@ class AgentPlatformRegistry:
             p.active_provider = provider_id
             self._log("switch_provider", platform=platform_id,
                       **{"from": old, "to": provider_id, "actor": actor})
-            return {"platform": platform_id, "from": old, "to": provider_id,
-                    "status": p.status(),
-                    "note": "切换只改登记选择；未实连验证前不标 connected"}
+            result = {"platform": platform_id, "from": old, "to": provider_id,
+                      "status": p.status(),
+                      "note": "切换只改登记选择；未实连验证前不标 connected"}
+        self._persist()
+        return result
 
     def register_custom(self, spec: dict) -> dict:
         """自定义平台登记：红线与 extensibility 同口径，登记后 planned。"""
+        self._hydrate()
         pid = str(spec.get("id", ""))
         caps = list(spec.get("capabilities") or [])
         tools = list(spec.get("requested_tools") or [])
@@ -266,20 +328,20 @@ class AgentPlatformRegistry:
             violations.append("必须声明 gateway_callback（工具回调授予网关）")
         if violations:
             raise PlatformError("登记被拒：" + "；".join(violations))
-        envs = [str(e) for e in (spec.get("auth_envs") or [])]
-        p = _p(pid, str(spec.get("name") or pid), str(spec.get("vendor") or ""),
-               spec["region"], spec["kind"], spec["access"], envs,
-               list(spec.get("default_models") or []), caps,
-               str(spec.get("license_note") or ""))
+        p = self._make_custom(spec)
         with self._lock:
             self._platforms[pid] = p
+            self._custom_specs.append(dict(spec))
             self._log("register_custom", platform=pid)
+        self._persist()
         return p.to_dict()
 
     def routing_rules(self) -> dict:
+        self._hydrate()
         return {k: list(v) for k, v in self._routing.items()}
 
     def set_routing_rule(self, task_type: str, candidates: list[str]) -> dict:
+        self._hydrate()
         if task_type not in TASK_TYPES:
             raise PlatformError(f"task_type 须为 {TASK_TYPES}")
         unknown = [c for c in candidates if c not in self._platforms]
@@ -288,9 +350,11 @@ class AgentPlatformRegistry:
         with self._lock:
             self._routing[task_type] = list(candidates)
             self._log("set_routing_rule", task_type=task_type, candidates=list(candidates))
+        self._persist()
         return {"task_type": task_type, "candidates": list(candidates)}
 
     def route(self, task_type: str = "general", env: dict | None = None) -> dict:
+        self._hydrate()
         """模型路由：按候选顺序选首个可用（connected/configured），
         皆不可用降级内置并标注，故障转移顺序如实返回。"""
         if task_type not in TASK_TYPES:
@@ -315,10 +379,11 @@ class AgentPlatformRegistry:
                 "note": "外部平台均未配置/未接入，降级内置规则编排"}
 
     def audit(self) -> list[dict]:
+        self._hydrate()
         return list(self._audit)
 
 
-registry = AgentPlatformRegistry()
+registry = AgentPlatformRegistry(persistent=True)
 router = APIRouter(prefix="/api/agent-platforms", tags=["agent-platforms"])
 
 

@@ -180,7 +180,10 @@ async def _handle(channel: str, request: Request) -> dict[str, Any]:
     run = chief_dispatch(DispatchReq(
         message=msg["content"],
         employer_id=cfg["employer_id"] or None))
+    from app.channels.channel_loop import create_loop
+    loop = create_loop(channel, msg, run, cfg["employer_id"] or "default")
     return {"errcode": 0, "ack": "dispatched", "channel": channel,
+            "loop_id": loop["id"], "loop_stage": loop["stage"],
             "msg_id": msg["msg_id"], "from_user": msg["from_user"],
             "run_id": run["id"], "run_status": run["status"],
             "summary_confidence": run.get("summary", {}).get("confidence"),

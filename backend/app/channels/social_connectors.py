@@ -232,10 +232,11 @@ def seed_platforms() -> list[SocialPlatform]:
 
 
 class SocialRegistry:
-    """进程内状态：平台登记 + 收件箱 + 草稿 + 审计（持久化随地基批次）。"""
+    """平台登记 + 收件箱 + 草稿 + 审计；全局实例存统一 module_state 仓。"""
 
-    def __init__(self):
-        self._lock = threading.Lock()
+    def __init__(self, persistent: bool = False):
+        self._lock = threading.RLock()
+        self._persistent = persistent
         self.platforms = {p.id: p for p in seed_platforms()}
         self.inbox: list[dict] = []
         self._seen_events: list[str] = []     # 幂等键，有界保留最近 1000
@@ -247,6 +248,27 @@ class SocialRegistry:
                            "action": action, "platform": platform,
                            "detail": detail})
 
+    def _hydrate(self) -> None:
+        if not self._persistent:
+            return
+        from app.platform import persistence_ext as px
+        snap = px.load_module("social_connectors")
+        if snap is None:
+            return
+        with self._lock:
+            self.inbox = list(snap.get("inbox") or [])
+            self._seen_events = list(snap.get("seen_events") or [])[-1000:]
+            self.drafts = dict(snap.get("drafts") or {})
+            self.audit = list(snap.get("audit") or [])
+
+    def _persist(self) -> None:
+        if not self._persistent:
+            return
+        from app.platform import persistence_ext as px
+        px.write_module("social_connectors", {
+            "inbox": list(self.inbox), "seen_events": list(self._seen_events),
+            "drafts": dict(self.drafts), "audit": list(self.audit)}, save=True)
+
     def platform(self, platform_id: str) -> SocialPlatform:
         p = self.platforms.get(platform_id)
         if p is None:
@@ -255,11 +277,14 @@ class SocialRegistry:
 
     def receive(self, msg: dict) -> dict:
         """归一消息入收件箱；同平台同 event_id 幂等去重。"""
+        self._hydrate()
         key = f"{msg['platform']}:{msg['event_id']}" if msg.get("event_id") else ""
         with self._lock:
             if key and key in self._seen_events:
                 self._log("webhook_duplicate", msg["platform"], key)
-                return {"accepted": True, "duplicate": True, "message": None}
+                result = {"accepted": True, "duplicate": True, "message": None}
+                self._persist()
+                return result
             if key:
                 self._seen_events.append(key)
                 del self._seen_events[:-1000]
@@ -268,10 +293,13 @@ class SocialRegistry:
             self.inbox.append(msg)
             del self.inbox[:-500]
             self._log("webhook_received", msg["platform"], msg.get("event_id", ""))
-            return {"accepted": True, "duplicate": False, "message": msg}
+            result = {"accepted": True, "duplicate": False, "message": msg}
+        self._persist()
+        return result
 
     def create_draft(self, platform_id: str, text: str, target: str = "",
                      employee_id: str = "") -> dict:
+        self._hydrate()
         p = self.platform(platform_id)
         if not text.strip():
             raise SocialError("草稿内容不能为空")
@@ -285,9 +313,11 @@ class SocialRegistry:
         with self._lock:
             self.drafts[draft["id"]] = draft
             self._log("draft_created", platform_id, draft["id"])
+        self._persist()
         return draft
 
     def decide_draft(self, draft_id: str, decision: str, decided_by: str) -> dict:
+        self._hydrate()
         with self._lock:
             d = self.drafts.get(draft_id)
             if d is None:
@@ -301,22 +331,27 @@ class SocialRegistry:
                            else "rejected")
             d["decided_by"], d["decided_at"] = decided_by, int(time.time())
             self._log(f"draft_{decision}d", d["platform"], draft_id)
-            return d
+            result = dict(d)
+        self._persist()
+        return result
 
     def attempt_send(self, draft_id: str) -> dict:
         """外发红线：恒拒绝，下游零调用。"""
+        self._hydrate()
         with self._lock:
             d = self.drafts.get(draft_id)
             if d is None:
                 raise SocialError(f"未知草稿 {draft_id}")
             self._log("send_blocked_never_granted", d["platform"], draft_id)
-            return {"sent": False, "blocked": True, "downstream_calls": 0,
-                    "reason": "external_send/publish_execute 永不授权："
-                              "草稿审批后由真人手动发送，平台不自动外发",
-                    "draft_status": d["status"]}
+            result = {"sent": False, "blocked": True, "downstream_calls": 0,
+                      "reason": "external_send/publish_execute 高风险开关默认关："
+                                "草稿审批后由真人手动发送，平台不自动外发",
+                      "draft_status": d["status"]}
+        self._persist()
+        return result
 
 
-REGISTRY = SocialRegistry()
+REGISTRY = SocialRegistry(persistent=True)
 
 
 # ---------------------------------------------------------------- webhook 验签
@@ -428,6 +463,7 @@ def list_platforms(status: str = ""):
 
 @router.get("/stats")
 def stats():
+    REGISTRY._hydrate()
     ps = list(REGISTRY.platforms.values())
     return {"platforms": len(ps),
             "planned": sum(1 for p in ps if p.status() == "planned"),
@@ -445,6 +481,7 @@ def stats():
 
 @router.get("/inbox")
 def inbox(platform: str = ""):
+    REGISTRY._hydrate()
     items = [m for m in REGISTRY.inbox
              if not platform or m["platform"] == platform]
     return {"messages": items, "count": len(items)}
@@ -452,6 +489,7 @@ def inbox(platform: str = ""):
 
 @router.get("/audit")
 def audit():
+    REGISTRY._hydrate()
     return {"audit": list(REGISTRY.audit)}
 
 
@@ -522,6 +560,7 @@ def create_draft(platform_id: str, payload: dict = Body(...)):
 
 @router.get("/drafts")
 def list_drafts(platform: str = "", status: str = ""):
+    REGISTRY._hydrate()
     items = [d for d in REGISTRY.drafts.values()
              if (not platform or d["platform"] == platform)
              and (not status or d["status"] == status)]

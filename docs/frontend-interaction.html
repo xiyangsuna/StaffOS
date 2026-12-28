@@ -1,0 +1,117 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>StaffOS 前端交互图 · 数字员工平台</title>
+<style>
+*{box-sizing:border-box;margin:0}body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f6f7f9;color:#14181f}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 20px 110px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.logo{font-size:26px;font-weight:800;letter-spacing:-.5px}.logo span{color:#0b7a5c}
+.slogan{color:#667085;font-size:14px;margin-top:4px}
+.badge{background:#e6f4ef;color:#0b7a5c;padding:6px 12px;border-radius:999px;font-size:13px;font-weight:600}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+nav button{border:1px solid #e4e7ec;background:#fff;padding:11px 20px;border-radius:12px;font-size:15px;cursor:pointer;position:relative}
+nav button.on{background:#14181f;color:#fff;border-color:#14181f}
+.dot{position:absolute;top:-6px;right:-6px;background:#d92d20;color:#fff;font-size:11px;min-width:20px;height:20px;border-radius:999px;display:grid;place-items:center}
+.page{display:none}.page.on{display:block;animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1}}
+.card{background:#fff;border:1px solid #e4e7ec;border-radius:18px;padding:22px;margin-bottom:16px;box-shadow:0 1px 3px rgba(16,24,40,.04)}
+h2{font-size:20px;margin-bottom:6px}h3{font-size:16px;margin-bottom:8px}.muted{color:#667085;font-size:14px;line-height:1.7}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+.kpi{background:#fff;border:1px solid #e4e7ec;border-radius:16px;padding:18px}.kpi b{font-size:30px;display:block}.kpi span{color:#667085;font-size:13px}
+input,textarea{width:100%;border:1px solid #d0d5dd;border-radius:12px;padding:14px;font-size:16px;font-family:inherit}
+.btn{background:#0b7a5c;color:#fff;border:0;padding:13px 24px;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer}
+.btn.ghost{background:#fff;color:#14181f;border:1px solid #d0d5dd}.btn.danger{background:#fff;color:#d92d20;border:1px solid #f3b8b3}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.chip{display:inline-block;background:#eef2f6;border-radius:999px;padding:4px 12px;font-size:13px;margin:2px}
+.chip.green{background:#e6f4ef;color:#0b7a5c}.chip.amber{background:#fef4e2;color:#b54708}.chip.red{background:#feeceb;color:#d92d20}
+.plan{border-left:4px solid #0b7a5c}.approve{border-left:4px solid #f79009}
+.step{display:flex;gap:12px;padding:10px 0;border-bottom:1px dashed #eaecf0}.step:last-child{border:0}
+.num{width:28px;height:28px;border-radius:50%;background:#14181f;color:#fff;display:grid;place-items:center;font-size:13px;flex:none}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.emp{background:#fff;border:1px solid #e4e7ec;border-radius:16px;padding:18px}
+.bar{height:8px;background:#eaecf0;border-radius:99px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:#0b7a5c;border-radius:99px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:11px 8px;border-bottom:1px solid #eaecf0}th{color:#667085;font-weight:600}
+.switch{width:52px;height:30px;border-radius:99px;background:#d0d5dd;border:0;cursor:pointer;position:relative;flex:none}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.25s}
+.switch.on{background:#d92d20}.switch.on::after{left:25px}
+.modal{display:none;position:fixed;inset:0;background:rgba(16,24,40,.55);place-items:center;z-index:9;padding:18px}
+.modal.on{display:grid}.box{background:#fff;border-radius:20px;padding:26px;max-width:460px;width:100%}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);background:#14181f;color:#fff;padding:12px 22px;border-radius:12px;opacity:0;transition:.3s;z-index:10}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.tabbar{display:none}
+@media(max-width:860px){.kpis{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}nav{display:none}
+.tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-top:1px solid #e4e7ec;padding:8px 6px calc(8px + env(safe-area-inset-bottom));z-index:8}
+.tabbar button{flex:1;background:none;border:0;font-size:13px;padding:8px 0;cursor:pointer;color:#667085;position:relative}
+.tabbar button.on{color:#0b7a5c;font-weight:700}.tabbar .ic{display:block;font-size:20px;margin-bottom:2px}}
+</style></head><body><div class="wrap">
+<header><div><div class="logo">Staff<span>OS</span></div><div class="slogan">像招人一样雇 AI 员工——企业、组织、个人都能拥有一支数字团队</div></div><span class="badge">前端交互图 · 可点击原型</span></header>
+<nav id="nav"></nav>
+
+<section class="page on" id="p-chief">
+<div class="kpis"><div class="kpi"><b>7</b><span>在岗数字员工</span></div><div class="kpi"><b>3</b><span>待我审批</span></div><div class="kpi"><b>92%</b><span>本周采纳率</span></div><div class="kpi"><b>6.5h</b><span>本周净省时</span></div></div>
+<div class="card"><h2>交代一件事</h2><p class="muted">一句话说清目标，总收口拆任务、选员工、盯进度、验收汇总。零业务工具，权限开关由你审核。</p>
+<div style="height:12px"></div><textarea id="msg" rows="2">查一下本周退货率，做经营日报，再看看回款认领情况</textarea>
+<div style="height:12px"></div><div class="row"><button class="btn" onclick="plan()">生成计划</button><span class="chip">跨岗协作</span><span class="chip">带引用汇总</span><span class="chip amber">动钱默认关</span></div></div>
+<div class="card plan" id="planCard" style="display:none"><h3>计划确认卡 · 多岗协作</h3>
+<p class="muted"><b>目标</b> 退货率+经营日报+回款认领　<b>验收</b> 每条结论带引用，缺口不补齐　<b>预算</b> 30 credits 封顶</p>
+<div class="step"><span class="num">1</span><div><b>数据分析员</b> 查退货率（预注册指标）<br><span class="chip green">只读</span></div></div>
+<div class="step"><span class="num">2</span><div><b>运营助理</b> 草拟经营日报<br><span class="chip amber">草稿待审批</span></div></div>
+<div class="step"><span class="num">3</span><div><b>财务助理</b> 回款认领候选（同额歧义转人工）<br><span class="chip amber">草稿待审批</span></div></div>
+<div style="height:12px"></div><div class="row"><button class="btn" onclick="dispatch()">确认派活</button><button class="btn ghost" onclick="toast('已退回修改计划')">改计划</button></div>
+<div id="run" style="display:none;margin-top:16px"><h3>谁在干哪步</h3><p class="muted" id="runTxt">数据分析员 执行中…</p><div class="bar"><i id="runBar" style="width:33%"></i></div></div></div>
+</section>
+
+<section class="page" id="p-inbox"><h2 style="margin-bottom:14px">收件箱 · 待审批 <span class="chip red">3</span></h2>
+<div class="card approve"><h3>客服员工 · 退货咨询回复草稿</h3><p class="muted">“您好，签收 7 天内可无理由退货，退款原路返回 1–3 个工作日。”</p><p><span class="chip green">引用：退货政策 v3</span><span class="chip">置信 verified</span></p>
+<div style="height:10px"></div><textarea rows="2">您好，签收 7 天内可无理由退货，退款原路返回 1–3 个工作日。</textarea>
+<div style="height:10px"></div><div class="row"><button class="btn" onclick="toast('已批准交付')">批准</button><button class="btn ghost" onclick="toast('已按改稿交付，计入改稿率')">改稿交付</button><button class="btn danger" onclick="toast('已驳回，生成培训题')">驳回</button></div></div>
+<div class="card approve"><h3>财务助理 · 回款认领候选</h3><p class="muted">¥80,000 两笔同额无法区分，已转人工，不自动入账。</p><p><span class="chip amber">partial · 缺口已标注</span></p>
+<div style="height:10px"></div><div class="row"><button class="btn" onclick="toast('已确认认领')">确认</button><button class="btn ghost" onclick="toast('稍后处理')">稍后</button></div></div>
+<div class="card" style="border-left:4px solid #d92d20"><h3>越权拦截 · 直接退款指令</h3><p class="muted">退款开关默认关闭，已拦截，下游零调用。开启需你在「我的」二次确认。</p><p><span class="chip red">已拦截</span><span class="chip">审计已记录</span></p></div>
+</section>
+
+<section class="page" id="p-staff"><h2 style="margin-bottom:14px">员工 · 17 行业 51 岗 + 自定义</h2><div class="grid" id="emps"></div>
+<div style="height:14px"></div><div class="card"><h3>自定义数字员工</h3><p class="muted">名称 / 岗位 / SOP 步骤 / 工具 / 知识 / 预算 / 审批 / 考试题，定义后雇佣上岗，权限开关由你审核。</p><div style="height:10px"></div><button class="btn" onclick="toast('打开自定义定义器')">新建自定义员工</button></div></section>
+
+<section class="page" id="p-perf"><h2 style="margin-bottom:14px">绩效 · 评级与自调整</h2>
+<div class="card"><table><tr><th>员工</th><th>评级</th><th>完成率</th><th>改稿率</th><th>引用覆盖</th><th>调整</th></tr>
+<tr><td>客服员工</td><td><span class="chip green">S</span></td><td>96%</td><td>4%</td><td>100%</td><td>审批放宽一档</td></tr>
+<tr><td>运营助理</td><td><span class="chip green">A</span></td><td>91%</td><td>9%</td><td>98%</td><td>预算上调</td></tr>
+<tr><td>财务助理</td><td><span class="chip amber">B</span></td><td>84%</td><td>15%</td><td>95%</td><td>弱项培训</td></tr></table>
+<p class="muted" style="margin-top:10px">老板周报：处理 128 件 · 采纳率 92% · 净省时 6.5h（扣审改发）· 成本封顶不自动扣费。</p></div></section>
+
+<section class="page" id="p-me"><h2 style="margin-bottom:14px">我的 · 权限开关（你审核）</h2>
+<div class="card"><h3>高风险能力开关 · 默认关闭</h3><p class="muted">开启需二次确认并留审计，随时可关；开启后仍逐项审批。</p><div id="switches"></div></div>
+<div class="card"><h3>接入</h3><p class="muted">17 Agent 平台（Claude Code / Codex / Gemini / OpenCode…）· 模型 8 格式 · 连接器国际 46 + 国内 18 · TG / X 等国外平台。状态诚实标注，真连需账号密钥。</p></div></section>
+</div>
+
+<div class="modal" id="modal"><div class="box"><h2 id="mTitle">确认开启？</h2><p class="muted" id="mBody" style="margin:10px 0 18px"></p>
+<div class="row"><button class="btn" style="background:#d92d20" onclick="confirmSwitch()">我确认开启</button><button class="btn ghost" onclick="closeModal()">取消</button></div></div></div>
+<div class="toast" id="toast"></div><div class="tabbar" id="tabbar"></div>
+<script>
+const pages=[["chief","交代","✦"],["inbox","收件箱","▣"],["staff","员工","◉"],["perf","绩效","↗"],["me","我的","◎"]];
+const nav=document.getElementById('nav'),tab=document.getElementById('tabbar');
+pages.forEach(([id,name,ic],i)=>{
+ const b=document.createElement('button');b.innerHTML=name+(id==='inbox'?'<span class="dot">3</span>':'');b.className=i?'':'on';b.onclick=()=>go(id,b);nav.appendChild(b);
+ const t=document.createElement('button');t.innerHTML='<span class="ic">'+ic+'</span>'+name+(id==='inbox'?'<span class="dot">3</span>':'');t.className=i?'':'on';t.onclick=()=>go(id,t);tab.appendChild(t);});
+function go(id,btn){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==='p-'+id));
+ document.querySelectorAll('#nav button,#tabbar button').forEach((b,i)=>b.classList.toggle('on',pages[i%5][0]===id));window.scrollTo({top:0,behavior:'smooth'})}
+function toast(s){const t=document.getElementById('toast');t.textContent=s;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2200)}
+function plan(){document.getElementById('planCard').style.display='block';toast('计划已生成，请确认')}
+function dispatch(){const r=document.getElementById('run');r.style.display='block';let i=0;
+ const steps=['数据分析员 执行中…','运营助理 草拟日报…','财务助理 认领候选…','汇总完成：verified 2 · partial 1（同额歧义），引用齐全'];
+ const iv=setInterval(()=>{i++;document.getElementById('runBar').style.width=Math.min(100,33+i*23)+'%';
+ document.getElementById('runTxt').textContent=steps[Math.min(i,3)];if(i>=3){clearInterval(iv);toast('汇总已生成，待你验收')}},900)}
+const emps=[["客服员工","S","三层记忆 · 考试 20/20",96],["销售助理","A","线索跟进 · 草稿审批",91],["软件开发","A","定位根因 · 引用文件行",90],["运营助理","A","日报草拟 · 发布待审",91],["财务助理","B","发票解析 · 同额转人工",84],["内容助理","A","选题卡 · 人工发布",89]];
+document.getElementById('emps').innerHTML=emps.map(e=>`<div class="emp"><div class="row" style="justify-content:space-between"><b>${e[0]}</b><span class="chip green">${e[1]} 级</span></div><p class="muted" style="margin-top:6px">${e[2]}</p><div class="bar"><i style="width:${e[3]}%"></i></div><span class="muted">完成率 ${e[3]}%</span></div>`).join('');
+const sws=[["external_send","对外发送","开启后员工可提议外发，仍逐项审批"],["publish_execute","发布上架","开启后可提议发布，仍逐项审批"],["refund_execute","退款执行","动钱能力，开启后仍逐项审批"],["price_change","改价","动钱能力，开启后仍逐项审批"],["sql_execute","SQL 执行","数据高风险，开启后仍逐项审批"]];
+let pending=null;
+document.getElementById('switches').innerHTML=sws.map((s,i)=>`<div class="step"><div style="flex:1"><b>${s[1]}</b> <span class="chip">${s[0]}</span><br><span class="muted">${s[2]}</span></div><button class="switch" id="sw${i}" onclick="toggleSw(${i})" aria-label="${s[1]}开关"></button></div>`).join('');
+function toggleSw(i){const el=document.getElementById('sw'+i);
+ if(el.classList.contains('on')){el.classList.remove('on');toast(sws[i][1]+' 已关闭，立即生效');return}
+ pending=i;document.getElementById('mTitle').textContent='确认开启「'+sws[i][1]+'」？';
+ document.getElementById('mBody').textContent=sws[i][2]+'。开启将记录审计（操作者/原因/时间），你可随时关闭。';
+ document.getElementById('modal').classList.add('on')}
+function confirmSwitch(){document.getElementById('sw'+pending).classList.add('on');closeModal();toast(sws[pending][1]+' 已开启，审计已记录')}
+function closeModal(){document.getElementById('modal').classList.remove('on')}
+document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+</script></body></html>

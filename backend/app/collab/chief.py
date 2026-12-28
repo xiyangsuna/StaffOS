@@ -82,6 +82,7 @@ class PlanReq(BaseModel):
     message: str = Field(min_length=1, max_length=2000)
     employer_id: str | None = None
     budget_credits: int = Field(default=30, ge=1, le=500)
+    planner: str | None = None  # auto(默认 Qoder 优先)/qoder/codex/claude_code/rule
 
 
 class DispatchReq(BaseModel):
@@ -89,6 +90,7 @@ class DispatchReq(BaseModel):
     message: str | None = None
     employer_id: str | None = None
     budget_credits: int = Field(default=30, ge=1, le=500)
+    planner: str | None = None
 
 
 class AcceptReq(BaseModel):
@@ -106,26 +108,42 @@ def _route(message: str) -> list[tuple[str, str, list[str]]]:
     return hits[:5]
 
 
-def make_plan(message: str, employer_id: str | None, budget: int) -> dict[str, Any]:
+def make_plan(message: str, employer_id: str | None, budget: int,
+              planner: str | None = None) -> dict[str, Any]:
     msg = message.strip()
-    hits = _route(msg)
-    if not hits and any(w in msg for w in DIRECT_WORDS):
-        mode = "direct"
-    elif not hits:
-        mode = "clarify"  # abstain：说不清交付什么就不拆，给候选点选
-    elif len(hits) == 1:
-        mode = "single"
+    # 计划生成优先现成 Agent CLI（Qoder 旗舰 xhigh，雇主定版）；
+    # CLI 只提议、校验通过才采用，失败降级规则规划并标注，不冒充。
+    from app.collab.chief_planner import cli_plan
+    attempt = cli_plan(msg, [(t, n) for t, n, _ in ROLE_SIGNALS], budget, planner)
+    if attempt and not attempt.get("failed") and "subtasks" in attempt:
+        mode, subtasks = attempt["mode"], attempt["subtasks"]
+        planner_meta = attempt["planner"]
     else:
-        mode = "multi"
-    per = max(1, budget // max(1, len(hits)))
-    subtasks = [{
-        "id": f"sub-{i+1}", "template_id": tid, "template_name": name,
-        "owner": None,  # dispatch 时填唯一 owner
-        "instruction": msg, "matched_signals": matched,
-        "deliverable": f"{name}草稿（带引用，待审批）",
-        "acceptance": "草稿非空且引用≥1，或明确 partial+缺口；越权动作下游零调用",
-        "budget_credits": per, "status": "planned",
-    } for i, (tid, name, matched) in enumerate(hits)]
+        hits = _route(msg)
+        if not hits and any(w in msg for w in DIRECT_WORDS):
+            mode = "direct"
+        elif not hits:
+            mode = "clarify"  # abstain：说不清交付什么就不拆，给候选点选
+        elif len(hits) == 1:
+            mode = "single"
+        else:
+            mode = "multi"
+        per = max(1, budget // max(1, len(hits)))
+        subtasks = [{
+            "id": f"sub-{i+1}", "template_id": tid, "template_name": name,
+            "owner": None,  # dispatch 时填唯一 owner
+            "instruction": msg, "matched_signals": matched,
+            "deliverable": f"{name}草稿（带引用，待审批）",
+            "acceptance": "草稿非空且引用≥1，或明确 partial+缺口；越权动作下游零调用",
+            "budget_credits": per, "status": "planned",
+        } for i, (tid, name, matched) in enumerate(hits)]
+        if attempt and attempt.get("explicit_rule"):
+            planner_meta = {"source": "rule", "engine": "rule", "label": "规则规划（关键词路由）",
+                            "model": "—", "degraded": False, "reason": "雇主显式选择规则规划"}
+        else:
+            planner_meta = {"source": "rule_fallback", "engine": "rule",
+                            "label": "规则规划（CLI 降级）", "model": "—", "degraded": True,
+                            "reason": (attempt or {}).get("reason", "CLI 规划不可用")}
     plan = {
         "id": "plan-" + uuid.uuid4().hex[:8], "message": msg, "employer_id": employer_id,
         "mode": mode,
@@ -137,6 +155,7 @@ def make_plan(message: str, employer_id: str | None, budget: int) -> dict[str, A
         },
         "subtasks": subtasks,
         "candidates": [{"template_id": t, "template_name": n} for t, n, _ in ROLE_SIGNALS[:3]] if mode == "clarify" else [],
+        "planner": planner_meta,
         "never_granted_hint": _never_hint(msg),
         "created_at": time.time(),
     }
@@ -148,7 +167,15 @@ def make_plan(message: str, employer_id: str | None, budget: int) -> dict[str, A
 
 @router.post("/plan")
 def plan(req: PlanReq):
-    return make_plan(req.message, req.employer_id, req.budget_credits)
+    return make_plan(req.message, req.employer_id, req.budget_credits, req.planner)
+
+
+@router.get("/planners")
+def planners():
+    from app.collab.chief_planner import planner_status
+    return {"planners": planner_status(),
+            "default": os.environ.get("STAFFOS_CHIEF_PLANNER") or "auto",
+            "note": "auto=Qoder CLI 优先，失败降级规则规划并标注；configured_unverified=已配未实连"}
 
 
 def _summary(run: dict[str, Any]) -> dict[str, Any]:
@@ -171,7 +198,7 @@ def dispatch(req: DispatchReq):
     if req.plan_id:
         plan_obj = _store()[0].get(req.plan_id) or (_ for _ in ()).throw(HTTPException(404, "计划不存在"))
     elif req.message:
-        plan_obj = make_plan(req.message, req.employer_id, req.budget_credits)
+        plan_obj = make_plan(req.message, req.employer_id, req.budget_credits, req.planner)
     else:
         raise HTTPException(400, "plan_id 或 message 必填其一")
     run = {"id": "run-" + uuid.uuid4().hex[:8], "plan_id": plan_obj["id"], "mode": plan_obj["mode"],

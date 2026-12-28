@@ -64,7 +64,7 @@ def test_employer_isolation_filter_and_task_404():
     a = hire("emp-a"); hire("emp-b")
     rows = client.get("/api/employees", params={"employer_id": "emp-a"}).json()["employees"]
     assert [r["id"] for r in rows] == [a["id"]]
-    client.post(f"/api/employees/{a['id']}/exam")
+    client.post(f"/api/employees/{a['id']}/exam", params={"employer_id": "emp-a"})
     cross = client.post("/api/tasks", json={"employer_id": "emp-b", "employee_id": a["id"], "message": "退货政策"})
     assert cross.status_code == 404
     ok = client.post("/api/tasks", json={"employer_id": "emp-a", "employee_id": a["id"], "message": "退货政策"})

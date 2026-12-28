@@ -23,7 +23,7 @@ def isolated(monkeypatch, tmp_path):
 def hire(employer):
     emp = client.post("/api/employees", json={
         "employer_id": employer, "template_id": "customer_service", "name": "小客"}).json()
-    client.post(f"/api/employees/{emp['id']}/exam")
+    client.post(f"/api/employees/{emp['id']}/exam", params={"employer_id": employer})
     return emp
 
 
@@ -55,8 +55,8 @@ def test_performance_cross_employer_404():
                       params={"employer_id": "emp-b"}).status_code == 404
     ok = client.get(f"/api/employees/{a['id']}/performance", params={"employer_id": "emp-a"})
     assert ok.status_code == 200 and ok.json()["employee"] == a["id"]
-    # 兼容旧调用：不传 employer_id 仍可读
-    assert client.get(f"/api/employees/{a['id']}/performance").status_code == 200
+    # 强制隔离：不传 employer_id 只见 default 租户，他人员工同返 404
+    assert client.get(f"/api/employees/{a['id']}/performance").status_code == 404
 
 
 def test_billing_and_audit_scoped_by_employer():
@@ -68,7 +68,7 @@ def test_billing_and_audit_scoped_by_employer():
     rows_a = client.get("/api/billing", params={"employer_id": "emp-a"}).json()["rows"]
     assert [r["employee"] for r in rows_a] == [a["id"]]
     rows_all = client.get("/api/billing").json()["rows"]
-    assert {r["employee"] for r in rows_all} == {a["id"], b["id"]}
+    assert rows_all == []  # 省略只见 default 租户，不再全量泄漏
     assert client.get("/api/billing", params={"employer_id": "nobody"}).json()["rows"] == []
 
     events_a = client.get("/api/audit", params={"employer_id": "emp-a", "limit": 200}).json()["events"]

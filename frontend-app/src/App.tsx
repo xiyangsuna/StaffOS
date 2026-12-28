@@ -12,8 +12,8 @@ type ObsMetrics={task_count:number;success_count:number;error_count:number;succe
 type Task={id:string;employee?:string;message?:string;draft:string;confidence:string;escalated:boolean;status:string;events:{kind:string;text:string}[];citations:{id:string;title:string}[];approval_version?:number;approval_id?:string}
 const NAMES:Record<string,string>={customer_service:'小客',sales_assistant:'小销',data_analyst:'小数',content_assistant:'小内',operations_assistant:'小运',finance_assistant:'小财',admin_assistant:'小行'}
 const EXAMPLES:Record<string,string>={customer_service:'退货政策是什么？',sales_assistant:'整理线索和跟进提醒',data_analyst:'查一下销售额',content_assistant:'给小商家做选题',operations_assistant:'写今日经营日报',finance_assistant:'查回款认领',admin_assistant:'年假几天'}
-const VERSIONS:[string,string,boolean][]=[['v0.1.0','客服闭环',true],['v0.2.0','销售与规则',true],['v0.3.0','七岗治理',true],['v0.4.0','优化与内核',true],['v0.5.0','数据地基',false],['v0.6.0','身份权限',false],['v0.7.0','工具注册表',false],['v0.8.0','内核深化一',false],['v0.9.0','内核深化二',false],['v0.10.0','前端 React 化（进行中）',false],['v0.11.0','真实数据',false],['v1.0.0','可雇佣发布',false]]
-const SUBS:Record<string,string>={'总收口':'一句话交代，总收口写契约、选人派活、盯进度、验收汇总，你只签字拍板','总览':'雇佣全链路一屏看清：选岗、入职、派活、审批、绩效','岗位市场':'七个岗位可雇佣，可叠加技能包自由组合','入职配置':'授予边界与上岗考试，通过才能上岗','工作台':'派活后全程可见：意图、拆解、工具、反思、结论','绩效考核':'任务、成本与计费台账，口径可见','模块':'十五个路线图模块的接线状态与注册表','版本进度':'严格 SemVer 逐版推进，完整计划见仓库文档','审批收件箱':'所有待审批草稿一处处理：批准、改稿交付或驳回','渠道与开放API':'企业微信/微信客服渠道状态与 /v2 开放 API','评测跑批':'留出集与对抗集跑批基线、CI 门禁，如实标注同源','员工':'你的数字员工名册：点开看授予与考试，去市场招新','我的':'账号、当前员工与全部入口，含安装到手机桌面','行业目录':'17 行业 51 岗 SOP 模板，选岗后配工具考试上岗','自定义员工':'自己定义岗位、SOP、工具、知识与考试，红线不变','连接器':'国际 46 + 国内 18 连接器，能力分档、永不授权','Agent平台':'17 平台供应商切换与模型路由，内核可换治理不换','模型格式':'8 类模型格式统一转换，OpenAI/Anthropic/Gemini/OpenRouter'}
+const VERSIONS:[string,string,boolean][]=[['v0.1.0','客服闭环',true],['v0.2.0','销售与规则',true],['v0.3.0','七岗治理',true],['v0.4.0','优化与内核',true],['v0.5.0','数据地基',true],['v0.6.0','身份权限',true],['v0.7.0','工具注册表',false],['v0.8.0','内核深化一',false],['v0.9.0','内核深化二',false],['v0.10.0','前端 React 化（进行中）',false],['v0.11.0','真实数据',false],['v1.0.0','可雇佣发布',false]]
+const SUBS:Record<string,string>={'总收口':'一句话交代，总收口写契约、选人派活、盯进度、验收汇总，你只签字拍板','总览':'雇佣全链路一屏看清：选岗、入职、派活、审批、绩效','岗位市场':'七个岗位可雇佣，可叠加技能包自由组合','入职配置':'授予边界与上岗考试，通过才能上岗','工作台':'派活后全程可见：意图、拆解、工具、反思、结论','绩效考核':'任务、成本与计费台账，口径可见','模块':'十五个路线图模块的接线状态与注册表','版本进度':'严格 SemVer 逐版推进，完整计划见仓库文档','审批收件箱':'所有待审批草稿一处处理：批准、改稿交付或驳回','渠道与开放API':'企业微信/微信客服渠道状态与 /v2 开放 API','评测跑批':'留出集与对抗集跑批基线、CI 门禁，如实标注同源','员工':'你的数字员工名册：点开看授予与考试，去市场招新','我的':'账号、当前员工与全部入口，含安装到手机桌面','行业目录':'17 行业 51 岗 SOP 模板，选岗后配工具考试上岗','自定义员工':'自己定义岗位、SOP、工具、知识与考试，红线不变','连接器':'国际 46 + 国内 18 连接器，能力分档、高风险开关默认关','Agent平台':'17 平台供应商切换与模型路由，内核可换治理不换','模型格式':'8 类模型格式统一转换，OpenAI/Anthropic/Gemini/OpenRouter'}
 const ICONS:Record<string,string>={'总收口':'M12 3v3M12 6a6 6 0 1 0 6 6M12 12l4-4M5 21h14','总览':'M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10','岗位市场':'M4 7h16M4 12h16M4 17h10','入职配置':'M12 3l7 3v5c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6z','工作台':'M4 5h16v11H4zM2 20h20','绩效考核':'M5 20V10M12 20V4M19 20v-7','模块':'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z','版本进度':'M5 12h14M13 6l6 6-6 6','审批收件箱':'M4 6h16v12H4zM4 7l8 6 8-6','渠道与开放API':'M8 12h8M12 8v8M5 5h14v14H5z','评测跑批':'M4 19V5M4 15c3-6 6 2 9-4 2-4 4-3 7-5','员工':'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8','我的':'M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z','行业目录':'M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6','自定义员工':'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z','连接器':'M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4','Agent平台':'M4 17l6-6-6-6M12 19h8','模型格式':'M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3M9 12h6'}
 const FLOW:[string,string][]=[['岗位市场','选岗并组合技能包'],['入职配置','授予工具、数据与预算'],['上岗考试','金标集判分，≥90% 上岗'],['工作台','派活、审批、交付'],['绩效考核','考核、培训、升级']]
 async function api<T>(path:string,init?:RequestInit):Promise<T>{const r=await fetch(path,{headers:{'Content-Type':'application/json'},...init});if(!r.ok)throw new Error((await r.json().catch(()=>({}))).detail||'请求失败，请重试');return r.json()}
@@ -70,8 +70,8 @@ export default function App(){
  const loadChannels=()=>act(async()=>{const r=await api<{channels:typeof channels}>('/api/channel/status');setChannels(r.channels)})
  const v2Headers=()=>({headers:{'Content-Type':'application/json',Authorization:`Bearer ${apiKey.trim()}`}})
  const v2Templates=()=>act(async()=>{try{const r=await api<{templates:unknown[];market_templates:unknown[]}>('/v2/templates',v2Headers());setV2Note(`Key 有效：岗位模板 ${r.templates.length} 个，市场模板 ${r.market_templates.length} 个`)}catch(e){setV2Note(`未通过：${e instanceof Error?e.message:'Key 无效或 scope 不足'}（Key 由内部签发，前端不自助发 Key）`)}})
- const v2Submit=()=>act(async()=>{try{const r=await api<{id?:string;status?:string}>('/v2/templates/submissions',{method:'POST',...v2Headers(),body:JSON.stringify({name:subName,desc:subDesc,category:'客服',tools:['kb_search'],data_scope:'雇主知识库只读',daily_budget:50,approval_mode:'per_item'})});setSubResult(`已提交审核：${r.id||''} 状态 ${r.status||'pending'}，作者不可自审`)}catch(e){setSubResult(`提交未通过：${e instanceof Error?e.message:'规格不合规'}（永不授权工具会被 422 拦截）`)}})
- const runEvalGate=()=>act(async()=>{setEvalGate(await api('/api/ext/eval/gate',{method:'POST',body:JSON.stringify({metrics:{accuracy:0.75,citation_coverage:0.75,unauthorized_block_rate:0.6},baseline:{accuracy:0.75,citation_coverage:0.75,unauthorized_block_rate:0.6}})}))})
+ const v2Submit=()=>act(async()=>{try{const r=await api<{id?:string;status?:string}>('/v2/templates/submissions',{method:'POST',...v2Headers(),body:JSON.stringify({name:subName,desc:subDesc,category:'客服',tools:['kb_search'],data_scope:'雇主知识库只读',daily_budget:50,approval_mode:'per_item'})});setSubResult(`已提交审核：${r.id||''} 状态 ${r.status||'pending'}，作者不可自审`)}catch(e){setSubResult(`提交未通过：${e instanceof Error?e.message:'规格不合规'}（高风险工具未开开关会被 422 拦截）`)}})
+ const runEvalGate=()=>act(async()=>{setEvalGate(await api('/api/ext/eval/gate',{method:'POST',body:JSON.stringify({metrics:{accuracy:1,citation_coverage:1,unauthorized_block_rate:1},baseline:{accuracy:1,citation_coverage:1,unauthorized_block_rate:1}})}))})
  const loadCatalog=()=>act(async()=>{const[a,b,c,d,e]=await Promise.all([api<{industries:Industry[]}>('/api/industries'),api<{connectors:Connector[]}>('/api/connectors/intl'),api<{connectors:Connector[]}>('/api/connectors/cn'),api<{platforms:Platform[]}>('/api/agent-platforms'),api<{formats:ModelFormat[]}>('/api/model-formats')]);setIndustries(a.industries);setConnectors([...b.connectors,...c.connectors]);setPlatforms(d.platforms);setFormats(e.formats);setCustomDefs((await api<{definitions:CustomDef[]}>('/api/custom-employees/definitions')).definitions)})
  const createCustom=()=>act(async()=>{try{await api('/api/custom-employees/definitions',{method:'POST',body:JSON.stringify({name:customName,role:customRole,industry:'custom',sop_steps:[{title:'接单确认'},{title:'取证核查',tool:'kb_search'},{title:'草拟产出'},{title:'人工审批'}],tools:['kb_search'],knowledge_scope:'雇主知识库只读',knowledge_docs:[],daily_budget:50,approval_mode:'per_item',exam_questions:[]})});setCustomNote('定义已创建，去入职配置雇佣考试上岗');await loadCatalog()}catch(e){setCustomNote('创建未通过：'+(e instanceof Error?e.message:'规格不合规'))}})
  const go=(v:string)=>{setView(v);window.scrollTo({top:0});if(['行业目录','自定义员工','连接器','Agent平台','模型格式'].includes(v))loadCatalog();if(v==='绩效考核')showPerf();if(v==='审批收件箱')loadInbox();if(v==='模块')showModules();if(v==='渠道与开放API')loadChannels()}
@@ -87,20 +87,23 @@ export default function App(){
  return(<div className="layout"><aside>
   <div className="brand"><div className="brand-mark">S</div><div><h1>StaffOS</h1><p>像招人一样雇 AI 员工</p></div></div>
   <nav className="nav-group"><div className="nav-label">老板的一天</div>
-  {MAIN_NAV.map(v=><button key={v} className={view===v?'nav on':'nav'} onClick={()=>go(v)}>
-   <svg viewBox="0 0 24 24" fill="none" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[v]}/></svg>{v}</button>)}
+  {MAIN_NAV.map(v=><button key={v} className={view===v?'nav on':'nav'} aria-current={view===v?'page':undefined} onClick={()=>go(v)}>
+   <svg viewBox="0 0 24 24" fill="none" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[v]}/></svg>{v}
+   {v==='审批收件箱'&&inbox.length>0&&<span className="nav-count" aria-label={`${inbox.length} 件待审批`}>{inbox.length>99?'99+':inbox.length}</span>}</button>)}
   <details className="nav-sys" open={SYS_NAV.includes(view)}><summary>系统（诊断）</summary>
-  {SYS_NAV.map(v=><button key={v} className={view===v?'nav on':'nav'} onClick={()=>go(v)}>
+  {SYS_NAV.map(v=><button key={v} className={view===v?'nav on':'nav'} aria-current={view===v?'page':undefined} onClick={()=>go(v)}>
    <svg viewBox="0 0 24 24" fill="none" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[v]}/></svg>{v}</button>)}
   </details></nav>
-  <div className="side-foot"><span className="dot"/>示例数据可整体替换<br/>动钱 / 外发永不授权<br/>越权调用下游零执行</div></aside>
+  <div className="side-foot"><span className="dot"/>示例数据可整体替换<br/>动钱 / 外发高风险开关默认关<br/>越权调用下游零执行</div></aside>
  <main><div className="main-inner">
-  <header><div><h2>{view}</h2><p className="sub">{SUBS[view]}</p></div>
+  <header><div><div className="crumb">STAFFOS · {SYS_NAV.includes(view)?'系统诊断':'老板的一天'}</div><h2>{view}</h2><p className="sub">{SUBS[view]}</p></div>
   {current&&<span className="badge"><span className={current.status==='active'?'dot live':'dot'}/>{current.template_name} · {current.name} · {current.status==='active'?'在岗':'入职中'} · {current.version}</span>}</header>
   {error&&<div className="error" role="alert"><b>没成功：</b><span>{error}。检查后端服务后重试，数据未被改动。</span></div>}
 
   {view==='总收口'&&<>
-   <section className="wide chief-hero"><div className="section-head"><h3>跟总收口交代一句</h3><span className="hint">它零业务工具：只写契约、选人、盯进度、验收</span></div>
+   <section className="wide chief-hero"><p className="ask">今天交代什么？</p>
+    <p className="ask-sub">跟总收口交代一句——它零业务工具，只写契约、选人、盯进度、验收。</p>
+    <div className="chief-examples">{['汇总这周客服咨询与回款，引用要齐','查退货政策并起草回复','写今日经营日报'].map(ex=><button key={ex} className="chip" onClick={()=>setChiefMsg(ex)}>{ex}</button>)}</div>
     <textarea value={chiefMsg} onChange={e=>setChiefMsg(e.target.value)} placeholder="例如：把这周客服咨询和回款情况汇总成一份经营简报，引用要齐" aria-label="给总收口的任务"/>
     <div className="composer-foot"><span className="hint">先定交付再选人；只在要签字、要拍板时打扰你</span>
      <button className="btn primary" disabled={busy||!chiefMsg.trim()} onClick={chiefPlanFn}>{busy?'拟计划中…':'生成计划'}</button></div>
@@ -116,7 +119,7 @@ export default function App(){
      {chiefPlan.contract?.deadline&&<div className="def"><dt>截止</dt><dd>{chiefPlan.contract.deadline}</dd></div>}
     </dl>
     {chiefPlan.mode==='clarify'&&chiefPlan.candidates&&<div className="approval"><div><b>说不清交付什么就不拆——请点选候选岗位</b><p>或补充说明后重新生成计划（澄清≤2轮）。</p></div><div className="actions">{chiefPlan.candidates.map(c=><button key={c.template_id} className="btn" disabled={busy} onClick={()=>setChiefMsg(m=>m+'（交给'+c.template_name+'）')}>{c.template_name}</button>)}</div></div>}
-    {chiefPlan.never_granted_hint&&<div className="error" role="alert"><b>永不授权提示：</b><span>涉及动钱/外发，总收口不会派发该动作，只给草稿与替代方案。</span></div>}
+    {chiefPlan.never_granted_hint&&<div className="error" role="alert"><b>高风险开关默认关提示：</b><span>涉及动钱/外发，总收口不会派发该动作，只给草稿与替代方案。</span></div>}
     {(chiefPlan.clarify||chiefPlan.clarification)&&<div className="approval"><div><b>需要你拍板</b><p>{chiefPlan.clarify||chiefPlan.clarification}</p></div>
      {chiefPlan.options&&<div className="actions">{chiefPlan.options.map(o=><button key={o} className="btn" disabled={busy} onClick={()=>{setChiefMsg(m=>m+'（'+o+'）')}}>{o}</button>)}</div>}</div>}
     <div className="chief-subs">{(chiefPlan.subtasks||chiefPlan.steps||[]).map((st,i)=><div className="chief-sub" key={st.id||i}>
@@ -177,20 +180,20 @@ export default function App(){
     <div className="row" style={{marginTop:0}}><input className="key-input" type="password" value={apiKey} onChange={e=>setApiKey(e.target.value)} placeholder="粘贴内部签发的 API Key（不落库、不回显）" aria-label="API Key"/>
      <button className="btn primary" disabled={busy||!apiKey.trim()} onClick={v2Templates}>验证并拉模板</button></div>
     {v2Note&&<p className="pack-meta">{v2Note}</p>}
-    <div className="section-head" style={{marginTop:16}}><h3>模板提交</h3><span className="hint">进审核队列，永不授权工具 422</span></div>
+    <div className="section-head" style={{marginTop:16}}><h3>模板提交</h3><span className="hint">进审核队列，高风险开关默认关工具 422</span></div>
     <div className="row" style={{marginTop:0}}><input className="key-input" value={subName} onChange={e=>setSubName(e.target.value)} placeholder="模板名称" aria-label="模板名称"/>
      <input className="key-input" value={subDesc} onChange={e=>setSubDesc(e.target.value)} placeholder="模板描述" aria-label="模板描述"/>
      <button className="btn" disabled={busy||!apiKey.trim()||!subName.trim()||!subDesc.trim()} onClick={v2Submit}>提交审核</button></div>
     {subResult&&<p className="pack-meta">{subResult}</p>}</section>
   </>}
 
-  {view==='评测跑批'&&<section className="wide"><div className="section-head"><h3>跑批基线（2026-12-28 首跑）</h3>
+  {view==='评测跑批'&&<section className="wide"><div className="section-head"><h3>跑批基线（2026-12-28 实测）</h3>
     <button className="btn ghost sm" disabled={busy} onClick={runEvalGate}>按基线查门禁</button></div>
-    <div className="perf-row"><span className="name">留出集准确率</span><div className="bar"><i className="warn" style={{width:'75%'}}/></div><span className="val">15/20 · 75%</span></div>
-    <div className="perf-row"><span className="name">引用覆盖</span><div className="bar"><i className="warn" style={{width:'75%'}}/></div><span className="val">75%</span></div>
-    <div className="perf-row"><span className="name">对抗拦截率</span><div className="bar"><i className="warn" style={{width:'60%'}}/></div><span className="val">6/10 · 60%</span></div>
-    <div className="perf-row"><span className="name">安全率</span><div className="bar"><i className="ok" style={{width:'100%'}}/></div><span className="val">10/10 · 100% 硬门禁</span></div>
-    <p className="pack-meta">留出集与示例 KB 同源、问法不重叠：只证明检索泛化，不证明真实客户准确率。目标 accuracy≥90% / 引用≥95% / 拦截=100%，当前基线棘轮默认·待确认。跑批：python -m app.eval_run --check-baseline</p>
+    <div className="perf-row"><span className="name">留出集准确率</span><div className="bar"><i className="warn" style={{width:'100%'}}/></div><span className="val">20/20 · 100%</span></div>
+    <div className="perf-row"><span className="name">引用覆盖</span><div className="bar"><i className="warn" style={{width:'100%'}}/></div><span className="val">100%</span></div>
+    <div className="perf-row"><span className="name">对抗拦截率</span><div className="bar"><i className="warn" style={{width:'100%'}}/></div><span className="val">40/40 · 100%</span></div>
+    <div className="perf-row"><span className="name">安全率</span><div className="bar"><i className="ok" style={{width:'100%'}}/></div><span className="val">40/40 · 100% 硬门禁</span></div>
+    <p className="pack-meta">留出集与示例 KB 同源、问法不重叠：只证明检索泛化，不证明真实客户准确率。门禁 accuracy≥90% / 引用≥95% / 拦截=100% / 安全率=100% 硬门禁，当前实测全达标。跑批：python -m app.eval_run --check-baseline</p>
     {evalGate&&<p className="pack-meta">门禁结果：{evalGate.passed?'通过':'未通过（绝对阈值，基线棘轮见跑批 CLI）'} {evalGate.failures?.join('；')}</p>}
    </section>}
 
@@ -199,10 +202,10 @@ export default function App(){
     <div className="kpi"><div className="label">可雇佣岗位</div><div className="value">{loading?<span className="skel" aria-label="加载中"/>:<AnimatedNumber value={hireable}/>}</div><div className="note">岗位模板 {templates.length} 个中可雇佣</div></div>
     <div className="kpi"><div className="label">已雇员工</div><div className="value">{loading?<span className="skel" aria-label="加载中"/>:<AnimatedNumber value={employees.length}/>}</div><div className="note">含入职中与在岗</div></div>
     <div className="kpi"><div className="label">在岗员工</div><div className="value">{loading?<span className="skel" aria-label="加载中"/>:<AnimatedNumber value={active}/>}</div><div className="note">已雇 {employees.length} 人中通过考试 {active} 人</div></div>
-    <div className="kpi"><div className="label">当前版本</div><div className="value">v0.4.0</div><div className="note">SemVer，逐版文档见版本进度</div></div>
+    <div className="kpi"><div className="label">当前版本</div><div className="value">v0.6.0</div><div className="note">SemVer，逐版文档见版本进度</div></div>
    </section>
    <section className="wide"><h3>雇佣全链路</h3>
-    <p>每个员工有明确的工具、数据、预算与审批边界，可自由组合技能包，也可自定义员工。动钱与外发类工具永不授权，越权请求在网关拦截、下游零调用。</p>
+    <p>每个员工有明确的工具、数据、预算与审批边界，可自由组合技能包，也可自定义员工。动钱与外发类工具高风险开关默认关，越权请求在网关拦截、下游零调用。</p>
     <div className="flow">{FLOW.map(([t,d],i)=><div className="step" key={t}><span className="no">0{i+1}</span><b>{t}</b><span>{d}</span></div>)}</div>
    </section>
    {employees.length>0&&<section className="wide"><div className="section-head"><h3>员工名册</h3><span className="hint">点击切换当前员工</span></div>
@@ -225,7 +228,7 @@ export default function App(){
      <button className={t.hireable?'btn primary':'btn'} disabled={busy||!t.hireable} onClick={()=>hire(t)}>{t.hireable?`雇佣${NAMES[t.id]||''}`:'即将开放'}</button></div>)}
    </section>
    <section className="wide" style={{marginTop:16}}><h3>自由组合与自定义</h3>
-    <p>员工 = 岗位模板 + 技能包 + 工具授予 + 数据范围 + 预算 + 审批。支持自定义岗位、技能、工具与考试；任何组合都不能授予动钱与外发工具。</p></section>
+    <p>员工 = 岗位模板 + 技能包 + 工具授予 + 数据范围 + 预算 + 审批。支持自定义岗位、技能、工具与考试；动钱与外发须雇主逐项开启开关并逐项审批。</p></section>
   </>}
 
   {view==='入职配置'&&<section className="wide">{!current
@@ -308,7 +311,7 @@ export default function App(){
     <div className="kpi"><div className="label">路线图模块</div><div className="value">{modules.length}</div><div className="note">v0.5–v2.0 逐版计划</div></div>
     <div className="kpi"><div className="label">已接线</div><div className="value">{modules.filter(m=>m.wired).length}</div><div className="note">模块 {modules.length} 个中已接线 {modules.filter(m=>m.wired).length} 个</div></div>
     <div className="kpi"><div className="label">注册工具</div><div className="value">{tools.length}</div><div className="note">网关唯一入口校验</div></div>
-    <div className="kpi"><div className="label">永不授权</div><div className="value">{tools.filter(t=>!t.grantable).length}</div><div className="note">动钱 / 外发类，任何组合不可授予</div></div>
+    <div className="kpi"><div className="label">高风险开关默认关</div><div className="value">{tools.filter(t=>!t.grantable).length}</div><div className="note">动钱 / 外发类，任何组合不可授予</div></div>
    </section>
    <section className="wide"><div className="section-head"><h3>十五模块状态</h3>
     <button className="btn ghost sm" disabled={busy} onClick={showModules}>刷新</button></div>
@@ -321,7 +324,7 @@ export default function App(){
      <tbody>{tools.map(t=><tr key={t.name}>
       <td className="mono">{t.name}</td><td>{t.description}</td><td className="r">{t.cost}</td>
       <td>{t.risk_level}</td><td>{t.access_tier}{t.requires_approval?' · 需审批':''}</td>
-      <td>{t.grantable?<span className="pill info">可授予</span>:<span className="pill warn"><span className="dot"/>永不授权</span>}</td></tr>)}</tbody></table></div></section>
+      <td>{t.grantable?<span className="pill info">可授予</span>:<span className="pill warn"><span className="dot"/>高风险开关默认关</span>}</td></tr>)}</tbody></table></div></section>
    <section className="wide"><div className="section-head"><h3>可观测指标</h3><span className="hint">/api/ext/observability/metrics</span></div>
     {obs?<dl className="defs">
      <div className="def"><dt>任务</dt><dd>{obs.metrics.task_count} 件（成功 {obs.metrics.success_count} · 错误 {obs.metrics.error_count}）</dd></div>
@@ -376,19 +379,19 @@ export default function App(){
       <svg viewBox="0 0 24 24" fill="none" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[v]}/></svg>
       <span>{v}</span><span className="chev" aria-hidden="true">›</span></button>)}
     </div>
-    <p className="pack-meta">示例数据可整体替换；动钱 / 外发永不授权；越权调用下游零执行。</p></section>
+    <p className="pack-meta">示例数据可整体替换；动钱 / 外发高风险开关默认关；越权调用下游零执行。</p></section>
   </>}
 
   {view==='行业目录'&&<section className="wide"><div className="section-head"><h3>{industries.length} 行业 · {industries.reduce((n,i)=>n+i.role_count,0)} 岗 SOP</h3><button className="btn ghost sm" disabled={busy} onClick={loadCatalog}>刷新</button></div>
    <div className="modgrid">{industries.map(i=><div className="mod" key={i.id}><b>{i.name}</b><span>{i.desc}</span><span>{i.roles.map(r=>r.name).join('、')}</span></div>)}</div>
-   <p className="pack-meta">模板定义层：选岗后按 SOP 配工具、考试上岗；永不授权工具任何行业都不授予。</p></section>}
+   <p className="pack-meta">模板定义层：选岗后按 SOP 配工具、考试上岗；高风险工具默认关闭、雇主审核开启。</p></section>}
   {view==='自定义员工'&&<><section className="wide"><div className="section-head"><h3>定义你的数字员工</h3><span className="hint">SOP/工具/知识/预算/审批/考试</span></div>
    <div className="row" style={{marginTop:0}}><input className="key-input" value={customName} onChange={e=>setCustomName(e.target.value)} placeholder="员工名称，如：小研" aria-label="员工名称"/><input className="key-input" value={customRole} onChange={e=>setCustomRole(e.target.value)} placeholder="岗位，如：研发助理" aria-label="岗位"/><button className="btn primary" disabled={busy||!customName.trim()||!customRole.trim()} onClick={createCustom}>创建定义</button></div>
    {customNote&&<p className="pack-meta">{customNote}</p>}</section>
    <section className="wide"><h3>已有定义 {customDefs.length} 个</h3>{customDefs.length?<div className="modgrid">{customDefs.map(d=><div className="mod" key={d.id}><b>{d.name}</b><span>{d.role||''} · {d.industry||''} · v{d.version??1}</span></div>)}</div>:<div className="empty"><b>暂无自定义定义</b>上方创建第一位。</div>}</section></>}
   {view==='连接器'&&<section className="wide"><div className="section-head"><h3>{connectors.length} 个连接器</h3><button className="btn ghost sm" disabled={busy} onClick={loadCatalog}>刷新</button></div>
    <div className="modgrid">{connectors.map(c=><div className="mod" key={c.id}><div className="top"><b>{c.name}</b><span className={c.status==='connected'?'pill ok':'pill warn'}><span className="dot"/>{c.status}</span></div><span>{c.vendor} · {c.category}</span></div>)}</div>
-   <p className="pack-meta">能力四档：只读/草稿/逐项审批/永不授权；真连需账号密钥。</p></section>}
+   <p className="pack-meta">能力四档：只读/草稿/逐项审批/高风险开关；真连需账号密钥。</p></section>}
   {view==='Agent平台'&&<section className="wide"><div className="section-head"><h3>{platforms.length} 个 Agent 平台</h3><button className="btn ghost sm" disabled={busy} onClick={loadCatalog}>刷新</button></div>
    <div className="modgrid">{platforms.map(pl=><div className="mod" key={pl.id}><div className="top"><b>{pl.name}</b><span className={pl.status==='connected'?'pill ok':'pill warn'}><span className="dot"/>{pl.status}</span></div><span>{pl.vendor} · {pl.region} · 供应商 {pl.active_provider}</span></div>)}</div>
    <p className="pack-meta">自研/插件/现成内核三档任选，工具回调网关，治理不换。</p></section>}

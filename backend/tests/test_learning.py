@@ -29,8 +29,9 @@ def hire_pass(packs=None, employer_id="default"):
         "skill_pack_ids": packs or []}).json()
     # 日预算默认 50，两次金标考试（组合 24 题/次）会耗尽，先调高再考
     client.put(f"/api/employees/{emp['id']}/grants",
-               json={"daily_budget": 500})
-    exam = client.post(f"/api/employees/{emp['id']}/exam").json()
+               json={"daily_budget": 500, "employer_id": employer_id})
+    exam = client.post(f"/api/employees/{emp['id']}/exam",
+                       params={"employer_id": employer_id}).json()
     assert exam["passed"], exam
     return emp
 

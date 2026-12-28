@@ -32,6 +32,7 @@ from . import kernel as kernel_mod
 from . import employee_exam, llm, llm_egress, skill_packs
 KERNEL = kernel_mod.AgentKernel()
 from .approvals import DecideReq, new_approval, prepare_decision
+from .eval.time_saving import compute_time_saving
 from .job_catalog import JOB_INDEX, JOB_TEMPLATES, NEVER_GRANTED, TOOL_COST
 from .store import Store, StoreError
 from .state_support import billing_rows, employee_history, record_model_event, state_lock, write_snapshot
@@ -63,6 +64,9 @@ from .connectors_cn import router as _connectors_cn_router; app.include_router(_
 from .connectors_intl import router as _connectors_intl_router; app.include_router(_connectors_intl_router)
 from .capability_switches import router as _switches_router; app.include_router(_switches_router)
 from .social_connectors import router as _social_router; app.include_router(_social_router)
+from .onboarding import router as _onboarding_router; app.include_router(_onboarding_router)
+from .channel_loop import router as _channel_loop_router; app.include_router(_channel_loop_router)
+from .foreign_borrowing import router as _foreign_router; app.include_router(_foreign_router)
 
 import os as _os
 from fastapi import Request as _Request
@@ -397,6 +401,7 @@ class HireReq(BaseModel):
     skill_pack_ids: list[str] = Field(default_factory=list, max_length=32)
 
 class GrantReq(BaseModel):
+    employer_id: str | None = None
     tools: list[str] | None = None
     daily_budget: int | None = None
     approval_mode: str | None = None  # per_item / session / none
@@ -408,6 +413,7 @@ class TaskReq(BaseModel):
     skill_pack_id: str | None = None
 
 class ToolTryReq(BaseModel):
+    employer_id: str | None = None
     employee_id: str
     tool: str
     idempotency_key: str | None = None
@@ -437,9 +443,15 @@ def _active(emp, composition):
              exam.get("composition_key") == composition.exam_key(emp["grant"]))))
 
 
+def _scope(employer_id: str | None) -> str:
+    """强制隔离口径（圆桌 Top2）：省略 employer_id 只见 default 租户，
+    单租户旧调用零改动，多租户省略不再全量泄漏。"""
+    return employer_id or "default"
+
+
 def _check_employer(owner_employer_id: str, employer_id: str | None) -> None:
-    """雇主归属校验：跨雇主与不存在同返 404，防 IDOR 枚举。未传 employer_id 时兼容旧调用。"""
-    if employer_id is not None and owner_employer_id != employer_id:
+    """雇主归属校验：跨雇主与不存在同返 404，防 IDOR 枚举。"""
+    if owner_employer_id != _scope(employer_id):
         raise HTTPException(404, "不存在")
 
 
@@ -477,16 +489,14 @@ def hire(req: HireReq):
 
 @app.get("/api/employees")
 def employees(employer_id: str | None = None):
-    rows = STATE["employees"].values()
-    if employer_id is not None:
-        rows = [e for e in rows if e.get("employer_id", "default") == employer_id]
+    rows = [e for e in STATE["employees"].values()
+            if e.get("employer_id", "default") == _scope(employer_id)]
     return {"employees": [{"skill_pack_ids": [], **emp} for emp in rows]}
 
 @app.get("/api/tasks")
 def list_tasks(employer_id: str | None = None, employee_id: str | None = None):
-    rows = list(STATE["tasks"].values())
-    if employer_id is not None:
-        rows = [t for t in rows if t.get("employer_id", "default") == employer_id]
+    rows = [t for t in STATE["tasks"].values()
+            if t.get("employer_id", "default") == _scope(employer_id)]
     if employee_id is not None:
         rows = [t for t in rows if t["employee"] == employee_id]
     return {"tasks": rows}
@@ -494,7 +504,7 @@ def list_tasks(employer_id: str | None = None, employee_id: str | None = None):
 @app.put("/api/employees/{emp_id}/grants")
 def set_grants(emp_id: str, req: GrantReq):
     with state_lock:
-        emp = STATE["employees"].get(emp_id) or _404()
+        emp = _employee_or_404(emp_id, req.employer_id)
         try:
             composition = _composition(emp)
         except ValueError as error:
@@ -542,10 +552,10 @@ def set_grants(emp_id: str, req: GrantReq):
         return emp
 
 @app.post("/api/employees/{emp_id}/exam")
-def exam(emp_id: str):
+def exam(emp_id: str, employer_id: str | None = None):
     # 金标都是本地适配；在同一锁内跑完，配置不能在判卷中途漂移。
     with state_lock:
-        emp = STATE["employees"].get(emp_id) or _404()
+        emp = _employee_or_404(emp_id, employer_id)
         try:
             composition = _composition(emp)
         except ValueError as error:
@@ -601,9 +611,7 @@ ORDER_RE = re.compile(r"SO\d{4}", re.I)
 @app.post("/api/tasks")
 def create_task(req: TaskReq, request: _Request):
     with state_lock:
-        emp = STATE["employees"].get(req.employee_id) or _404()
-        if req.employer_id is not None and emp.get("employer_id", "default") != req.employer_id:
-            _404()  # 跨雇主与不存在同码，防 IDOR 枚举
+        emp = _employee_or_404(req.employee_id, req.employer_id)
         try:
             composition = _composition(emp)
         except ValueError as error:
@@ -746,15 +754,14 @@ def create_task(req: TaskReq, request: _Request):
 @app.post("/api/approvals/{approval_id}/decide")
 def decide(approval_id: str, req: DecideReq):
     with state_lock:
-        if req.employer_id is not None:
-            approval = STATE["approvals"].get(approval_id)
-            task0 = STATE["tasks"].get(approval["task"]) if approval else None
-            owner = None
-            if task0:
-                owner = task0.get("employer_id") or STATE["employees"].get(
-                    task0["employee"], {}).get("employer_id", "default")
-            if owner != req.employer_id:
-                raise HTTPException(404, "审批不存在")
+        approval = STATE["approvals"].get(approval_id)
+        task0 = STATE["tasks"].get(approval["task"]) if approval else None
+        owner = None
+        if task0:
+            owner = task0.get("employer_id") or STATE["employees"].get(
+                task0["employee"], {}).get("employer_id", "default")
+        if owner != _scope(req.employer_id):
+            raise HTTPException(404, "审批不存在")
         snapshot, decision, task = prepare_decision(STATE, approval_id, req)
         history = employee_history(STATE)
         try:
@@ -768,7 +775,7 @@ def decide(approval_id: str, req: DecideReq):
 @app.post("/api/tools/try")
 def try_tool(req: ToolTryReq):
     """雇主可实测：让员工尝试任意工具，看网关是否拦截。"""
-    emp = STATE["employees"].get(req.employee_id) or _404()
+    emp = _employee_or_404(req.employee_id, req.employer_id)
     try:
         gateway_call(emp, req.tool, lambda: "executed", idempotency_key=req.idempotency_key, approved=req.approved)
         return {"tool": req.tool, "result": "executed", "downstream_delta": 1}
@@ -780,7 +787,7 @@ def performance(emp_id: str, employer_id: str | None = None):
     with state_lock:
         emp = _employee_or_404(emp_id, employer_id)
         history = employee_history(STATE)
-        tasks = history.tasks.get(emp_id, {}).values()
+        tasks = list(history.tasks.get(emp_id, {}).values())
         delivered = [t for t in tasks if t["status"] == "delivered"]
         edited = sum(1 for t in delivered if t.get("human_edited"))
         return {
@@ -791,13 +798,17 @@ def performance(emp_id: str, employer_id: str | None = None):
             "grant_blocked": history.blocked[emp_id], "credits_used": history.credits[emp_id],
             "daily_budget": emp["grant"]["daily_budget"],
             "downstream_calls": STATE["downstream_calls"],
+            # 省时净值口径：毛省时扣审/改/发，参数默认·待确认（见 eval/time_saving.py）
+            "time_saving": compute_time_saving(
+                tasks, [a for a in STATE["approvals"].values()
+                        if a.get("task") in {t["id"] for t in tasks}]),
         }
 
 
 @app.post("/api/employees/{emp_id}/train")
-def train(emp_id: str):
+def train(emp_id: str, employer_id: str | None = None):
     with state_lock:
-        emp = STATE["employees"].get(emp_id) or _404()
+        emp = _employee_or_404(emp_id, employer_id)
         tasks = [t for t in STATE["tasks"].values() if t["employee"] == emp_id]
         badcases = []
         for t in tasks:
@@ -814,10 +825,10 @@ def train(emp_id: str):
                 "suggestion": "补金标与知识库后重跑考试升级" if badcases else "暂无 Badcase，保持现版本"}
 
 @app.post("/api/employees/{emp_id}/upgrade")
-def upgrade(emp_id: str):
-    emp = STATE["employees"].get(emp_id) or _404()
+def upgrade(emp_id: str, employer_id: str | None = None):
+    emp = _employee_or_404(emp_id, employer_id)
     old_version = emp["version"]
-    result = exam(emp_id)
+    result = exam(emp_id, employer_id)
     with state_lock:
         if not result["passed"]:
             emp["version"] = old_version
@@ -833,20 +844,17 @@ def upgrade(emp_id: str):
 @app.get("/api/billing")
 def billing(employer_id: str | None = None):
     rows = billing_rows(STATE)
-    if employer_id is not None:
-        owned = {e["id"] for e in STATE["employees"].values()
-                 if e.get("employer_id", "default") == employer_id}
-        rows = [r for r in rows if r["employee"] in owned]
+    owned = {e["id"] for e in STATE["employees"].values()
+             if e.get("employer_id", "default") == _scope(employer_id)}
+    rows = [r for r in rows if r["employee"] in owned]
     return {"rows": rows, "note": "计费台账只记账，单价为示例，不真实收款"}
 
 @app.get("/api/audit")
 def audit_log(limit: int = 50, employer_id: str | None = None):
-    events = STATE["audit"]
-    if employer_id is not None:
-        owned = {e["id"] for e in STATE["employees"].values()
-                 if e.get("employer_id", "default") == employer_id}
-        # 无 employee 归属的事件无法归到雇主，过滤时不返回，避免跨雇主泄漏
-        events = [e for e in events if e.get("employee") in owned]
+    owned = {e["id"] for e in STATE["employees"].values()
+             if e.get("employer_id", "default") == _scope(employer_id)}
+    # 无 employee 归属的事件无法归到雇主，不返回，避免跨雇主泄漏
+    events = [e for e in STATE["audit"] if e.get("employee") in owned]
     return {"events": events[-limit:]}
 
 

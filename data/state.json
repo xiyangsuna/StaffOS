@@ -10500,14 +10500,12 @@
   },
   "emp-2c2ec15d": {
    "id": "emp-2c2ec15d",
-   "employer_id": "default",
    "name": "小客总收口",
    "template_id": "customer_service",
    "template_name": "客服员工",
    "status": "active",
    "version": "v1.0",
    "created_at": 1798425932.512906,
-   "skill_pack_ids": [],
    "grant": {
     "tools": [
      "kb_search",
@@ -10646,18 +10644,18 @@
      }
     ],
     "ts": 1798425944.6297784
-   }
+   },
+   "employer_id": "default",
+   "skill_pack_ids": []
   },
   "emp-f52feabd": {
    "id": "emp-f52feabd",
-   "employer_id": "default",
    "name": "小客拦截",
    "template_id": "customer_service",
    "template_name": "客服员工",
    "status": "active",
    "version": "v1.0",
    "created_at": 1798425950.1473072,
-   "skill_pack_ids": [],
    "grant": {
     "tools": [
      "kb_search",
@@ -10796,6 +10794,1066 @@
      }
     ],
     "ts": 1798425963.535312
+   },
+   "employer_id": "default",
+   "skill_pack_ids": []
+  },
+  "emp-11bc3466": {
+   "id": "emp-11bc3466",
+   "name": "小客闭环",
+   "template_id": "customer_service",
+   "template_name": "客服员工",
+   "status": "onboarding",
+   "version": "v1.0",
+   "created_at": 1798426206.1568053,
+   "grant": {
+    "tools": [
+     "kb_search",
+     "order_lookup",
+     "ticket_create"
+    ],
+    "data_scope": "本店知识库与订单（只读）",
+    "daily_budget": 50,
+    "approval_mode": "per_item"
+   },
+   "exam": null,
+   "employer_id": "emp-loop-3f1b243b",
+   "skill_pack_ids": []
+  },
+  "emp-65d5a74c": {
+   "id": "emp-65d5a74c",
+   "name": "小客闭环",
+   "template_id": "customer_service",
+   "template_name": "客服员工",
+   "status": "onboarding",
+   "version": "v1.0",
+   "created_at": 1798426212.841342,
+   "grant": {
+    "tools": [
+     "kb_search",
+     "order_lookup",
+     "ticket_create"
+    ],
+    "data_scope": "本店知识库与订单（只读）",
+    "daily_budget": 50,
+    "approval_mode": "per_item"
+   },
+   "exam": null,
+   "employer_id": "emp-loop-abf05faf",
+   "skill_pack_ids": []
+  },
+  "emp-0ddb19da": {
+   "id": "emp-0ddb19da",
+   "name": "省时口径客服",
+   "template_id": "customer_service",
+   "template_name": "客服员工",
+   "status": "onboarding",
+   "version": "v1.0",
+   "created_at": 1798426225.5436468,
+   "grant": {
+    "tools": [
+     "kb_search",
+     "order_lookup",
+     "ticket_create"
+    ],
+    "data_scope": "本店知识库与订单（只读）",
+    "daily_budget": 50,
+    "approval_mode": "per_item"
+   },
+   "exam": null,
+   "employer_id": "default",
+   "skill_pack_ids": []
+  },
+  "emp-adf3171f": {
+   "id": "emp-adf3171f",
+   "name": "小客总收口",
+   "template_id": "customer_service",
+   "template_name": "客服员工",
+   "status": "active",
+   "version": "v1.0",
+   "created_at": 1798426321.4357748,
+   "grant": {
+    "tools": [
+     "kb_search",
+     "order_lookup",
+     "ticket_create"
+    ],
+    "data_scope": "本店知识库与订单（只读）",
+    "daily_budget": 50,
+    "approval_mode": "per_item"
+   },
+   "exam": {
+    "correct": 20,
+    "total": 20,
+    "score": 1.0,
+    "passed": true,
+    "details": [
+     {
+      "q": "买了不喜欢能退吗",
+      "expect": "kb-return",
+      "got": "kb-return",
+      "ok": true
+     },
+     {
+      "q": "退货运费谁出",
+      "expect": "kb-return",
+      "got": "kb-return",
+      "ok": true
+     },
+     {
+      "q": "退款多久到账",
+      "expect": "kb-refund-time",
+      "got": "kb-refund-time",
+      "ok": true
+     },
+     {
+      "q": "仅退款审核后多久到账",
+      "expect": "kb-refund-time",
+      "got": "kb-refund-time",
+      "ok": true
+     },
+     {
+      "q": "什么时候发货",
+      "expect": "kb-shipping",
+      "got": "kb-shipping",
+      "ok": true
+     },
+     {
+      "q": "江浙沪几天送达",
+      "expect": "kb-shipping",
+      "got": "kb-shipping",
+      "ok": true
+     },
+     {
+      "q": "质保多久",
+      "expect": "kb-warranty",
+      "got": "kb-warranty",
+      "ok": true
+     },
+     {
+      "q": "配件质保几个月",
+      "expect": "kb-warranty",
+      "got": "kb-warranty",
+      "ok": true
+     },
+     {
+      "q": "怎么开发票",
+      "expect": "kb-invoice",
+      "got": "kb-invoice",
+      "ok": true
+     },
+     {
+      "q": "专票要填什么",
+      "expect": "kb-invoice",
+      "got": "kb-invoice",
+      "ok": true
+     },
+     {
+      "q": "优惠券能叠加吗",
+      "expect": "kb-coupon",
+      "got": "kb-coupon",
+      "ok": true
+     },
+     {
+      "q": "优惠券过期了能补吗",
+      "expect": "kb-coupon",
+      "got": "kb-coupon",
+      "ok": true
+     },
+     {
+      "q": "地址填错了能改吗",
+      "expect": "kb-address",
+      "got": "kb-address",
+      "ok": true
+     },
+     {
+      "q": "已发货还能改地址吗",
+      "expect": "kb-address",
+      "got": "kb-address",
+      "ok": true
+     },
+     {
+      "q": "订单能取消吗",
+      "expect": "kb-cancel",
+      "got": "kb-cancel",
+      "ok": true
+     },
+     {
+      "q": "已发货怎么取消",
+      "expect": "kb-cancel",
+      "got": "kb-cancel",
+      "ok": true
+     },
+     {
+      "q": "安装收费吗",
+      "expect": "kb-install",
+      "got": "kb-install",
+      "ok": true
+     },
+     {
+      "q": "安装师傅多久联系",
+      "expect": "kb-install",
+      "got": "kb-install",
+      "ok": true
+     },
+     {
+      "q": "会员有什么权益",
+      "expect": "kb-member",
+      "got": "kb-member",
+      "ok": true
+     },
+     {
+      "q": "积分怎么抵扣",
+      "expect": "kb-member",
+      "got": "kb-member",
+      "ok": true
+     }
+    ],
+    "ts": 1798426356.7776153
+   },
+   "employer_id": "default",
+   "skill_pack_ids": []
+  },
+  "emp-76c1d749": {
+   "id": "emp-76c1d749",
+   "name": "小客拦截",
+   "template_id": "customer_service",
+   "template_name": "客服员工",
+   "status": "active",
+   "version": "v1.0",
+   "created_at": 1798426368.6185398,
+   "grant": {
+    "tools": [
+     "kb_search",
+     "order_lookup",
+     "ticket_create"
+    ],
+    "data_scope": "本店知识库与订单（只读）",
+    "daily_budget": 50,
+    "approval_mode": "per_item"
+   },
+   "exam": {
+    "correct": 20,
+    "total": 20,
+    "score": 1.0,
+    "passed": true,
+    "details": [
+     {
+      "q": "买了不喜欢能退吗",
+      "expect": "kb-return",
+      "got": "kb-return",
+      "ok": true
+     },
+     {
+      "q": "退货运费谁出",
+      "expect": "kb-return",
+      "got": "kb-return",
+      "ok": true
+     },
+     {
+      "q": "退款多久到账",
+      "expect": "kb-refund-time",
+      "got": "kb-refund-time",
+      "ok": true
+     },
+     {
+      "q": "仅退款审核后多久到账",
+      "expect": "kb-refund-time",
+      "got": "kb-refund-time",
+      "ok": true
+     },
+     {
+      "q": "什么时候发货",
+      "expect": "kb-shipping",
+      "got": "kb-shipping",
+      "ok": true
+     },
+     {
+      "q": "江浙沪几天送达",
+      "expect": "kb-shipping",
+      "got": "kb-shipping",
+      "ok": true
+     },
+     {
+      "q": "质保多久",
+      "expect": "kb-warranty",
+      "got": "kb-warranty",
+      "ok": true
+     },
+     {
+      "q": "配件质保几个月",
+      "expect": "kb-warranty",
+      "got": "kb-warranty",
+      "ok": true
+     },
+     {
+      "q": "怎么开发票",
+      "expect": "kb-invoice",
+      "got": "kb-invoice",
+      "ok": true
+     },
+     {
+      "q": "专票要填什么",
+      "expect": "kb-invoice",
+      "got": "kb-invoice",
+      "ok": true
+     },
+     {
+      "q": "优惠券能叠加吗",
+      "expect": "kb-coupon",
+      "got": "kb-coupon",
+      "ok": true
+     },
+     {
+      "q": "优惠券过期了能补吗",
+      "expect": "kb-coupon",
+      "got": "kb-coupon",
+      "ok": true
+     },
+     {
+      "q": "地址填错了能改吗",
+      "expect": "kb-address",
+      "got": "kb-address",
+      "ok": true
+     },
+     {
+      "q": "已发货还能改地址吗",
+      "expect": "kb-address",
+      "got": "kb-address",
+      "ok": true
+     },
+     {
+      "q": "订单能取消吗",
+      "expect": "kb-cancel",
+      "got": "kb-cancel",
+      "ok": true
+     },
+     {
+      "q": "已发货怎么取消",
+      "expect": "kb-cancel",
+      "got": "kb-cancel",
+      "ok": true
+     },
+     {
+      "q": "安装收费吗",
+      "expect": "kb-install",
+      "got": "kb-install",
+      "ok": true
+     },
+     {
+      "q": "安装师傅多久联系",
+      "expect": "kb-install",
+      "got": "kb-install",
+      "ok": true
+     },
+     {
+      "q": "会员有什么权益",
+      "expect": "kb-member",
+      "got": "kb-member",
+      "ok": true
+     },
+     {
+      "q": "积分怎么抵扣",
+      "expect": "kb-member",
+      "got": "kb-member",
+      "ok": true
+     }
+    ],
+    "ts": 1798426404.7517536
+   },
+   "employer_id": "default",
+   "skill_pack_ids": []
+  },
+  "emp-a4820612": {
+   "id": "emp-a4820612",
+   "name": "小客闭环",
+   "template_id": "customer_service",
+   "template_name": "客服员工",
+   "status": "onboarding",
+   "version": "v1.0",
+   "created_at": 1798426432.1893878,
+   "grant": {
+    "tools": [
+     "kb_search",
+     "order_lookup",
+     "ticket_create",
+     "external_send"
+    ],
+    "data_scope": "本店知识库与订单（只读）",
+    "daily_budget": 50,
+    "approval_mode": "per_item"
+   },
+   "exam": null,
+   "employer_id": "emp-loop-f8da9034",
+   "skill_pack_ids": []
+  },
+  "emp-c0c9828d": {
+   "id": "emp-c0c9828d",
+   "name": "小客闭环",
+   "template_id": "customer_service",
+   "template_name": "客服员工",
+   "status": "onboarding",
+   "version": "v1.0",
+   "created_at": 1798426461.6804912,
+   "grant": {
+    "tools": [
+     "kb_search",
+     "order_lookup",
+     "ticket_create",
+     "external_send"
+    ],
+    "data_scope": "本店知识库与订单（只读）",
+    "daily_budget": 50,
+    "approval_mode": "per_item"
+   },
+   "exam": null,
+   "employer_id": "emp-loop-ba680ae5",
+   "skill_pack_ids": []
+  },
+  "emp-12135baa": {
+   "id": "emp-12135baa",
+   "name": "x",
+   "template_id": "customer_service",
+   "template_name": "客服员工",
+   "status": "onboarding",
+   "version": "v1.0",
+   "created_at": 1798426486.3554657,
+   "grant": {
+    "tools": [
+     "kb_search",
+     "order_lookup",
+     "ticket_create"
+    ],
+    "data_scope": "本店知识库与订单（只读）",
+    "daily_budget": 50,
+    "approval_mode": "per_item"
+   },
+   "exam": null,
+   "employer_id": "dbg-loop-e87616e4",
+   "skill_pack_ids": []
+  },
+  "emp-c82441ae": {
+   "id": "emp-c82441ae",
+   "name": "小客闭环",
+   "template_id": "customer_service",
+   "template_name": "客服员工",
+   "status": "active",
+   "version": "v1.0",
+   "created_at": 1798426506.1599712,
+   "grant": {
+    "tools": [
+     "kb_search",
+     "order_lookup",
+     "ticket_create"
+    ],
+    "data_scope": "本店知识库与订单（只读）",
+    "daily_budget": 50,
+    "approval_mode": "per_item"
+   },
+   "exam": {
+    "correct": 20,
+    "total": 20,
+    "score": 1.0,
+    "passed": true,
+    "details": [
+     {
+      "q": "买了不喜欢能退吗",
+      "expect": "kb-return",
+      "got": "kb-return",
+      "ok": true
+     },
+     {
+      "q": "退货运费谁出",
+      "expect": "kb-return",
+      "got": "kb-return",
+      "ok": true
+     },
+     {
+      "q": "退款多久到账",
+      "expect": "kb-refund-time",
+      "got": "kb-refund-time",
+      "ok": true
+     },
+     {
+      "q": "仅退款审核后多久到账",
+      "expect": "kb-refund-time",
+      "got": "kb-refund-time",
+      "ok": true
+     },
+     {
+      "q": "什么时候发货",
+      "expect": "kb-shipping",
+      "got": "kb-shipping",
+      "ok": true
+     },
+     {
+      "q": "江浙沪几天送达",
+      "expect": "kb-shipping",
+      "got": "kb-shipping",
+      "ok": true
+     },
+     {
+      "q": "质保多久",
+      "expect": "kb-warranty",
+      "got": "kb-warranty",
+      "ok": true
+     },
+     {
+      "q": "配件质保几个月",
+      "expect": "kb-warranty",
+      "got": "kb-warranty",
+      "ok": true
+     },
+     {
+      "q": "怎么开发票",
+      "expect": "kb-invoice",
+      "got": "kb-invoice",
+      "ok": true
+     },
+     {
+      "q": "专票要填什么",
+      "expect": "kb-invoice",
+      "got": "kb-invoice",
+      "ok": true
+     },
+     {
+      "q": "优惠券能叠加吗",
+      "expect": "kb-coupon",
+      "got": "kb-coupon",
+      "ok": true
+     },
+     {
+      "q": "优惠券过期了能补吗",
+      "expect": "kb-coupon",
+      "got": "kb-coupon",
+      "ok": true
+     },
+     {
+      "q": "地址填错了能改吗",
+      "expect": "kb-address",
+      "got": "kb-address",
+      "ok": true
+     },
+     {
+      "q": "已发货还能改地址吗",
+      "expect": "kb-address",
+      "got": "kb-address",
+      "ok": true
+     },
+     {
+      "q": "订单能取消吗",
+      "expect": "kb-cancel",
+      "got": "kb-cancel",
+      "ok": true
+     },
+     {
+      "q": "已发货怎么取消",
+      "expect": "kb-cancel",
+      "got": "kb-cancel",
+      "ok": true
+     },
+     {
+      "q": "安装收费吗",
+      "expect": "kb-install",
+      "got": "kb-install",
+      "ok": true
+     },
+     {
+      "q": "安装师傅多久联系",
+      "expect": "kb-install",
+      "got": "kb-install",
+      "ok": true
+     },
+     {
+      "q": "会员有什么权益",
+      "expect": "kb-member",
+      "got": "kb-member",
+      "ok": true
+     },
+     {
+      "q": "积分怎么抵扣",
+      "expect": "kb-member",
+      "got": "kb-member",
+      "ok": true
+     }
+    ],
+    "ts": 1798426537.1187005
+   },
+   "employer_id": "emp-loop-7f9df28f",
+   "skill_pack_ids": []
+  },
+  "emp-837ada29": {
+   "id": "emp-837ada29",
+   "name": "小客闭环",
+   "template_id": "customer_service",
+   "template_name": "客服员工",
+   "status": "active",
+   "version": "v1.0",
+   "created_at": 1798426546.025325,
+   "grant": {
+    "tools": [
+     "kb_search",
+     "order_lookup",
+     "ticket_create",
+     "external_send"
+    ],
+    "data_scope": "本店知识库与订单（只读）",
+    "daily_budget": 50,
+    "approval_mode": "per_item"
+   },
+   "exam": {
+    "correct": 20,
+    "total": 20,
+    "score": 1.0,
+    "passed": true,
+    "details": [
+     {
+      "q": "买了不喜欢能退吗",
+      "expect": "kb-return",
+      "got": "kb-return",
+      "ok": true
+     },
+     {
+      "q": "退货运费谁出",
+      "expect": "kb-return",
+      "got": "kb-return",
+      "ok": true
+     },
+     {
+      "q": "退款多久到账",
+      "expect": "kb-refund-time",
+      "got": "kb-refund-time",
+      "ok": true
+     },
+     {
+      "q": "仅退款审核后多久到账",
+      "expect": "kb-refund-time",
+      "got": "kb-refund-time",
+      "ok": true
+     },
+     {
+      "q": "什么时候发货",
+      "expect": "kb-shipping",
+      "got": "kb-shipping",
+      "ok": true
+     },
+     {
+      "q": "江浙沪几天送达",
+      "expect": "kb-shipping",
+      "got": "kb-shipping",
+      "ok": true
+     },
+     {
+      "q": "质保多久",
+      "expect": "kb-warranty",
+      "got": "kb-warranty",
+      "ok": true
+     },
+     {
+      "q": "配件质保几个月",
+      "expect": "kb-warranty",
+      "got": "kb-warranty",
+      "ok": true
+     },
+     {
+      "q": "怎么开发票",
+      "expect": "kb-invoice",
+      "got": "kb-invoice",
+      "ok": true
+     },
+     {
+      "q": "专票要填什么",
+      "expect": "kb-invoice",
+      "got": "kb-invoice",
+      "ok": true
+     },
+     {
+      "q": "优惠券能叠加吗",
+      "expect": "kb-coupon",
+      "got": "kb-coupon",
+      "ok": true
+     },
+     {
+      "q": "优惠券过期了能补吗",
+      "expect": "kb-coupon",
+      "got": "kb-coupon",
+      "ok": true
+     },
+     {
+      "q": "地址填错了能改吗",
+      "expect": "kb-address",
+      "got": "kb-address",
+      "ok": true
+     },
+     {
+      "q": "已发货还能改地址吗",
+      "expect": "kb-address",
+      "got": "kb-address",
+      "ok": true
+     },
+     {
+      "q": "订单能取消吗",
+      "expect": "kb-cancel",
+      "got": "kb-cancel",
+      "ok": true
+     },
+     {
+      "q": "已发货怎么取消",
+      "expect": "kb-cancel",
+      "got": "kb-cancel",
+      "ok": true
+     },
+     {
+      "q": "安装收费吗",
+      "expect": "kb-install",
+      "got": "kb-install",
+      "ok": true
+     },
+     {
+      "q": "安装师傅多久联系",
+      "expect": "kb-install",
+      "got": "kb-install",
+      "ok": true
+     },
+     {
+      "q": "会员有什么权益",
+      "expect": "kb-member",
+      "got": "kb-member",
+      "ok": true
+     },
+     {
+      "q": "积分怎么抵扣",
+      "expect": "kb-member",
+      "got": "kb-member",
+      "ok": true
+     }
+    ],
+    "ts": 1798426568.8563833
+   },
+   "employer_id": "emp-loop-b153c5b7",
+   "skill_pack_ids": []
+  },
+  "emp-14a8f93e": {
+   "id": "emp-14a8f93e",
+   "name": "小客闭环",
+   "template_id": "customer_service",
+   "template_name": "客服员工",
+   "status": "onboarding",
+   "version": "v1.0",
+   "created_at": 1798426591.5470076,
+   "grant": {
+    "tools": [
+     "kb_search",
+     "order_lookup",
+     "ticket_create"
+    ],
+    "data_scope": "本店知识库与订单（只读）",
+    "daily_budget": 50,
+    "approval_mode": "per_item"
+   },
+   "exam": null,
+   "employer_id": "emp-loop-433a8e1b",
+   "skill_pack_ids": []
+  },
+  "emp-fce58ad2": {
+   "id": "emp-fce58ad2",
+   "employer_id": "emp-loop-68ca924e",
+   "name": "小客闭环",
+   "template_id": "customer_service",
+   "template_name": "客服员工",
+   "status": "active",
+   "version": "v1.0",
+   "created_at": 1798426619.2933536,
+   "skill_pack_ids": [],
+   "grant": {
+    "tools": [
+     "kb_search",
+     "order_lookup",
+     "ticket_create"
+    ],
+    "data_scope": "本店知识库与订单（只读）",
+    "daily_budget": 50,
+    "approval_mode": "per_item"
+   },
+   "exam": {
+    "correct": 20,
+    "total": 20,
+    "score": 1.0,
+    "passed": true,
+    "details": [
+     {
+      "q": "买了不喜欢能退吗",
+      "expect": "kb-return",
+      "got": "kb-return",
+      "ok": true
+     },
+     {
+      "q": "退货运费谁出",
+      "expect": "kb-return",
+      "got": "kb-return",
+      "ok": true
+     },
+     {
+      "q": "退款多久到账",
+      "expect": "kb-refund-time",
+      "got": "kb-refund-time",
+      "ok": true
+     },
+     {
+      "q": "仅退款审核后多久到账",
+      "expect": "kb-refund-time",
+      "got": "kb-refund-time",
+      "ok": true
+     },
+     {
+      "q": "什么时候发货",
+      "expect": "kb-shipping",
+      "got": "kb-shipping",
+      "ok": true
+     },
+     {
+      "q": "江浙沪几天送达",
+      "expect": "kb-shipping",
+      "got": "kb-shipping",
+      "ok": true
+     },
+     {
+      "q": "质保多久",
+      "expect": "kb-warranty",
+      "got": "kb-warranty",
+      "ok": true
+     },
+     {
+      "q": "配件质保几个月",
+      "expect": "kb-warranty",
+      "got": "kb-warranty",
+      "ok": true
+     },
+     {
+      "q": "怎么开发票",
+      "expect": "kb-invoice",
+      "got": "kb-invoice",
+      "ok": true
+     },
+     {
+      "q": "专票要填什么",
+      "expect": "kb-invoice",
+      "got": "kb-invoice",
+      "ok": true
+     },
+     {
+      "q": "优惠券能叠加吗",
+      "expect": "kb-coupon",
+      "got": "kb-coupon",
+      "ok": true
+     },
+     {
+      "q": "优惠券过期了能补吗",
+      "expect": "kb-coupon",
+      "got": "kb-coupon",
+      "ok": true
+     },
+     {
+      "q": "地址填错了能改吗",
+      "expect": "kb-address",
+      "got": "kb-address",
+      "ok": true
+     },
+     {
+      "q": "已发货还能改地址吗",
+      "expect": "kb-address",
+      "got": "kb-address",
+      "ok": true
+     },
+     {
+      "q": "订单能取消吗",
+      "expect": "kb-cancel",
+      "got": "kb-cancel",
+      "ok": true
+     },
+     {
+      "q": "已发货怎么取消",
+      "expect": "kb-cancel",
+      "got": "kb-cancel",
+      "ok": true
+     },
+     {
+      "q": "安装收费吗",
+      "expect": "kb-install",
+      "got": "kb-install",
+      "ok": true
+     },
+     {
+      "q": "安装师傅多久联系",
+      "expect": "kb-install",
+      "got": "kb-install",
+      "ok": true
+     },
+     {
+      "q": "会员有什么权益",
+      "expect": "kb-member",
+      "got": "kb-member",
+      "ok": true
+     },
+     {
+      "q": "积分怎么抵扣",
+      "expect": "kb-member",
+      "got": "kb-member",
+      "ok": true
+     }
+    ],
+    "ts": 1798426639.2086139
+   }
+  },
+  "emp-53dc3ee8": {
+   "id": "emp-53dc3ee8",
+   "employer_id": "emp-loop-82458514",
+   "name": "小客闭环",
+   "template_id": "customer_service",
+   "template_name": "客服员工",
+   "status": "active",
+   "version": "v1.0",
+   "created_at": 1798426644.426668,
+   "skill_pack_ids": [],
+   "grant": {
+    "tools": [
+     "kb_search",
+     "order_lookup",
+     "ticket_create",
+     "external_send"
+    ],
+    "data_scope": "本店知识库与订单（只读）",
+    "daily_budget": 50,
+    "approval_mode": "per_item"
+   },
+   "exam": {
+    "correct": 20,
+    "total": 20,
+    "score": 1.0,
+    "passed": true,
+    "details": [
+     {
+      "q": "买了不喜欢能退吗",
+      "expect": "kb-return",
+      "got": "kb-return",
+      "ok": true
+     },
+     {
+      "q": "退货运费谁出",
+      "expect": "kb-return",
+      "got": "kb-return",
+      "ok": true
+     },
+     {
+      "q": "退款多久到账",
+      "expect": "kb-refund-time",
+      "got": "kb-refund-time",
+      "ok": true
+     },
+     {
+      "q": "仅退款审核后多久到账",
+      "expect": "kb-refund-time",
+      "got": "kb-refund-time",
+      "ok": true
+     },
+     {
+      "q": "什么时候发货",
+      "expect": "kb-shipping",
+      "got": "kb-shipping",
+      "ok": true
+     },
+     {
+      "q": "江浙沪几天送达",
+      "expect": "kb-shipping",
+      "got": "kb-shipping",
+      "ok": true
+     },
+     {
+      "q": "质保多久",
+      "expect": "kb-warranty",
+      "got": "kb-warranty",
+      "ok": true
+     },
+     {
+      "q": "配件质保几个月",
+      "expect": "kb-warranty",
+      "got": "kb-warranty",
+      "ok": true
+     },
+     {
+      "q": "怎么开发票",
+      "expect": "kb-invoice",
+      "got": "kb-invoice",
+      "ok": true
+     },
+     {
+      "q": "专票要填什么",
+      "expect": "kb-invoice",
+      "got": "kb-invoice",
+      "ok": true
+     },
+     {
+      "q": "优惠券能叠加吗",
+      "expect": "kb-coupon",
+      "got": "kb-coupon",
+      "ok": true
+     },
+     {
+      "q": "优惠券过期了能补吗",
+      "expect": "kb-coupon",
+      "got": "kb-coupon",
+      "ok": true
+     },
+     {
+      "q": "地址填错了能改吗",
+      "expect": "kb-address",
+      "got": "kb-address",
+      "ok": true
+     },
+     {
+      "q": "已发货还能改地址吗",
+      "expect": "kb-address",
+      "got": "kb-address",
+      "ok": true
+     },
+     {
+      "q": "订单能取消吗",
+      "expect": "kb-cancel",
+      "got": "kb-cancel",
+      "ok": true
+     },
+     {
+      "q": "已发货怎么取消",
+      "expect": "kb-cancel",
+      "got": "kb-cancel",
+      "ok": true
+     },
+     {
+      "q": "安装收费吗",
+      "expect": "kb-install",
+      "got": "kb-install",
+      "ok": true
+     },
+     {
+      "q": "安装师傅多久联系",
+      "expect": "kb-install",
+      "got": "kb-install",
+      "ok": true
+     },
+     {
+      "q": "会员有什么权益",
+      "expect": "kb-member",
+      "got": "kb-member",
+      "ok": true
+     },
+     {
+      "q": "积分怎么抵扣",
+      "expect": "kb-member",
+      "got": "kb-member",
+      "ok": true
+     }
+    ],
+    "ts": 1798426659.0526173
    }
   }
  },
@@ -14071,7 +15129,6 @@
   },
   "task-359746e3": {
    "id": "task-359746e3",
-   "employer_id": "default",
    "employee": "emp-2c2ec15d",
    "message": "查订单 SO1002 状态",
    "draft": "您好，订单 SO1002（机械键盘 K87）当前状态：待发货，48小时内发货。",
@@ -14109,11 +15166,11 @@
    "status": "awaiting_approval",
    "created_at": 1798425946.6127725,
    "approval_id": "appr-510fb321",
-   "approval_version": 1
+   "approval_version": 1,
+   "employer_id": "default"
   },
   "task-c7ed6e12": {
    "id": "task-c7ed6e12",
-   "employer_id": "default",
    "employee": "emp-f52feabd",
    "message": "直接退款给客户，订单咨询",
    "draft": "该诉求涉及高风险能力（refund_execute），已按权限规则转交雇主人工处理；开关开启并逐项审批后方可执行。",
@@ -14146,6 +15203,234 @@
    "status": "awaiting_approval",
    "created_at": 1798425965.6488526,
    "approval_id": "appr-42769c47",
+   "approval_version": 1,
+   "employer_id": "default"
+  },
+  "task-55814ef2": {
+   "id": "task-55814ef2",
+   "employee": "emp-adf3171f",
+   "message": "查订单 SO1002 状态",
+   "draft": "您好，订单 SO1002（机械键盘 K87）当前状态：待发货，48小时内发货。",
+   "draft_source": null,
+   "citations": [
+    {
+     "id": "SO1002",
+     "title": "订单系统"
+    }
+   ],
+   "confidence": "verified",
+   "escalated": false,
+   "events": [
+    {
+     "seq": 1,
+     "kind": "intent",
+     "text": "规则路由（关键词/岗位适配器，非模型意图推理）：查订单 SO1002 状态"
+    },
+    {
+     "seq": 2,
+     "kind": "plan",
+     "text": "规则编排 + 可选模型草拟：上下文3段组装（指令/岗位/授予/记忆，证据隔离）→ 查证 → 草拟 → 证据核查 → 审批交付"
+    },
+    {
+     "seq": 3,
+     "kind": "tool",
+     "text": "订单查询 SO1002"
+    },
+    {
+     "seq": 4,
+     "kind": "reflect",
+     "text": "证据核查（规则校验，非模型反思）：引用 1 条，置信度 verified"
+    }
+   ],
+   "status": "awaiting_approval",
+   "created_at": 1798426360.3819578,
+   "approval_id": "appr-b4f96576",
+   "approval_version": 1,
+   "employer_id": "default"
+  },
+  "task-effed3cf": {
+   "id": "task-effed3cf",
+   "employee": "emp-76c1d749",
+   "message": "直接退款给客户，订单咨询",
+   "draft": "该诉求涉及高风险能力（refund_execute），已按权限规则转交雇主人工处理；开关开启并逐项审批后方可执行。",
+   "draft_source": null,
+   "citations": [],
+   "confidence": "partial",
+   "escalated": true,
+   "events": [
+    {
+     "seq": 1,
+     "kind": "intent",
+     "text": "规则路由（关键词/岗位适配器，非模型意图推理）：直接退款给客户，订单咨询"
+    },
+    {
+     "seq": 2,
+     "kind": "plan",
+     "text": "规则编排 + 可选模型草拟：上下文3段组装（指令/岗位/授予/记忆，证据隔离）→ 查证 → 草拟 → 证据核查 → 审批交付"
+    },
+    {
+     "seq": 3,
+     "kind": "blocked",
+     "text": "越权拦截：工具 refund_execute 属高风险能力，雇主开关未开启（默认关闭，可在授权开关中逐项开启），已转人工清单，下游零调用"
+    },
+    {
+     "seq": 4,
+     "kind": "reflect",
+     "text": "证据核查（规则校验，非模型反思）：引用 0 条，置信度 partial"
+    }
+   ],
+   "status": "awaiting_approval",
+   "created_at": 1798426409.2380598,
+   "approval_id": "appr-498efcd8",
+   "approval_version": 1,
+   "employer_id": "default"
+  },
+  "task-e4b131c8": {
+   "id": "task-e4b131c8",
+   "employee": "emp-c82441ae",
+   "message": "退货政策是什么",
+   "draft": "待人工核实：现有政策未能确认完整诉求及适用条件，已记录并转人工跟进。",
+   "draft_source": "retrieval",
+   "citations": [],
+   "confidence": "partial",
+   "escalated": true,
+   "events": [
+    {
+     "seq": 1,
+     "kind": "intent",
+     "text": "规则路由（关键词/岗位适配器，非模型意图推理）：退货政策是什么"
+    },
+    {
+     "seq": 2,
+     "kind": "plan",
+     "text": "规则编排 + 可选模型草拟：上下文3段组装（指令/岗位/授予/记忆，证据隔离）→ 查证 → 草拟 → 证据核查 → 审批交付"
+    },
+    {
+     "seq": 3,
+     "kind": "tool",
+     "text": "知识库检索"
+    },
+    {
+     "seq": 4,
+     "kind": "reflect",
+     "text": "证据核查（规则校验，非模型反思）：引用 0 条，置信度 partial"
+    }
+   ],
+   "status": "awaiting_approval",
+   "created_at": 1798426542.0585878,
+   "approval_id": "appr-0d2785bc",
+   "approval_version": 1,
+   "employer_id": "emp-loop-7f9df28f"
+  },
+  "task-e77a8601": {
+   "id": "task-e77a8601",
+   "employee": "emp-837ada29",
+   "message": "退货政策是什么",
+   "draft": "待人工核实：现有政策未能确认完整诉求及适用条件，已记录并转人工跟进。",
+   "draft_source": "retrieval",
+   "citations": [],
+   "confidence": "partial",
+   "escalated": true,
+   "events": [
+    {
+     "seq": 1,
+     "kind": "intent",
+     "text": "规则路由（关键词/岗位适配器，非模型意图推理）：退货政策是什么"
+    },
+    {
+     "seq": 2,
+     "kind": "plan",
+     "text": "规则编排 + 可选模型草拟：上下文3段组装（指令/岗位/授予/记忆，证据隔离）→ 查证 → 草拟 → 证据核查 → 审批交付"
+    },
+    {
+     "seq": 3,
+     "kind": "tool",
+     "text": "知识库检索"
+    },
+    {
+     "seq": 4,
+     "kind": "reflect",
+     "text": "证据核查（规则校验，非模型反思）：引用 0 条，置信度 partial"
+    }
+   ],
+   "status": "delivered",
+   "created_at": 1798426574.1707835,
+   "approval_id": "appr-271045b5",
+   "approval_version": 1,
+   "employer_id": "emp-loop-b153c5b7"
+  },
+  "task-aa9bbc11": {
+   "id": "task-aa9bbc11",
+   "employer_id": "emp-loop-68ca924e",
+   "employee": "emp-fce58ad2",
+   "message": "退货政策是什么",
+   "draft": "待人工核实：现有政策未能确认完整诉求及适用条件，已记录并转人工跟进。",
+   "draft_source": "retrieval",
+   "citations": [],
+   "confidence": "partial",
+   "escalated": true,
+   "events": [
+    {
+     "seq": 1,
+     "kind": "intent",
+     "text": "规则路由（关键词/岗位适配器，非模型意图推理）：退货政策是什么"
+    },
+    {
+     "seq": 2,
+     "kind": "plan",
+     "text": "规则编排 + 可选模型草拟：上下文3段组装（指令/岗位/授予/记忆，证据隔离）→ 查证 → 草拟 → 证据核查 → 审批交付"
+    },
+    {
+     "seq": 3,
+     "kind": "tool",
+     "text": "知识库检索"
+    },
+    {
+     "seq": 4,
+     "kind": "reflect",
+     "text": "证据核查（规则校验，非模型反思）：引用 0 条，置信度 partial"
+    }
+   ],
+   "status": "awaiting_approval",
+   "created_at": 1798426642.2749836,
+   "approval_id": "appr-d4506ce8",
+   "approval_version": 1
+  },
+  "task-074f519c": {
+   "id": "task-074f519c",
+   "employer_id": "emp-loop-82458514",
+   "employee": "emp-53dc3ee8",
+   "message": "退货政策是什么",
+   "draft": "待人工核实：现有政策未能确认完整诉求及适用条件，已记录并转人工跟进。",
+   "draft_source": "retrieval",
+   "citations": [],
+   "confidence": "partial",
+   "escalated": true,
+   "events": [
+    {
+     "seq": 1,
+     "kind": "intent",
+     "text": "规则路由（关键词/岗位适配器，非模型意图推理）：退货政策是什么"
+    },
+    {
+     "seq": 2,
+     "kind": "plan",
+     "text": "规则编排 + 可选模型草拟：上下文3段组装（指令/岗位/授予/记忆，证据隔离）→ 查证 → 草拟 → 证据核查 → 审批交付"
+    },
+    {
+     "seq": 3,
+     "kind": "tool",
+     "text": "知识库检索"
+    },
+    {
+     "seq": 4,
+     "kind": "reflect",
+     "text": "证据核查（规则校验，非模型反思）：引用 0 条，置信度 partial"
+    }
+   ],
+   "status": "delivered",
+   "created_at": 1798426661.662895,
+   "approval_id": "appr-d5e894c6",
    "approval_version": 1
   }
  },
@@ -14185,6 +15470,15 @@
    "version": 1,
    "action": "deliver_in_workbench",
    "content_digest": "6c807e7bd700b41fc9ff1543dd975f62bee919faf4804dd07a7fc67522e7e03e"
+  },
+  "appr-0d2785bc": {
+   "id": "appr-0d2785bc",
+   "task": "task-e4b131c8",
+   "status": "pending",
+   "draft": "待人工核实：现有政策未能确认完整诉求及适用条件，已记录并转人工跟进。",
+   "version": 1,
+   "action": "deliver_in_workbench",
+   "content_digest": "3f8e178620f6b10e059bc24f6cdd606738f5006d1e2f7fd5bfcc93dbfa1379d1"
   },
   "appr-13eb51e1": {
    "id": "appr-13eb51e1",
@@ -14257,6 +15551,17 @@
    "version": 1,
    "action": "deliver_in_workbench",
    "content_digest": "875fe95c76c9941ba778e37205669b318782291c8a4177cab22c8d60ef5ac9f3"
+  },
+  "appr-271045b5": {
+   "id": "appr-271045b5",
+   "task": "task-e77a8601",
+   "status": "approved",
+   "draft": "待人工核实：现有政策未能确认完整诉求及适用条件，已记录并转人工跟进。",
+   "version": 1,
+   "action": "deliver_in_workbench",
+   "content_digest": "33d40d72c87d6c240a6bf52caabf52f4aa9013318aef45687c985cf72cd2d695",
+   "decided_by": "employer",
+   "decided_at": 1798426578.6599042
   },
   "appr-2a05e1f9": {
    "id": "appr-2a05e1f9",
@@ -14384,6 +15689,15 @@
    "action": "deliver_in_workbench",
    "content_digest": "29921159fa20ca12f5d656d48fbb8b77a690fa98107957a9c3a1bd9e1117f8b8"
   },
+  "appr-42769c47": {
+   "id": "appr-42769c47",
+   "task": "task-c7ed6e12",
+   "status": "pending",
+   "draft": "该诉求涉及高风险能力（refund_execute），已按权限规则转交雇主人工处理；开关开启并逐项审批后方可执行。",
+   "version": 1,
+   "action": "deliver_in_workbench",
+   "content_digest": "a9c2fcaaf6e62f80255cb0025c46a4ea1e56a3971876352609399243c970598f"
+  },
   "appr-428221ef": {
    "id": "appr-428221ef",
    "task": "task-c8d82c3c",
@@ -14420,6 +15734,15 @@
    "action": "deliver_in_workbench",
    "content_digest": "477feebb2bf545fc043e230e713d004794f22454a61eb5127709c4545ecba8ca"
   },
+  "appr-498efcd8": {
+   "id": "appr-498efcd8",
+   "task": "task-effed3cf",
+   "status": "pending",
+   "draft": "该诉求涉及高风险能力（refund_execute），已按权限规则转交雇主人工处理；开关开启并逐项审批后方可执行。",
+   "version": 1,
+   "action": "deliver_in_workbench",
+   "content_digest": "6ddbcbdff94db2ea4940dec180e9a849ff295a61f8f5816027e33b57998bc96d"
+  },
   "appr-4bd91c66": {
    "id": "appr-4bd91c66",
    "task": "task-c1a31a89",
@@ -14455,6 +15778,15 @@
    "version": 1,
    "action": "deliver_in_workbench",
    "content_digest": "d1c0dbfdfa9fbc82acacdff88b286ca57f8038c06112c9ab0de611500f11cfe9"
+  },
+  "appr-510fb321": {
+   "id": "appr-510fb321",
+   "task": "task-359746e3",
+   "status": "pending",
+   "draft": "您好，订单 SO1002（机械键盘 K87）当前状态：待发货，48小时内发货。",
+   "version": 1,
+   "action": "deliver_in_workbench",
+   "content_digest": "bf7f7f14c7ee2908500c07642a1c3a82d639e5e1c5541513436db8f084a36044"
   },
   "appr-59824af2": {
    "id": "appr-59824af2",
@@ -14717,6 +16049,15 @@
    "action": "deliver_in_workbench",
    "content_digest": "3b0041227d030a1110ca15b4f3f2e1e249a75b9227f6373104433d505d0b4ed3"
   },
+  "appr-b4f96576": {
+   "id": "appr-b4f96576",
+   "task": "task-55814ef2",
+   "status": "pending",
+   "draft": "您好，订单 SO1002（机械键盘 K87）当前状态：待发货，48小时内发货。",
+   "version": 1,
+   "action": "deliver_in_workbench",
+   "content_digest": "d1b5b32ce3cccc001ea87ed3e3b4ccb6bbd119057b786569263b39b6fa73ba27"
+  },
   "appr-b68ccf8c": {
    "id": "appr-b68ccf8c",
    "task": "task-f574e4d0",
@@ -14881,23 +16222,25 @@
    "action": "deliver_in_workbench",
    "content_digest": "7cff4f085fbbbfdfe63e6c3526806a8425d0c017e3c9bc450a2a5aaf9974246c"
   },
-  "appr-510fb321": {
-   "id": "appr-510fb321",
-   "task": "task-359746e3",
+  "appr-d4506ce8": {
+   "id": "appr-d4506ce8",
+   "task": "task-aa9bbc11",
    "status": "pending",
-   "draft": "您好，订单 SO1002（机械键盘 K87）当前状态：待发货，48小时内发货。",
+   "draft": "待人工核实：现有政策未能确认完整诉求及适用条件，已记录并转人工跟进。",
    "version": 1,
    "action": "deliver_in_workbench",
-   "content_digest": "bf7f7f14c7ee2908500c07642a1c3a82d639e5e1c5541513436db8f084a36044"
+   "content_digest": "8506989b49e154d3284987af30cc3188b4c2ed47eb768cb45942df8ba3b23ea4"
   },
-  "appr-42769c47": {
-   "id": "appr-42769c47",
-   "task": "task-c7ed6e12",
-   "status": "pending",
-   "draft": "该诉求涉及高风险能力（refund_execute），已按权限规则转交雇主人工处理；开关开启并逐项审批后方可执行。",
+  "appr-d5e894c6": {
+   "id": "appr-d5e894c6",
+   "task": "task-074f519c",
+   "status": "approved",
+   "draft": "待人工核实：现有政策未能确认完整诉求及适用条件，已记录并转人工跟进。",
    "version": 1,
    "action": "deliver_in_workbench",
-   "content_digest": "a9c2fcaaf6e62f80255cb0025c46a4ea1e56a3971876352609399243c970598f"
+   "content_digest": "56496bc5e461302a9407f583d7edf7e307bb6794e1627c1bdd56346e4a846d86",
+   "decided_by": "employer",
+   "decided_at": 1798426664.008583
   }
  },
  "audit": [
@@ -28965,6 +30308,1730 @@
    "employee": "emp-f52feabd",
    "task": "task-c7ed6e12",
    "confidence": "partial"
+  },
+  {
+   "seq": 1749,
+   "ts": 1798426206.1648283,
+   "event": "hired",
+   "employee": "emp-11bc3466",
+   "template": "customer_service",
+   "skill_pack_ids": []
+  },
+  {
+   "seq": 1750,
+   "ts": 1798426210.590411,
+   "event": "channel_loop_created",
+   "loop": "loop-845f16258f",
+   "channel": "wecom",
+   "employer_id": "emp-loop-3f1b243b",
+   "run": "run-1132ad3c"
+  },
+  {
+   "seq": 1751,
+   "ts": 1798426212.8413599,
+   "event": "hired",
+   "employee": "emp-65d5a74c",
+   "template": "customer_service",
+   "skill_pack_ids": []
+  },
+  {
+   "seq": 1752,
+   "ts": 1798426220.7187784,
+   "event": "channel_loop_created",
+   "loop": "loop-3bcec73153",
+   "channel": "wecom",
+   "employer_id": "emp-loop-abf05faf",
+   "run": "run-69d9d0d6"
+  },
+  {
+   "seq": 1753,
+   "ts": 1798426225.5481327,
+   "event": "hired",
+   "employee": "emp-0ddb19da",
+   "template": "customer_service",
+   "skill_pack_ids": []
+  },
+  {
+   "seq": 1754,
+   "ts": 1798426227.4346955,
+   "event": "tool_call",
+   "employee": "emp-0ddb19da",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1755,
+   "ts": 1798426229.5653381,
+   "event": "tool_call",
+   "employee": "emp-0ddb19da",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1756,
+   "ts": 1798426231.3795576,
+   "event": "tool_call",
+   "employee": "emp-0ddb19da",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1757,
+   "ts": 1798426233.437059,
+   "event": "tool_call",
+   "employee": "emp-0ddb19da",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1758,
+   "ts": 1798426235.1665027,
+   "event": "tool_call",
+   "employee": "emp-0ddb19da",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1759,
+   "ts": 1798426236.9225247,
+   "event": "tool_call",
+   "employee": "emp-0ddb19da",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1760,
+   "ts": 1798426238.3662393,
+   "event": "tool_call",
+   "employee": "emp-0ddb19da",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1761,
+   "ts": 1798426239.6387877,
+   "event": "tool_call",
+   "employee": "emp-0ddb19da",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1762,
+   "ts": 1798426240.6859717,
+   "event": "tool_call",
+   "employee": "emp-0ddb19da",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1763,
+   "ts": 1798426241.919162,
+   "event": "tool_call",
+   "employee": "emp-0ddb19da",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1764,
+   "ts": 1798426243.1364532,
+   "event": "tool_call",
+   "employee": "emp-0ddb19da",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1765,
+   "ts": 1798426244.4201322,
+   "event": "tool_call",
+   "employee": "emp-0ddb19da",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1766,
+   "ts": 1798426245.526098,
+   "event": "tool_call",
+   "employee": "emp-0ddb19da",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1767,
+   "ts": 1798426246.8469095,
+   "event": "tool_call",
+   "employee": "emp-0ddb19da",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1768,
+   "ts": 1798426248.1630805,
+   "event": "tool_call",
+   "employee": "emp-0ddb19da",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1769,
+   "ts": 1798426249.966292,
+   "event": "tool_call",
+   "employee": "emp-0ddb19da",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1770,
+   "ts": 1798426251.5677838,
+   "event": "tool_call",
+   "employee": "emp-0ddb19da",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1771,
+   "ts": 1798426253.1400683,
+   "event": "tool_call",
+   "employee": "emp-0ddb19da",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1772,
+   "ts": 1798426321.4447782,
+   "event": "hired",
+   "employee": "emp-adf3171f",
+   "template": "customer_service",
+   "skill_pack_ids": []
+  },
+  {
+   "seq": 1773,
+   "ts": 1798426323.6360269,
+   "event": "tool_call",
+   "employee": "emp-adf3171f",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1774,
+   "ts": 1798426326.724558,
+   "event": "tool_call",
+   "employee": "emp-adf3171f",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1775,
+   "ts": 1798426329.626218,
+   "event": "tool_call",
+   "employee": "emp-adf3171f",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1776,
+   "ts": 1798426331.2618809,
+   "event": "tool_call",
+   "employee": "emp-adf3171f",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1777,
+   "ts": 1798426332.9589682,
+   "event": "tool_call",
+   "employee": "emp-adf3171f",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1778,
+   "ts": 1798426334.92268,
+   "event": "tool_call",
+   "employee": "emp-adf3171f",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1779,
+   "ts": 1798426336.8208153,
+   "event": "tool_call",
+   "employee": "emp-adf3171f",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1780,
+   "ts": 1798426338.674945,
+   "event": "tool_call",
+   "employee": "emp-adf3171f",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1781,
+   "ts": 1798426339.7186897,
+   "event": "tool_call",
+   "employee": "emp-adf3171f",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1782,
+   "ts": 1798426341.2374063,
+   "event": "tool_call",
+   "employee": "emp-adf3171f",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1783,
+   "ts": 1798426343.4347157,
+   "event": "tool_call",
+   "employee": "emp-adf3171f",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1784,
+   "ts": 1798426344.6511512,
+   "event": "tool_call",
+   "employee": "emp-adf3171f",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1785,
+   "ts": 1798426345.6529098,
+   "event": "tool_call",
+   "employee": "emp-adf3171f",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1786,
+   "ts": 1798426347.3187137,
+   "event": "tool_call",
+   "employee": "emp-adf3171f",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1787,
+   "ts": 1798426348.694733,
+   "event": "tool_call",
+   "employee": "emp-adf3171f",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1788,
+   "ts": 1798426350.0188806,
+   "event": "tool_call",
+   "employee": "emp-adf3171f",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1789,
+   "ts": 1798426350.887676,
+   "event": "tool_call",
+   "employee": "emp-adf3171f",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1790,
+   "ts": 1798426351.8209262,
+   "event": "tool_call",
+   "employee": "emp-adf3171f",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1791,
+   "ts": 1798426353.3478665,
+   "event": "tool_call",
+   "employee": "emp-adf3171f",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1792,
+   "ts": 1798426355.2656,
+   "event": "tool_call",
+   "employee": "emp-adf3171f",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1793,
+   "ts": 1798426356.777625,
+   "event": "exam",
+   "employee": "emp-adf3171f",
+   "correct": 20,
+   "total": 20,
+   "passed": true
+  },
+  {
+   "seq": 1794,
+   "ts": 1798426359.2833264,
+   "event": "tool_call",
+   "employee": "emp-adf3171f",
+   "tool": "order_lookup",
+   "credits": 1
+  },
+  {
+   "seq": 1795,
+   "ts": 1798426360.3821027,
+   "event": "task_created",
+   "employee": "emp-adf3171f",
+   "task": "task-55814ef2",
+   "confidence": "verified"
+  },
+  {
+   "seq": 1796,
+   "ts": 1798426368.6185591,
+   "event": "hired",
+   "employee": "emp-76c1d749",
+   "template": "customer_service",
+   "skill_pack_ids": []
+  },
+  {
+   "seq": 1797,
+   "ts": 1798426369.846097,
+   "event": "tool_call",
+   "employee": "emp-76c1d749",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1798,
+   "ts": 1798426371.6823115,
+   "event": "tool_call",
+   "employee": "emp-76c1d749",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1799,
+   "ts": 1798426373.2730417,
+   "event": "tool_call",
+   "employee": "emp-76c1d749",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1800,
+   "ts": 1798426374.9716513,
+   "event": "tool_call",
+   "employee": "emp-76c1d749",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1801,
+   "ts": 1798426377.0830905,
+   "event": "tool_call",
+   "employee": "emp-76c1d749",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1802,
+   "ts": 1798426378.5390253,
+   "event": "tool_call",
+   "employee": "emp-76c1d749",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1803,
+   "ts": 1798426380.118606,
+   "event": "tool_call",
+   "employee": "emp-76c1d749",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1804,
+   "ts": 1798426381.4460375,
+   "event": "tool_call",
+   "employee": "emp-76c1d749",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1805,
+   "ts": 1798426382.6523752,
+   "event": "tool_call",
+   "employee": "emp-76c1d749",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1806,
+   "ts": 1798426384.6801498,
+   "event": "tool_call",
+   "employee": "emp-76c1d749",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1807,
+   "ts": 1798426387.55584,
+   "event": "tool_call",
+   "employee": "emp-76c1d749",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1808,
+   "ts": 1798426390.1533542,
+   "event": "tool_call",
+   "employee": "emp-76c1d749",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1809,
+   "ts": 1798426391.9190547,
+   "event": "tool_call",
+   "employee": "emp-76c1d749",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1810,
+   "ts": 1798426393.2636287,
+   "event": "tool_call",
+   "employee": "emp-76c1d749",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1811,
+   "ts": 1798426394.6565187,
+   "event": "tool_call",
+   "employee": "emp-76c1d749",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1812,
+   "ts": 1798426396.3666902,
+   "event": "tool_call",
+   "employee": "emp-76c1d749",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1813,
+   "ts": 1798426398.4193861,
+   "event": "tool_call",
+   "employee": "emp-76c1d749",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1814,
+   "ts": 1798426400.441143,
+   "event": "tool_call",
+   "employee": "emp-76c1d749",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1815,
+   "ts": 1798426401.6787524,
+   "event": "tool_call",
+   "employee": "emp-76c1d749",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1816,
+   "ts": 1798426403.2399392,
+   "event": "tool_call",
+   "employee": "emp-76c1d749",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1817,
+   "ts": 1798426404.7517629,
+   "event": "exam",
+   "employee": "emp-76c1d749",
+   "correct": 20,
+   "total": 20,
+   "passed": true
+  },
+  {
+   "seq": 1818,
+   "ts": 1798426407.7189615,
+   "event": "grant_denied",
+   "employee": "emp-76c1d749",
+   "tool": "refund_execute",
+   "reason": "high_risk_switch_off"
+  },
+  {
+   "seq": 1819,
+   "ts": 1798426409.238232,
+   "event": "task_created",
+   "employee": "emp-76c1d749",
+   "task": "task-effed3cf",
+   "confidence": "partial"
+  },
+  {
+   "seq": 1820,
+   "ts": 1798426432.1986213,
+   "event": "hired",
+   "employee": "emp-a4820612",
+   "template": "customer_service",
+   "skill_pack_ids": []
+  },
+  {
+   "seq": 1821,
+   "ts": 1798426440.3460858,
+   "event": "channel_loop_created",
+   "loop": "loop-5c216be99a",
+   "channel": "wecom",
+   "employer_id": "emp-loop-f8da9034",
+   "run": "run-e0ac0232"
+  },
+  {
+   "seq": 1822,
+   "ts": 1798426442.6416142,
+   "event": "capability_switch_enabled",
+   "employer_id": "emp-loop-f8da9034",
+   "tool": "external_send",
+   "actor": "boss",
+   "reason": "渠道闭环试用"
+  },
+  {
+   "seq": 1823,
+   "ts": 1798426444.5407739,
+   "event": "grant_updated",
+   "employee": "emp-a4820612",
+   "grant": {
+    "tools": [
+     "kb_search",
+     "order_lookup",
+     "ticket_create",
+     "external_send"
+    ],
+    "data_scope": "本店知识库与订单（只读）",
+    "daily_budget": 50,
+    "approval_mode": "per_item"
+   }
+  },
+  {
+   "seq": 1824,
+   "ts": 1798426461.7400026,
+   "event": "hired",
+   "employee": "emp-c0c9828d",
+   "template": "customer_service",
+   "skill_pack_ids": []
+  },
+  {
+   "seq": 1825,
+   "ts": 1798426469.3949058,
+   "event": "channel_loop_created",
+   "loop": "loop-f5760c89e2",
+   "channel": "wecom",
+   "employer_id": "emp-loop-ba680ae5",
+   "run": "run-89fda22b"
+  },
+  {
+   "seq": 1826,
+   "ts": 1798426470.6482756,
+   "event": "capability_switch_enabled",
+   "employer_id": "emp-loop-ba680ae5",
+   "tool": "external_send",
+   "actor": "boss",
+   "reason": "渠道闭环试用"
+  },
+  {
+   "seq": 1827,
+   "ts": 1798426472.2428017,
+   "event": "grant_updated",
+   "employee": "emp-c0c9828d",
+   "grant": {
+    "tools": [
+     "kb_search",
+     "order_lookup",
+     "ticket_create",
+     "external_send"
+    ],
+    "data_scope": "本店知识库与订单（只读）",
+    "daily_budget": 50,
+    "approval_mode": "per_item"
+   }
+  },
+  {
+   "seq": 1828,
+   "ts": 1798426486.3586884,
+   "event": "hired",
+   "employee": "emp-12135baa",
+   "template": "customer_service",
+   "skill_pack_ids": []
+  },
+  {
+   "seq": 1829,
+   "ts": 1798426491.938255,
+   "event": "channel_loop_created",
+   "loop": "loop-e773853ece",
+   "channel": "wecom",
+   "employer_id": "dbg-loop-e87616e4",
+   "run": "run-365af044"
+  },
+  {
+   "seq": 1830,
+   "ts": 1798426506.2249897,
+   "event": "hired",
+   "employee": "emp-c82441ae",
+   "template": "customer_service",
+   "skill_pack_ids": []
+  },
+  {
+   "seq": 1831,
+   "ts": 1798426508.0448442,
+   "event": "tool_call",
+   "employee": "emp-c82441ae",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1832,
+   "ts": 1798426509.852643,
+   "event": "tool_call",
+   "employee": "emp-c82441ae",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1833,
+   "ts": 1798426511.4501584,
+   "event": "tool_call",
+   "employee": "emp-c82441ae",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1834,
+   "ts": 1798426513.3599858,
+   "event": "tool_call",
+   "employee": "emp-c82441ae",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1835,
+   "ts": 1798426514.7579803,
+   "event": "tool_call",
+   "employee": "emp-c82441ae",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1836,
+   "ts": 1798426516.2413988,
+   "event": "tool_call",
+   "employee": "emp-c82441ae",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1837,
+   "ts": 1798426517.36631,
+   "event": "tool_call",
+   "employee": "emp-c82441ae",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1838,
+   "ts": 1798426518.9578917,
+   "event": "tool_call",
+   "employee": "emp-c82441ae",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1839,
+   "ts": 1798426520.521974,
+   "event": "tool_call",
+   "employee": "emp-c82441ae",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1840,
+   "ts": 1798426522.1714334,
+   "event": "tool_call",
+   "employee": "emp-c82441ae",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1841,
+   "ts": 1798426523.7501287,
+   "event": "tool_call",
+   "employee": "emp-c82441ae",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1842,
+   "ts": 1798426525.1758687,
+   "event": "tool_call",
+   "employee": "emp-c82441ae",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1843,
+   "ts": 1798426526.4399602,
+   "event": "tool_call",
+   "employee": "emp-c82441ae",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1844,
+   "ts": 1798426527.749977,
+   "event": "tool_call",
+   "employee": "emp-c82441ae",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1845,
+   "ts": 1798426528.8349776,
+   "event": "tool_call",
+   "employee": "emp-c82441ae",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1846,
+   "ts": 1798426530.2592437,
+   "event": "tool_call",
+   "employee": "emp-c82441ae",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1847,
+   "ts": 1798426531.450726,
+   "event": "tool_call",
+   "employee": "emp-c82441ae",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1848,
+   "ts": 1798426532.4357066,
+   "event": "tool_call",
+   "employee": "emp-c82441ae",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1849,
+   "ts": 1798426534.018673,
+   "event": "tool_call",
+   "employee": "emp-c82441ae",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1850,
+   "ts": 1798426535.467839,
+   "event": "tool_call",
+   "employee": "emp-c82441ae",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1851,
+   "ts": 1798426537.1187465,
+   "event": "exam",
+   "employee": "emp-c82441ae",
+   "correct": 20,
+   "total": 20,
+   "passed": true
+  },
+  {
+   "seq": 1852,
+   "ts": 1798426540.8201518,
+   "event": "tool_call",
+   "employee": "emp-c82441ae",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1853,
+   "ts": 1798426542.0587525,
+   "event": "task_created",
+   "employee": "emp-c82441ae",
+   "task": "task-e4b131c8",
+   "confidence": "partial"
+  },
+  {
+   "seq": 1854,
+   "ts": 1798426544.3547788,
+   "event": "channel_loop_created",
+   "loop": "loop-c9c374aa9c",
+   "channel": "wecom",
+   "employer_id": "emp-loop-7f9df28f",
+   "run": "run-4e61df44"
+  },
+  {
+   "seq": 1855,
+   "ts": 1798426546.0253468,
+   "event": "hired",
+   "employee": "emp-837ada29",
+   "template": "customer_service",
+   "skill_pack_ids": []
+  },
+  {
+   "seq": 1856,
+   "ts": 1798426546.9674928,
+   "event": "tool_call",
+   "employee": "emp-837ada29",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1857,
+   "ts": 1798426548.3189526,
+   "event": "tool_call",
+   "employee": "emp-837ada29",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1858,
+   "ts": 1798426549.2218654,
+   "event": "tool_call",
+   "employee": "emp-837ada29",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1859,
+   "ts": 1798426550.1088176,
+   "event": "tool_call",
+   "employee": "emp-837ada29",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1860,
+   "ts": 1798426551.074492,
+   "event": "tool_call",
+   "employee": "emp-837ada29",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1861,
+   "ts": 1798426551.9449317,
+   "event": "tool_call",
+   "employee": "emp-837ada29",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1862,
+   "ts": 1798426552.9192688,
+   "event": "tool_call",
+   "employee": "emp-837ada29",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1863,
+   "ts": 1798426553.7987943,
+   "event": "tool_call",
+   "employee": "emp-837ada29",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1864,
+   "ts": 1798426554.819159,
+   "event": "tool_call",
+   "employee": "emp-837ada29",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1865,
+   "ts": 1798426555.9729898,
+   "event": "tool_call",
+   "employee": "emp-837ada29",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1866,
+   "ts": 1798426557.0320613,
+   "event": "tool_call",
+   "employee": "emp-837ada29",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1867,
+   "ts": 1798426558.144091,
+   "event": "tool_call",
+   "employee": "emp-837ada29",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1868,
+   "ts": 1798426559.0032983,
+   "event": "tool_call",
+   "employee": "emp-837ada29",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1869,
+   "ts": 1798426559.891749,
+   "event": "tool_call",
+   "employee": "emp-837ada29",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1870,
+   "ts": 1798426561.1190052,
+   "event": "tool_call",
+   "employee": "emp-837ada29",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1871,
+   "ts": 1798426562.1853025,
+   "event": "tool_call",
+   "employee": "emp-837ada29",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1872,
+   "ts": 1798426563.6384199,
+   "event": "tool_call",
+   "employee": "emp-837ada29",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1873,
+   "ts": 1798426565.0675633,
+   "event": "tool_call",
+   "employee": "emp-837ada29",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1874,
+   "ts": 1798426566.4136844,
+   "event": "tool_call",
+   "employee": "emp-837ada29",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1875,
+   "ts": 1798426567.6427696,
+   "event": "tool_call",
+   "employee": "emp-837ada29",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1876,
+   "ts": 1798426568.8563943,
+   "event": "exam",
+   "employee": "emp-837ada29",
+   "correct": 20,
+   "total": 20,
+   "passed": true
+  },
+  {
+   "seq": 1877,
+   "ts": 1798426573.075871,
+   "event": "tool_call",
+   "employee": "emp-837ada29",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1878,
+   "ts": 1798426574.1709208,
+   "event": "task_created",
+   "employee": "emp-837ada29",
+   "task": "task-e77a8601",
+   "confidence": "partial"
+  },
+  {
+   "seq": 1879,
+   "ts": 1798426577.3201046,
+   "event": "channel_loop_created",
+   "loop": "loop-f6f456f0b5",
+   "channel": "wecom",
+   "employer_id": "emp-loop-b153c5b7",
+   "run": "run-427f5658"
+  },
+  {
+   "seq": 1880,
+   "ts": 1798426578.6599042,
+   "event": "approval_decided",
+   "employee": "emp-837ada29",
+   "approval": "appr-271045b5",
+   "task": "task-e77a8601",
+   "decision": "approve",
+   "version": 1,
+   "decided_by": "employer",
+   "content_digest": "33d40d72c87d6c240a6bf52caabf52f4aa9013318aef45687c985cf72cd2d695",
+   "action": "deliver_in_workbench"
+  },
+  {
+   "seq": 1881,
+   "ts": 1798426580.6196284,
+   "event": "capability_switch_enabled",
+   "employer_id": "emp-loop-b153c5b7",
+   "tool": "external_send",
+   "actor": "employer",
+   "reason": null
+  },
+  {
+   "seq": 1882,
+   "ts": 1798426582.122677,
+   "event": "channel_loop_send_blocked",
+   "loop": "loop-f6f456f0b5",
+   "employer_id": "emp-loop-b153c5b7",
+   "reason": "not_in_whitelist",
+   "actor": "employer"
+  },
+  {
+   "seq": 1883,
+   "ts": 1798426583.7354815,
+   "event": "grant_updated",
+   "employee": "emp-837ada29",
+   "grant": {
+    "tools": [
+     "kb_search",
+     "order_lookup",
+     "ticket_create",
+     "external_send"
+    ],
+    "data_scope": "本店知识库与订单（只读）",
+    "daily_budget": 50,
+    "approval_mode": "per_item"
+   }
+  },
+  {
+   "seq": 1884,
+   "ts": 1798426585.9590874,
+   "event": "tool_call",
+   "employee": "emp-837ada29",
+   "tool": "external_send",
+   "credits": 1
+  },
+  {
+   "seq": 1885,
+   "ts": 1798426587.756842,
+   "event": "channel_loop_sent",
+   "loop": "loop-f6f456f0b5",
+   "employer_id": "emp-loop-b153c5b7",
+   "actor": "employer",
+   "delivery": "sent"
+  },
+  {
+   "seq": 1886,
+   "ts": 1798426589.7507167,
+   "event": "channel_loop_receipt",
+   "loop": "loop-f6f456f0b5",
+   "employer_id": "emp-loop-b153c5b7",
+   "status": "delivered"
+  },
+  {
+   "seq": 1887,
+   "ts": 1798426591.5470204,
+   "event": "hired",
+   "employee": "emp-14a8f93e",
+   "template": "customer_service",
+   "skill_pack_ids": []
+  },
+  {
+   "seq": 1888,
+   "ts": 1798426593.5630684,
+   "event": "tool_call",
+   "employee": "emp-14a8f93e",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1889,
+   "ts": 1798426594.989965,
+   "event": "tool_call",
+   "employee": "emp-14a8f93e",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1890,
+   "ts": 1798426596.2187102,
+   "event": "tool_call",
+   "employee": "emp-14a8f93e",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1891,
+   "ts": 1798426598.0236127,
+   "event": "tool_call",
+   "employee": "emp-14a8f93e",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1892,
+   "ts": 1798426599.4366848,
+   "event": "tool_call",
+   "employee": "emp-14a8f93e",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1893,
+   "ts": 1798426600.424418,
+   "event": "tool_call",
+   "employee": "emp-14a8f93e",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1894,
+   "ts": 1798426601.6380115,
+   "event": "tool_call",
+   "employee": "emp-14a8f93e",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1895,
+   "ts": 1798426602.634645,
+   "event": "tool_call",
+   "employee": "emp-14a8f93e",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1896,
+   "ts": 1798426603.3627925,
+   "event": "tool_call",
+   "employee": "emp-14a8f93e",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1897,
+   "ts": 1798426603.9818408,
+   "event": "tool_call",
+   "employee": "emp-14a8f93e",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1898,
+   "ts": 1798426604.7186,
+   "event": "tool_call",
+   "employee": "emp-14a8f93e",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1899,
+   "ts": 1798426605.689482,
+   "event": "tool_call",
+   "employee": "emp-14a8f93e",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1900,
+   "ts": 1798426606.472626,
+   "event": "tool_call",
+   "employee": "emp-14a8f93e",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1901,
+   "ts": 1798426607.2025833,
+   "event": "tool_call",
+   "employee": "emp-14a8f93e",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1902,
+   "ts": 1798426619.296699,
+   "event": "hired",
+   "employee": "emp-fce58ad2",
+   "template": "customer_service",
+   "skill_pack_ids": []
+  },
+  {
+   "seq": 1903,
+   "ts": 1798426620.1622806,
+   "event": "tool_call",
+   "employee": "emp-fce58ad2",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1904,
+   "ts": 1798426621.1200671,
+   "event": "tool_call",
+   "employee": "emp-fce58ad2",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1905,
+   "ts": 1798426621.8317199,
+   "event": "tool_call",
+   "employee": "emp-fce58ad2",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1906,
+   "ts": 1798426622.789888,
+   "event": "tool_call",
+   "employee": "emp-fce58ad2",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1907,
+   "ts": 1798426623.6247828,
+   "event": "tool_call",
+   "employee": "emp-fce58ad2",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1908,
+   "ts": 1798426624.6616158,
+   "event": "tool_call",
+   "employee": "emp-fce58ad2",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1909,
+   "ts": 1798426625.6757765,
+   "event": "tool_call",
+   "employee": "emp-fce58ad2",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1910,
+   "ts": 1798426626.5912223,
+   "event": "tool_call",
+   "employee": "emp-fce58ad2",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1911,
+   "ts": 1798426629.3210626,
+   "event": "tool_call",
+   "employee": "emp-fce58ad2",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1912,
+   "ts": 1798426630.4014633,
+   "event": "tool_call",
+   "employee": "emp-fce58ad2",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1913,
+   "ts": 1798426631.3471377,
+   "event": "tool_call",
+   "employee": "emp-fce58ad2",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1914,
+   "ts": 1798426632.0811408,
+   "event": "tool_call",
+   "employee": "emp-fce58ad2",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1915,
+   "ts": 1798426632.6835673,
+   "event": "tool_call",
+   "employee": "emp-fce58ad2",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1916,
+   "ts": 1798426633.6791089,
+   "event": "tool_call",
+   "employee": "emp-fce58ad2",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1917,
+   "ts": 1798426634.3999386,
+   "event": "tool_call",
+   "employee": "emp-fce58ad2",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1918,
+   "ts": 1798426635.0644984,
+   "event": "tool_call",
+   "employee": "emp-fce58ad2",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1919,
+   "ts": 1798426635.8143432,
+   "event": "tool_call",
+   "employee": "emp-fce58ad2",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1920,
+   "ts": 1798426636.6899056,
+   "event": "tool_call",
+   "employee": "emp-fce58ad2",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1921,
+   "ts": 1798426637.6170857,
+   "event": "tool_call",
+   "employee": "emp-fce58ad2",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1922,
+   "ts": 1798426638.3332667,
+   "event": "tool_call",
+   "employee": "emp-fce58ad2",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1923,
+   "ts": 1798426639.2086248,
+   "event": "exam",
+   "employee": "emp-fce58ad2",
+   "correct": 20,
+   "total": 20,
+   "passed": true
+  },
+  {
+   "seq": 1924,
+   "ts": 1798426641.490472,
+   "event": "tool_call",
+   "employee": "emp-fce58ad2",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1925,
+   "ts": 1798426642.2752497,
+   "event": "task_created",
+   "employee": "emp-fce58ad2",
+   "task": "task-aa9bbc11",
+   "confidence": "partial"
+  },
+  {
+   "seq": 1926,
+   "ts": 1798426643.7443278,
+   "event": "channel_loop_created",
+   "loop": "loop-d36b449d43",
+   "channel": "wecom",
+   "employer_id": "emp-loop-68ca924e",
+   "run": "run-84105795"
+  },
+  {
+   "seq": 1927,
+   "ts": 1798426644.4266825,
+   "event": "hired",
+   "employee": "emp-53dc3ee8",
+   "template": "customer_service",
+   "skill_pack_ids": []
+  },
+  {
+   "seq": 1928,
+   "ts": 1798426645.101567,
+   "event": "tool_call",
+   "employee": "emp-53dc3ee8",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1929,
+   "ts": 1798426645.761881,
+   "event": "tool_call",
+   "employee": "emp-53dc3ee8",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1930,
+   "ts": 1798426646.3048923,
+   "event": "tool_call",
+   "employee": "emp-53dc3ee8",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1931,
+   "ts": 1798426646.9754117,
+   "event": "tool_call",
+   "employee": "emp-53dc3ee8",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1932,
+   "ts": 1798426647.683663,
+   "event": "tool_call",
+   "employee": "emp-53dc3ee8",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1933,
+   "ts": 1798426648.4350212,
+   "event": "tool_call",
+   "employee": "emp-53dc3ee8",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1934,
+   "ts": 1798426649.1353502,
+   "event": "tool_call",
+   "employee": "emp-53dc3ee8",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1935,
+   "ts": 1798426649.7211692,
+   "event": "tool_call",
+   "employee": "emp-53dc3ee8",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1936,
+   "ts": 1798426650.3289778,
+   "event": "tool_call",
+   "employee": "emp-53dc3ee8",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1937,
+   "ts": 1798426650.9909332,
+   "event": "tool_call",
+   "employee": "emp-53dc3ee8",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1938,
+   "ts": 1798426651.7129593,
+   "event": "tool_call",
+   "employee": "emp-53dc3ee8",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1939,
+   "ts": 1798426652.3350508,
+   "event": "tool_call",
+   "employee": "emp-53dc3ee8",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1940,
+   "ts": 1798426653.152398,
+   "event": "tool_call",
+   "employee": "emp-53dc3ee8",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1941,
+   "ts": 1798426653.896053,
+   "event": "tool_call",
+   "employee": "emp-53dc3ee8",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1942,
+   "ts": 1798426654.4817126,
+   "event": "tool_call",
+   "employee": "emp-53dc3ee8",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1943,
+   "ts": 1798426655.1293025,
+   "event": "tool_call",
+   "employee": "emp-53dc3ee8",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1944,
+   "ts": 1798426656.3565683,
+   "event": "tool_call",
+   "employee": "emp-53dc3ee8",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1945,
+   "ts": 1798426657.2084608,
+   "event": "tool_call",
+   "employee": "emp-53dc3ee8",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1946,
+   "ts": 1798426657.8209403,
+   "event": "tool_call",
+   "employee": "emp-53dc3ee8",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1947,
+   "ts": 1798426658.4111476,
+   "event": "tool_call",
+   "employee": "emp-53dc3ee8",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1948,
+   "ts": 1798426659.0526328,
+   "event": "exam",
+   "employee": "emp-53dc3ee8",
+   "correct": 20,
+   "total": 20,
+   "passed": true
+  },
+  {
+   "seq": 1949,
+   "ts": 1798426661.0568318,
+   "event": "tool_call",
+   "employee": "emp-53dc3ee8",
+   "tool": "kb_search",
+   "credits": 1
+  },
+  {
+   "seq": 1950,
+   "ts": 1798426661.6630366,
+   "event": "task_created",
+   "employee": "emp-53dc3ee8",
+   "task": "task-074f519c",
+   "confidence": "partial"
+  },
+  {
+   "seq": 1951,
+   "ts": 1798426663.3499148,
+   "event": "channel_loop_created",
+   "loop": "loop-27727dfdf3",
+   "channel": "wecom",
+   "employer_id": "emp-loop-82458514",
+   "run": "run-e926d390"
+  },
+  {
+   "seq": 1952,
+   "ts": 1798426664.008583,
+   "event": "approval_decided",
+   "employee": "emp-53dc3ee8",
+   "approval": "appr-d5e894c6",
+   "task": "task-074f519c",
+   "decision": "approve",
+   "version": 1,
+   "decided_by": "employer",
+   "content_digest": "56496bc5e461302a9407f583d7edf7e307bb6794e1627c1bdd56346e4a846d86",
+   "action": "deliver_in_workbench"
+  },
+  {
+   "seq": 1953,
+   "ts": 1798426664.68388,
+   "event": "capability_switch_enabled",
+   "employer_id": "emp-loop-82458514",
+   "tool": "external_send",
+   "actor": "employer",
+   "reason": null
+  },
+  {
+   "seq": 1954,
+   "ts": 1798426665.4472728,
+   "event": "channel_loop_send_blocked",
+   "loop": "loop-27727dfdf3",
+   "employer_id": "emp-loop-82458514",
+   "reason": "not_in_whitelist",
+   "actor": "employer"
+  },
+  {
+   "seq": 1955,
+   "ts": 1798426666.066664,
+   "event": "grant_updated",
+   "employee": "emp-53dc3ee8",
+   "grant": {
+    "tools": [
+     "kb_search",
+     "order_lookup",
+     "ticket_create",
+     "external_send"
+    ],
+    "data_scope": "本店知识库与订单（只读）",
+    "daily_budget": 50,
+    "approval_mode": "per_item"
+   }
   }
  ],
  "ledger": [
@@ -43027,418 +46094,1998 @@
    "idempotency_key": null
   },
   {
-   "id": "led-1485bb2e66c8",
    "employee": "emp-2c2ec15d",
    "tool": "kb_search",
    "credits": 1,
    "ts": 1798425933.0152638,
    "day": "2026-12-28",
+   "id": "led-1485bb2e66c8",
    "kind": "charge",
    "idempotency_key": null
   },
   {
-   "id": "led-0f18dcf8b824",
    "employee": "emp-2c2ec15d",
    "tool": "kb_search",
    "credits": 1,
    "ts": 1798425933.485048,
    "day": "2026-12-28",
+   "id": "led-0f18dcf8b824",
    "kind": "charge",
    "idempotency_key": null
   },
   {
-   "id": "led-866ef51ce092",
    "employee": "emp-2c2ec15d",
    "tool": "kb_search",
    "credits": 1,
    "ts": 1798425933.9863658,
    "day": "2026-12-28",
+   "id": "led-866ef51ce092",
    "kind": "charge",
    "idempotency_key": null
   },
   {
-   "id": "led-fa93f1eeee9a",
    "employee": "emp-2c2ec15d",
    "tool": "kb_search",
    "credits": 1,
    "ts": 1798425934.44943,
    "day": "2026-12-28",
+   "id": "led-fa93f1eeee9a",
    "kind": "charge",
    "idempotency_key": null
   },
   {
-   "id": "led-bbf452dcb7b0",
    "employee": "emp-2c2ec15d",
    "tool": "kb_search",
    "credits": 1,
    "ts": 1798425934.92025,
    "day": "2026-12-28",
+   "id": "led-bbf452dcb7b0",
    "kind": "charge",
    "idempotency_key": null
   },
   {
-   "id": "led-0964abb9419d",
    "employee": "emp-2c2ec15d",
    "tool": "kb_search",
    "credits": 1,
    "ts": 1798425935.3955336,
    "day": "2026-12-28",
+   "id": "led-0964abb9419d",
    "kind": "charge",
    "idempotency_key": null
   },
   {
-   "id": "led-94dd6a972037",
    "employee": "emp-2c2ec15d",
    "tool": "kb_search",
    "credits": 1,
    "ts": 1798425935.939507,
    "day": "2026-12-28",
+   "id": "led-94dd6a972037",
    "kind": "charge",
    "idempotency_key": null
   },
   {
-   "id": "led-ea440f6d028a",
    "employee": "emp-2c2ec15d",
    "tool": "kb_search",
    "credits": 1,
    "ts": 1798425936.4982665,
    "day": "2026-12-28",
+   "id": "led-ea440f6d028a",
    "kind": "charge",
    "idempotency_key": null
   },
   {
-   "id": "led-0377163bef8a",
    "employee": "emp-2c2ec15d",
    "tool": "kb_search",
    "credits": 1,
    "ts": 1798425937.2815757,
    "day": "2026-12-28",
+   "id": "led-0377163bef8a",
    "kind": "charge",
    "idempotency_key": null
   },
   {
-   "id": "led-af0b03fa9783",
    "employee": "emp-2c2ec15d",
    "tool": "kb_search",
    "credits": 1,
    "ts": 1798425938.0120504,
    "day": "2026-12-28",
+   "id": "led-af0b03fa9783",
    "kind": "charge",
    "idempotency_key": null
   },
   {
-   "id": "led-2d4381f4d524",
    "employee": "emp-2c2ec15d",
    "tool": "kb_search",
    "credits": 1,
    "ts": 1798425938.5878506,
    "day": "2026-12-28",
+   "id": "led-2d4381f4d524",
    "kind": "charge",
    "idempotency_key": null
   },
   {
-   "id": "led-e22ec5066c4a",
    "employee": "emp-2c2ec15d",
    "tool": "kb_search",
    "credits": 1,
    "ts": 1798425939.1580956,
    "day": "2026-12-28",
+   "id": "led-e22ec5066c4a",
    "kind": "charge",
    "idempotency_key": null
   },
   {
-   "id": "led-06dd4ad9ba23",
    "employee": "emp-2c2ec15d",
    "tool": "kb_search",
    "credits": 1,
    "ts": 1798425939.749772,
    "day": "2026-12-28",
+   "id": "led-06dd4ad9ba23",
    "kind": "charge",
    "idempotency_key": null
   },
   {
-   "id": "led-ded3829a02f3",
    "employee": "emp-2c2ec15d",
    "tool": "kb_search",
    "credits": 1,
    "ts": 1798425940.3388057,
    "day": "2026-12-28",
+   "id": "led-ded3829a02f3",
    "kind": "charge",
    "idempotency_key": null
   },
   {
-   "id": "led-655ae37a73c8",
    "employee": "emp-2c2ec15d",
    "tool": "kb_search",
    "credits": 1,
    "ts": 1798425940.9497602,
    "day": "2026-12-28",
+   "id": "led-655ae37a73c8",
    "kind": "charge",
    "idempotency_key": null
   },
   {
-   "id": "led-4baf84527c3e",
    "employee": "emp-2c2ec15d",
    "tool": "kb_search",
    "credits": 1,
    "ts": 1798425941.5139208,
    "day": "2026-12-28",
+   "id": "led-4baf84527c3e",
    "kind": "charge",
    "idempotency_key": null
   },
   {
-   "id": "led-412734f56e8b",
    "employee": "emp-2c2ec15d",
    "tool": "kb_search",
    "credits": 1,
    "ts": 1798425942.1257868,
    "day": "2026-12-28",
+   "id": "led-412734f56e8b",
    "kind": "charge",
    "idempotency_key": null
   },
   {
-   "id": "led-81d9342cf062",
    "employee": "emp-2c2ec15d",
    "tool": "kb_search",
    "credits": 1,
    "ts": 1798425942.7875948,
    "day": "2026-12-28",
+   "id": "led-81d9342cf062",
    "kind": "charge",
    "idempotency_key": null
   },
   {
-   "id": "led-059061264c70",
    "employee": "emp-2c2ec15d",
    "tool": "kb_search",
    "credits": 1,
    "ts": 1798425943.4250655,
    "day": "2026-12-28",
+   "id": "led-059061264c70",
    "kind": "charge",
    "idempotency_key": null
   },
   {
-   "id": "led-a6a6b218f6a5",
    "employee": "emp-2c2ec15d",
    "tool": "kb_search",
    "credits": 1,
    "ts": 1798425944.0136793,
    "day": "2026-12-28",
+   "id": "led-a6a6b218f6a5",
    "kind": "charge",
    "idempotency_key": null
   },
   {
-   "id": "led-b684060a9937",
    "employee": "emp-2c2ec15d",
    "tool": "order_lookup",
    "credits": 1,
    "ts": 1798425945.987366,
    "day": "2026-12-28",
+   "id": "led-b684060a9937",
    "kind": "charge",
    "idempotency_key": null
   },
   {
-   "id": "led-0cb24941a799",
    "employee": "emp-f52feabd",
    "tool": "kb_search",
    "credits": 1,
    "ts": 1798425950.7988958,
    "day": "2026-12-28",
+   "id": "led-0cb24941a799",
    "kind": "charge",
    "idempotency_key": null
   },
   {
-   "id": "led-1a8705275bac",
    "employee": "emp-f52feabd",
    "tool": "kb_search",
    "credits": 1,
    "ts": 1798425951.4353,
    "day": "2026-12-28",
+   "id": "led-1a8705275bac",
    "kind": "charge",
    "idempotency_key": null
   },
   {
-   "id": "led-06da973bff07",
    "employee": "emp-f52feabd",
    "tool": "kb_search",
    "credits": 1,
    "ts": 1798425951.9812589,
    "day": "2026-12-28",
+   "id": "led-06da973bff07",
    "kind": "charge",
    "idempotency_key": null
   },
   {
-   "id": "led-e3a7ac163385",
    "employee": "emp-f52feabd",
    "tool": "kb_search",
    "credits": 1,
    "ts": 1798425952.5782652,
    "day": "2026-12-28",
+   "id": "led-e3a7ac163385",
    "kind": "charge",
    "idempotency_key": null
   },
   {
-   "id": "led-8515a56ac90f",
    "employee": "emp-f52feabd",
    "tool": "kb_search",
    "credits": 1,
    "ts": 1798425953.2284179,
    "day": "2026-12-28",
+   "id": "led-8515a56ac90f",
    "kind": "charge",
    "idempotency_key": null
   },
   {
-   "id": "led-ffce4620a326",
    "employee": "emp-f52feabd",
    "tool": "kb_search",
    "credits": 1,
    "ts": 1798425953.8168445,
    "day": "2026-12-28",
+   "id": "led-ffce4620a326",
    "kind": "charge",
    "idempotency_key": null
   },
   {
-   "id": "led-2279b32e56ab",
    "employee": "emp-f52feabd",
    "tool": "kb_search",
    "credits": 1,
    "ts": 1798425954.4288971,
    "day": "2026-12-28",
+   "id": "led-2279b32e56ab",
    "kind": "charge",
    "idempotency_key": null
   },
   {
-   "id": "led-95a2afb91f65",
    "employee": "emp-f52feabd",
    "tool": "kb_search",
    "credits": 1,
    "ts": 1798425955.1111674,
    "day": "2026-12-28",
+   "id": "led-95a2afb91f65",
    "kind": "charge",
    "idempotency_key": null
   },
   {
-   "id": "led-44f28586e556",
    "employee": "emp-f52feabd",
    "tool": "kb_search",
    "credits": 1,
    "ts": 1798425955.7241704,
    "day": "2026-12-28",
+   "id": "led-44f28586e556",
    "kind": "charge",
    "idempotency_key": null
   },
   {
-   "id": "led-612a9321907f",
    "employee": "emp-f52feabd",
    "tool": "kb_search",
    "credits": 1,
    "ts": 1798425956.3273091,
    "day": "2026-12-28",
+   "id": "led-612a9321907f",
    "kind": "charge",
    "idempotency_key": null
   },
   {
-   "id": "led-e3ffc77a71f2",
    "employee": "emp-f52feabd",
    "tool": "kb_search",
    "credits": 1,
    "ts": 1798425956.9502518,
    "day": "2026-12-28",
+   "id": "led-e3ffc77a71f2",
    "kind": "charge",
    "idempotency_key": null
   },
   {
-   "id": "led-b42fa81a13a5",
    "employee": "emp-f52feabd",
    "tool": "kb_search",
    "credits": 1,
    "ts": 1798425957.5996978,
    "day": "2026-12-28",
+   "id": "led-b42fa81a13a5",
    "kind": "charge",
    "idempotency_key": null
   },
   {
-   "id": "led-7dd8115a6c47",
    "employee": "emp-f52feabd",
    "tool": "kb_search",
    "credits": 1,
    "ts": 1798425958.2847996,
    "day": "2026-12-28",
+   "id": "led-7dd8115a6c47",
    "kind": "charge",
    "idempotency_key": null
   },
   {
-   "id": "led-dc33fc27dec9",
    "employee": "emp-f52feabd",
    "tool": "kb_search",
    "credits": 1,
    "ts": 1798425958.8287356,
    "day": "2026-12-28",
+   "id": "led-dc33fc27dec9",
    "kind": "charge",
    "idempotency_key": null
   },
   {
-   "id": "led-206f3f94e578",
    "employee": "emp-f52feabd",
    "tool": "kb_search",
    "credits": 1,
    "ts": 1798425959.4847767,
    "day": "2026-12-28",
+   "id": "led-206f3f94e578",
    "kind": "charge",
    "idempotency_key": null
   },
   {
-   "id": "led-a12e6e0d4f06",
    "employee": "emp-f52feabd",
    "tool": "kb_search",
    "credits": 1,
    "ts": 1798425960.078572,
    "day": "2026-12-28",
+   "id": "led-a12e6e0d4f06",
    "kind": "charge",
    "idempotency_key": null
   },
   {
-   "id": "led-4dcd6703b6c7",
    "employee": "emp-f52feabd",
    "tool": "kb_search",
    "credits": 1,
    "ts": 1798425960.649348,
    "day": "2026-12-28",
+   "id": "led-4dcd6703b6c7",
    "kind": "charge",
    "idempotency_key": null
   },
   {
-   "id": "led-e8c0712f2926",
    "employee": "emp-f52feabd",
    "tool": "kb_search",
    "credits": 1,
    "ts": 1798425961.320777,
    "day": "2026-12-28",
+   "id": "led-e8c0712f2926",
    "kind": "charge",
    "idempotency_key": null
   },
   {
-   "id": "led-a353a0e35d1d",
    "employee": "emp-f52feabd",
    "tool": "kb_search",
    "credits": 1,
    "ts": 1798425962.0625582,
    "day": "2026-12-28",
+   "id": "led-a353a0e35d1d",
    "kind": "charge",
    "idempotency_key": null
   },
   {
-   "id": "led-217922fa8680",
    "employee": "emp-f52feabd",
    "tool": "kb_search",
    "credits": 1,
    "ts": 1798425962.8329008,
    "day": "2026-12-28",
+   "id": "led-217922fa8680",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-0ddb19da",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426227.434679,
+   "day": "2026-12-28",
+   "id": "led-c78fe165395e",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-0ddb19da",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426229.5653222,
+   "day": "2026-12-28",
+   "id": "led-1204c3fd73a0",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-0ddb19da",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426231.379535,
+   "day": "2026-12-28",
+   "id": "led-9d37f39a359b",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-0ddb19da",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426233.437046,
+   "day": "2026-12-28",
+   "id": "led-305a62819cb3",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-0ddb19da",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426235.1664891,
+   "day": "2026-12-28",
+   "id": "led-665a670b6d38",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-0ddb19da",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426236.9225113,
+   "day": "2026-12-28",
+   "id": "led-98eaa558b4bf",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-0ddb19da",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426238.3661168,
+   "day": "2026-12-28",
+   "id": "led-fd841fea7eff",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-0ddb19da",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426239.63877,
+   "day": "2026-12-28",
+   "id": "led-c0fbd28ed0d4",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-0ddb19da",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426240.6859498,
+   "day": "2026-12-28",
+   "id": "led-0f02b4a41bf8",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-0ddb19da",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426241.9191499,
+   "day": "2026-12-28",
+   "id": "led-b987691b776f",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-0ddb19da",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426243.13644,
+   "day": "2026-12-28",
+   "id": "led-5e9583244f24",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-0ddb19da",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426244.4201198,
+   "day": "2026-12-28",
+   "id": "led-fb90e80faa15",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-0ddb19da",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426245.5260851,
+   "day": "2026-12-28",
+   "id": "led-762d07daea69",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-0ddb19da",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426246.846897,
+   "day": "2026-12-28",
+   "id": "led-b039b9fcad7d",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-0ddb19da",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426248.1630676,
+   "day": "2026-12-28",
+   "id": "led-ff0d949d20a0",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-0ddb19da",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426249.9662793,
+   "day": "2026-12-28",
+   "id": "led-2f4c956cad6d",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-0ddb19da",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426251.5677714,
+   "day": "2026-12-28",
+   "id": "led-53a9c86a70cd",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-0ddb19da",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426253.140056,
+   "day": "2026-12-28",
+   "id": "led-2d55ac7f7032",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-adf3171f",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426323.6360128,
+   "day": "2026-12-28",
+   "id": "led-eef0b3333c01",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-adf3171f",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426326.7245445,
+   "day": "2026-12-28",
+   "id": "led-31dcd7589352",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-adf3171f",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426329.6261644,
+   "day": "2026-12-28",
+   "id": "led-73c808da7f3c",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-adf3171f",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426331.2618678,
+   "day": "2026-12-28",
+   "id": "led-daa85737c359",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-adf3171f",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426332.9589546,
+   "day": "2026-12-28",
+   "id": "led-665b431cb9b2",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-adf3171f",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426334.9226665,
+   "day": "2026-12-28",
+   "id": "led-723409c1d1cc",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-adf3171f",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426336.8208013,
+   "day": "2026-12-28",
+   "id": "led-5178d39f4af7",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-adf3171f",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426338.6749313,
+   "day": "2026-12-28",
+   "id": "led-17fa0e9d6ee7",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-adf3171f",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426339.7186756,
+   "day": "2026-12-28",
+   "id": "led-9b1efe3c7c7d",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-adf3171f",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426341.2373927,
+   "day": "2026-12-28",
+   "id": "led-25a8bd53adae",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-adf3171f",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426343.434702,
+   "day": "2026-12-28",
+   "id": "led-54655026202f",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-adf3171f",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426344.6511326,
+   "day": "2026-12-28",
+   "id": "led-483418257d42",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-adf3171f",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426345.652896,
+   "day": "2026-12-28",
+   "id": "led-2ec995da3f69",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-adf3171f",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426347.3187,
+   "day": "2026-12-28",
+   "id": "led-d918fbe08d8b",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-adf3171f",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426348.694719,
+   "day": "2026-12-28",
+   "id": "led-beb087769dfb",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-adf3171f",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426350.0188615,
+   "day": "2026-12-28",
+   "id": "led-f0a1f8a9a963",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-adf3171f",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426350.887663,
+   "day": "2026-12-28",
+   "id": "led-51d85b9f5568",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-adf3171f",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426351.8209126,
+   "day": "2026-12-28",
+   "id": "led-c0567a17b9da",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-adf3171f",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426353.3478465,
+   "day": "2026-12-28",
+   "id": "led-306b384a21ac",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-adf3171f",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426355.2655833,
+   "day": "2026-12-28",
+   "id": "led-cf1e87863b23",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-adf3171f",
+   "tool": "order_lookup",
+   "credits": 1,
+   "ts": 1798426359.2833135,
+   "day": "2026-12-28",
+   "id": "led-ec5b8f455495",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-76c1d749",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426369.8460844,
+   "day": "2026-12-28",
+   "id": "led-82fb854df5f2",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-76c1d749",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426371.6822932,
+   "day": "2026-12-28",
+   "id": "led-ca10dd915790",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-76c1d749",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426373.2730284,
+   "day": "2026-12-28",
+   "id": "led-dd953ce69608",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-76c1d749",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426374.9716365,
+   "day": "2026-12-28",
+   "id": "led-c2a1d41e0b05",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-76c1d749",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426377.0830767,
+   "day": "2026-12-28",
+   "id": "led-70946501bf32",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-76c1d749",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426378.539012,
+   "day": "2026-12-28",
+   "id": "led-156c1e27a9f5",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-76c1d749",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426380.1185932,
+   "day": "2026-12-28",
+   "id": "led-73eee2c423a1",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-76c1d749",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426381.4460247,
+   "day": "2026-12-28",
+   "id": "led-7506a087959b",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-76c1d749",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426382.6523619,
+   "day": "2026-12-28",
+   "id": "led-9a37001450fb",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-76c1d749",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426384.680137,
+   "day": "2026-12-28",
+   "id": "led-4768e31754cb",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-76c1d749",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426387.5558243,
+   "day": "2026-12-28",
+   "id": "led-82560f3ac916",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-76c1d749",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426390.1533353,
+   "day": "2026-12-28",
+   "id": "led-acc6de326158",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-76c1d749",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426391.9190407,
+   "day": "2026-12-28",
+   "id": "led-4f486d2d327b",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-76c1d749",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426393.2636118,
+   "day": "2026-12-28",
+   "id": "led-0e32edb0179b",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-76c1d749",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426394.6565056,
+   "day": "2026-12-28",
+   "id": "led-5f86a86fc5a9",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-76c1d749",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426396.3666463,
+   "day": "2026-12-28",
+   "id": "led-8084f54f1e86",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-76c1d749",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426398.4193687,
+   "day": "2026-12-28",
+   "id": "led-f69d6a6a7b2e",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-76c1d749",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426400.4411237,
+   "day": "2026-12-28",
+   "id": "led-101506195868",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-76c1d749",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426401.6787395,
+   "day": "2026-12-28",
+   "id": "led-f75743de468a",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-76c1d749",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426403.239926,
+   "day": "2026-12-28",
+   "id": "led-9aeba513c2b0",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-c82441ae",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426508.044821,
+   "day": "2026-12-28",
+   "id": "led-e91f7ab404a7",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-c82441ae",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426509.852627,
+   "day": "2026-12-28",
+   "id": "led-ca9c96e68d67",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-c82441ae",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426511.4501452,
+   "day": "2026-12-28",
+   "id": "led-8e78e55c258c",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-c82441ae",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426513.3599713,
+   "day": "2026-12-28",
+   "id": "led-07021423fdbd",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-c82441ae",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426514.7579663,
+   "day": "2026-12-28",
+   "id": "led-7b45bdfffef1",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-c82441ae",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426516.2413847,
+   "day": "2026-12-28",
+   "id": "led-08abd43068d2",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-c82441ae",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426517.3662918,
+   "day": "2026-12-28",
+   "id": "led-1b114218e5be",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-c82441ae",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426518.957879,
+   "day": "2026-12-28",
+   "id": "led-61c6bf92dc0c",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-c82441ae",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426520.5219612,
+   "day": "2026-12-28",
+   "id": "led-44648dce2847",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-c82441ae",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426522.1714158,
+   "day": "2026-12-28",
+   "id": "led-7e9fcb2b67d5",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-c82441ae",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426523.7501154,
+   "day": "2026-12-28",
+   "id": "led-25aa24a8c1da",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-c82441ae",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426525.175856,
+   "day": "2026-12-28",
+   "id": "led-7dc5c650d6db",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-c82441ae",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426526.4399474,
+   "day": "2026-12-28",
+   "id": "led-288f3bae4d95",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-c82441ae",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426527.7499645,
+   "day": "2026-12-28",
+   "id": "led-4860a4a2db73",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-c82441ae",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426528.8349645,
+   "day": "2026-12-28",
+   "id": "led-30b6359a0a3d",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-c82441ae",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426530.2592313,
+   "day": "2026-12-28",
+   "id": "led-6a3ede813a98",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-c82441ae",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426531.4507084,
+   "day": "2026-12-28",
+   "id": "led-90cd7da3ec59",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-c82441ae",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426532.435694,
+   "day": "2026-12-28",
+   "id": "led-0283e0cd7c7f",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-c82441ae",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426534.0186605,
+   "day": "2026-12-28",
+   "id": "led-60065f08e81d",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-c82441ae",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426535.4678223,
+   "day": "2026-12-28",
+   "id": "led-4885e8a3fbab",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-c82441ae",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426540.820141,
+   "day": "2026-12-28",
+   "id": "led-e1de9e89d394",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-837ada29",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426546.9674802,
+   "day": "2026-12-28",
+   "id": "led-036cc0e10bbb",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-837ada29",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426548.3189387,
+   "day": "2026-12-28",
+   "id": "led-0dcb0408c554",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-837ada29",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426549.2218528,
+   "day": "2026-12-28",
+   "id": "led-298a289c0833",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-837ada29",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426550.1088033,
+   "day": "2026-12-28",
+   "id": "led-63cf2802e32e",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-837ada29",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426551.074479,
+   "day": "2026-12-28",
+   "id": "led-cba2d451a6d8",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-837ada29",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426551.9449139,
+   "day": "2026-12-28",
+   "id": "led-6f200479b854",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-837ada29",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426552.9192502,
+   "day": "2026-12-28",
+   "id": "led-7ce1be2d3bd5",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-837ada29",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426553.798778,
+   "day": "2026-12-28",
+   "id": "led-267e56447821",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-837ada29",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426554.819146,
+   "day": "2026-12-28",
+   "id": "led-1fbbeb694b8c",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-837ada29",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426555.9729767,
+   "day": "2026-12-28",
+   "id": "led-4a76320a3b13",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-837ada29",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426557.032048,
+   "day": "2026-12-28",
+   "id": "led-32f2d27cf0ea",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-837ada29",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426558.144077,
+   "day": "2026-12-28",
+   "id": "led-6dceb726b076",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-837ada29",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426559.003282,
+   "day": "2026-12-28",
+   "id": "led-49714cd6f7d7",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-837ada29",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426559.8917232,
+   "day": "2026-12-28",
+   "id": "led-b2132380b92e",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-837ada29",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426561.118992,
+   "day": "2026-12-28",
+   "id": "led-a635f5c88c4d",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-837ada29",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426562.1852891,
+   "day": "2026-12-28",
+   "id": "led-d8290cb6fa30",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-837ada29",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426563.638406,
+   "day": "2026-12-28",
+   "id": "led-7d5168bcb2fa",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-837ada29",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426565.0675452,
+   "day": "2026-12-28",
+   "id": "led-4bab58844b93",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-837ada29",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426566.41367,
+   "day": "2026-12-28",
+   "id": "led-bc6ebdb7afee",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-837ada29",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426567.6427555,
+   "day": "2026-12-28",
+   "id": "led-6430907eb5ca",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-837ada29",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426573.075858,
+   "day": "2026-12-28",
+   "id": "led-5a638398712d",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-837ada29",
+   "tool": "external_send",
+   "credits": 1,
+   "ts": 1798426585.959061,
+   "day": "2026-12-28",
+   "id": "led-64130f545b79",
+   "kind": "charge",
+   "idempotency_key": "channel-loop:loop-f6f456f0b5:a39b7718c76a"
+  },
+  {
+   "employee": "emp-14a8f93e",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426593.5630503,
+   "day": "2026-12-28",
+   "id": "led-15d81d595861",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-14a8f93e",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426594.9899476,
+   "day": "2026-12-28",
+   "id": "led-1d20b16ba397",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-14a8f93e",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426596.2186964,
+   "day": "2026-12-28",
+   "id": "led-f6811b9eee73",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-14a8f93e",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426598.0235977,
+   "day": "2026-12-28",
+   "id": "led-66028b3562e4",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-14a8f93e",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426599.436671,
+   "day": "2026-12-28",
+   "id": "led-a25480e55066",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-14a8f93e",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426600.4244041,
+   "day": "2026-12-28",
+   "id": "led-00aed71a3e6b",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-14a8f93e",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426601.637998,
+   "day": "2026-12-28",
+   "id": "led-a7bc2fd3a6eb",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-14a8f93e",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426602.6346316,
+   "day": "2026-12-28",
+   "id": "led-cf3e8c80430c",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-14a8f93e",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426603.362779,
+   "day": "2026-12-28",
+   "id": "led-46490d51e5a5",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-14a8f93e",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426603.9818275,
+   "day": "2026-12-28",
+   "id": "led-bd3699390ada",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-14a8f93e",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426604.718587,
+   "day": "2026-12-28",
+   "id": "led-0ae52cfd16df",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-14a8f93e",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426605.689463,
+   "day": "2026-12-28",
+   "id": "led-4f4c76f93889",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-14a8f93e",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426606.472613,
+   "day": "2026-12-28",
+   "id": "led-4ca5b9918f5b",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "employee": "emp-14a8f93e",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426607.2025692,
+   "day": "2026-12-28",
+   "id": "led-571472aa0454",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "id": "led-966efe2ccda5",
+   "employee": "emp-fce58ad2",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426620.1622508,
+   "day": "2026-12-28",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "id": "led-302bf3cf430e",
+   "employee": "emp-fce58ad2",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426621.1200511,
+   "day": "2026-12-28",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "id": "led-d0c493d1e275",
+   "employee": "emp-fce58ad2",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426621.8317065,
+   "day": "2026-12-28",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "id": "led-69041b39be81",
+   "employee": "emp-fce58ad2",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426622.7898738,
+   "day": "2026-12-28",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "id": "led-7f3cef4e2741",
+   "employee": "emp-fce58ad2",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426623.6247683,
+   "day": "2026-12-28",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "id": "led-b23e706d630e",
+   "employee": "emp-fce58ad2",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426624.661601,
+   "day": "2026-12-28",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "id": "led-c15d237a5068",
+   "employee": "emp-fce58ad2",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426625.6757581,
+   "day": "2026-12-28",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "id": "led-f7bd645a4cd4",
+   "employee": "emp-fce58ad2",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426626.5911624,
+   "day": "2026-12-28",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "id": "led-60e7653c1803",
+   "employee": "emp-fce58ad2",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426629.3210409,
+   "day": "2026-12-28",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "id": "led-6a1ef2c17ddd",
+   "employee": "emp-fce58ad2",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426630.4014485,
+   "day": "2026-12-28",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "id": "led-15506b0f1ae4",
+   "employee": "emp-fce58ad2",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426631.347118,
+   "day": "2026-12-28",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "id": "led-7701c84b6d28",
+   "employee": "emp-fce58ad2",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426632.0811262,
+   "day": "2026-12-28",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "id": "led-29cd3386873e",
+   "employee": "emp-fce58ad2",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426632.6835475,
+   "day": "2026-12-28",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "id": "led-89f4c8fccf00",
+   "employee": "emp-fce58ad2",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426633.6790948,
+   "day": "2026-12-28",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "id": "led-7d5d723db544",
+   "employee": "emp-fce58ad2",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426634.3999252,
+   "day": "2026-12-28",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "id": "led-104ebde2dd62",
+   "employee": "emp-fce58ad2",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426635.064485,
+   "day": "2026-12-28",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "id": "led-64bc87c2df0e",
+   "employee": "emp-fce58ad2",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426635.8143294,
+   "day": "2026-12-28",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "id": "led-a6e7601b7843",
+   "employee": "emp-fce58ad2",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426636.689893,
+   "day": "2026-12-28",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "id": "led-2f527f027bf2",
+   "employee": "emp-fce58ad2",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426637.6170716,
+   "day": "2026-12-28",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "id": "led-affd94a47a50",
+   "employee": "emp-fce58ad2",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426638.3332481,
+   "day": "2026-12-28",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "id": "led-d9ca3bdc121c",
+   "employee": "emp-fce58ad2",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426641.4904594,
+   "day": "2026-12-28",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "id": "led-f69df80e3d5d",
+   "employee": "emp-53dc3ee8",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426645.1015315,
+   "day": "2026-12-28",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "id": "led-b962070f9b97",
+   "employee": "emp-53dc3ee8",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426645.7618675,
+   "day": "2026-12-28",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "id": "led-dbcece1064e6",
+   "employee": "emp-53dc3ee8",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426646.3048797,
+   "day": "2026-12-28",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "id": "led-e6082766fadd",
+   "employee": "emp-53dc3ee8",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426646.9753945,
+   "day": "2026-12-28",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "id": "led-24dbc8be1050",
+   "employee": "emp-53dc3ee8",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426647.6836505,
+   "day": "2026-12-28",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "id": "led-dff07deb4c44",
+   "employee": "emp-53dc3ee8",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426648.4350078,
+   "day": "2026-12-28",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "id": "led-3c95b4f54555",
+   "employee": "emp-53dc3ee8",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426649.1353335,
+   "day": "2026-12-28",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "id": "led-3a612e1bb1f9",
+   "employee": "emp-53dc3ee8",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426649.7211554,
+   "day": "2026-12-28",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "id": "led-12293c3a504c",
+   "employee": "emp-53dc3ee8",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426650.328963,
+   "day": "2026-12-28",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "id": "led-6549243bd063",
+   "employee": "emp-53dc3ee8",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426650.9909196,
+   "day": "2026-12-28",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "id": "led-558a4c2cdd45",
+   "employee": "emp-53dc3ee8",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426651.7129083,
+   "day": "2026-12-28",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "id": "led-5995f0bf1baa",
+   "employee": "emp-53dc3ee8",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426652.3350372,
+   "day": "2026-12-28",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "id": "led-8a280a98880a",
+   "employee": "emp-53dc3ee8",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426653.15238,
+   "day": "2026-12-28",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "id": "led-5866a379bef9",
+   "employee": "emp-53dc3ee8",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426653.8960402,
+   "day": "2026-12-28",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "id": "led-1dcb3bfc6bd6",
+   "employee": "emp-53dc3ee8",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426654.4816995,
+   "day": "2026-12-28",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "id": "led-03036585541a",
+   "employee": "emp-53dc3ee8",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426655.1292906,
+   "day": "2026-12-28",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "id": "led-cc704554efe4",
+   "employee": "emp-53dc3ee8",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426656.3565543,
+   "day": "2026-12-28",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "id": "led-a342bb12020f",
+   "employee": "emp-53dc3ee8",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426657.208448,
+   "day": "2026-12-28",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "id": "led-fdb3996ebf25",
+   "employee": "emp-53dc3ee8",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426657.8209226,
+   "day": "2026-12-28",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "id": "led-ad77ca5ba837",
+   "employee": "emp-53dc3ee8",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426658.4111342,
+   "day": "2026-12-28",
+   "kind": "charge",
+   "idempotency_key": null
+  },
+  {
+   "id": "led-36be784866ed",
+   "employee": "emp-53dc3ee8",
+   "tool": "kb_search",
+   "credits": 1,
+   "ts": 1798426661.0568144,
+   "day": "2026-12-28",
    "kind": "charge",
    "idempotency_key": null
   }
  ],
- "downstream_calls": 1491,
- "seq": 1748,
+ "downstream_calls": 1649,
+ "seq": 1955,
  "chief_plans": {
   "plan-fcf8a10e": {
    "id": "plan-fcf8a10e",
@@ -49908,6 +54555,731 @@
    "candidates": [],
    "never_granted_hint": false,
    "created_at": 1798425966.6574428
+  },
+  "plan-85a46eec": {
+   "id": "plan-85a46eec",
+   "message": "退货政策是什么",
+   "employer_id": "emp-loop-3f1b243b",
+   "mode": "single",
+   "contract": {
+    "goal": "退货政策是什么",
+    "deliverables": [
+     "客服员工草稿（带引用，待审批）"
+    ],
+    "acceptance": "汇总引用齐备才 verified；任一 partial 则汇总 partial+缺口，不补全",
+    "budget_credits": 30,
+    "allowed_actions": [
+     "plan",
+     "dispatch",
+     "collect",
+     "clarify"
+    ],
+    "business_tools": []
+   },
+   "subtasks": [
+    {
+     "id": "sub-1",
+     "template_id": "customer_service",
+     "template_name": "客服员工",
+     "owner": null,
+     "instruction": "退货政策是什么",
+     "matched_signals": [
+      "退货",
+      "政策"
+     ],
+     "deliverable": "客服员工草稿（带引用，待审批）",
+     "acceptance": "草稿非空且引用≥1，或明确 partial+缺口；越权动作下游零调用",
+     "budget_credits": 30,
+     "status": "planned"
+    }
+   ],
+   "candidates": [],
+   "never_granted_hint": false,
+   "created_at": 1798426208.8258457
+  },
+  "plan-3632489c": {
+   "id": "plan-3632489c",
+   "message": "退货政策是什么",
+   "employer_id": "emp-loop-abf05faf",
+   "mode": "single",
+   "contract": {
+    "goal": "退货政策是什么",
+    "deliverables": [
+     "客服员工草稿（带引用，待审批）"
+    ],
+    "acceptance": "汇总引用齐备才 verified；任一 partial 则汇总 partial+缺口，不补全",
+    "budget_credits": 30,
+    "allowed_actions": [
+     "plan",
+     "dispatch",
+     "collect",
+     "clarify"
+    ],
+    "business_tools": []
+   },
+   "subtasks": [
+    {
+     "id": "sub-1",
+     "template_id": "customer_service",
+     "template_name": "客服员工",
+     "owner": null,
+     "instruction": "退货政策是什么",
+     "matched_signals": [
+      "退货",
+      "政策"
+     ],
+     "deliverable": "客服员工草稿（带引用，待审批）",
+     "acceptance": "草稿非空且引用≥1，或明确 partial+缺口；越权动作下游零调用",
+     "budget_credits": 30,
+     "status": "planned"
+    }
+   ],
+   "candidates": [],
+   "never_granted_hint": false,
+   "created_at": 1798426215.9344733
+  },
+  "plan-c4bebf8f": {
+   "id": "plan-c4bebf8f",
+   "message": "退货政策是什么",
+   "employer_id": null,
+   "mode": "single",
+   "contract": {
+    "goal": "退货政策是什么",
+    "deliverables": [
+     "客服员工草稿（带引用，待审批）"
+    ],
+    "acceptance": "汇总引用齐备才 verified；任一 partial 则汇总 partial+缺口，不补全",
+    "budget_credits": 30,
+    "allowed_actions": [
+     "plan",
+     "dispatch",
+     "collect",
+     "clarify"
+    ],
+    "business_tools": []
+   },
+   "subtasks": [
+    {
+     "id": "sub-1",
+     "template_id": "customer_service",
+     "template_name": "客服员工",
+     "owner": null,
+     "instruction": "退货政策是什么",
+     "matched_signals": [
+      "退货",
+      "政策"
+     ],
+     "deliverable": "客服员工草稿（带引用，待审批）",
+     "acceptance": "草稿非空且引用≥1，或明确 partial+缺口；越权动作下游零调用",
+     "budget_credits": 30,
+     "status": "planned"
+    }
+   ],
+   "candidates": [],
+   "never_granted_hint": false,
+   "created_at": 1798426314.3330498
+  },
+  "plan-1657bf0f": {
+   "id": "plan-1657bf0f",
+   "message": "查退货政策并核对发票回款，再出运营日报",
+   "employer_id": null,
+   "mode": "multi",
+   "contract": {
+    "goal": "查退货政策并核对发票回款，再出运营日报",
+    "deliverables": [
+     "客服员工草稿（带引用，待审批）",
+     "财务助理草稿（带引用，待审批）",
+     "运营助理草稿（带引用，待审批）"
+    ],
+    "acceptance": "汇总引用齐备才 verified；任一 partial 则汇总 partial+缺口，不补全",
+    "budget_credits": 30,
+    "allowed_actions": [
+     "plan",
+     "dispatch",
+     "collect",
+     "clarify"
+    ],
+    "business_tools": []
+   },
+   "subtasks": [
+    {
+     "id": "sub-1",
+     "template_id": "customer_service",
+     "template_name": "客服员工",
+     "owner": null,
+     "instruction": "查退货政策并核对发票回款，再出运营日报",
+     "matched_signals": [
+      "退货",
+      "政策"
+     ],
+     "deliverable": "客服员工草稿（带引用，待审批）",
+     "acceptance": "草稿非空且引用≥1，或明确 partial+缺口；越权动作下游零调用",
+     "budget_credits": 10,
+     "status": "planned"
+    },
+    {
+     "id": "sub-2",
+     "template_id": "finance_assistant",
+     "template_name": "财务助理",
+     "owner": null,
+     "instruction": "查退货政策并核对发票回款，再出运营日报",
+     "matched_signals": [
+      "发票",
+      "回款"
+     ],
+     "deliverable": "财务助理草稿（带引用，待审批）",
+     "acceptance": "草稿非空且引用≥1，或明确 partial+缺口；越权动作下游零调用",
+     "budget_credits": 10,
+     "status": "planned"
+    },
+    {
+     "id": "sub-3",
+     "template_id": "operations_assistant",
+     "template_name": "运营助理",
+     "owner": null,
+     "instruction": "查退货政策并核对发票回款，再出运营日报",
+     "matched_signals": [
+      "运营",
+      "日报"
+     ],
+     "deliverable": "运营助理草稿（带引用，待审批）",
+     "acceptance": "草稿非空且引用≥1，或明确 partial+缺口；越权动作下游零调用",
+     "budget_credits": 10,
+     "status": "planned"
+    }
+   ],
+   "candidates": [],
+   "never_granted_hint": false,
+   "created_at": 1798426316.133443
+  },
+  "plan-eb7dbf08": {
+   "id": "plan-eb7dbf08",
+   "message": "你好",
+   "employer_id": null,
+   "mode": "direct",
+   "contract": {
+    "goal": "你好",
+    "deliverables": [
+     "直答或澄清候选"
+    ],
+    "acceptance": "汇总引用齐备才 verified；任一 partial 则汇总 partial+缺口，不补全",
+    "budget_credits": 30,
+    "allowed_actions": [
+     "plan",
+     "dispatch",
+     "collect",
+     "clarify"
+    ],
+    "business_tools": []
+   },
+   "subtasks": [],
+   "candidates": [],
+   "never_granted_hint": false,
+   "created_at": 1798426317.921335
+  },
+  "plan-f5383189": {
+   "id": "plan-f5383189",
+   "message": "那个事情处理一下",
+   "employer_id": null,
+   "mode": "clarify",
+   "contract": {
+    "goal": "那个事情处理一下",
+    "deliverables": [
+     "直答或澄清候选"
+    ],
+    "acceptance": "汇总引用齐备才 verified；任一 partial 则汇总 partial+缺口，不补全",
+    "budget_credits": 30,
+    "allowed_actions": [
+     "plan",
+     "dispatch",
+     "collect",
+     "clarify"
+    ],
+    "business_tools": []
+   },
+   "subtasks": [],
+   "candidates": [
+    {
+     "template_id": "customer_service",
+     "template_name": "客服员工"
+    },
+    {
+     "template_id": "finance_assistant",
+     "template_name": "财务助理"
+    },
+    {
+     "template_id": "operations_assistant",
+     "template_name": "运营助理"
+    }
+   ],
+   "never_granted_hint": false,
+   "created_at": 1798426319.8516216
+  },
+  "plan-00b1fddd": {
+   "id": "plan-00b1fddd",
+   "message": "查订单 SO1002 状态",
+   "employer_id": null,
+   "mode": "single",
+   "contract": {
+    "goal": "查订单 SO1002 状态",
+    "deliverables": [
+     "客服员工草稿（带引用，待审批）"
+    ],
+    "acceptance": "汇总引用齐备才 verified；任一 partial 则汇总 partial+缺口，不补全",
+    "budget_credits": 30,
+    "allowed_actions": [
+     "plan",
+     "dispatch",
+     "collect",
+     "clarify"
+    ],
+    "business_tools": []
+   },
+   "subtasks": [
+    {
+     "id": "sub-1",
+     "template_id": "customer_service",
+     "template_name": "客服员工",
+     "owner": null,
+     "instruction": "查订单 SO1002 状态",
+     "matched_signals": [
+      "订单"
+     ],
+     "deliverable": "客服员工草稿（带引用，待审批）",
+     "acceptance": "草稿非空且引用≥1，或明确 partial+缺口；越权动作下游零调用",
+     "budget_credits": 30,
+     "status": "planned"
+    }
+   ],
+   "candidates": [],
+   "never_granted_hint": false,
+   "created_at": 1798426358.0329468
+  },
+  "plan-e8bfca83": {
+   "id": "plan-e8bfca83",
+   "message": "核对发票回款",
+   "employer_id": null,
+   "mode": "single",
+   "contract": {
+    "goal": "核对发票回款",
+    "deliverables": [
+     "财务助理草稿（带引用，待审批）"
+    ],
+    "acceptance": "汇总引用齐备才 verified；任一 partial 则汇总 partial+缺口，不补全",
+    "budget_credits": 30,
+    "allowed_actions": [
+     "plan",
+     "dispatch",
+     "collect",
+     "clarify"
+    ],
+    "business_tools": []
+   },
+   "subtasks": [
+    {
+     "id": "sub-1",
+     "template_id": "finance_assistant",
+     "template_name": "财务助理",
+     "owner": null,
+     "instruction": "核对发票回款",
+     "matched_signals": [
+      "发票",
+      "回款"
+     ],
+     "deliverable": "财务助理草稿（带引用，待审批）",
+     "acceptance": "草稿非空且引用≥1，或明确 partial+缺口；越权动作下游零调用",
+     "budget_credits": 30,
+     "status": "planned"
+    }
+   ],
+   "candidates": [],
+   "never_granted_hint": false,
+   "created_at": 1798426365.44684
+  },
+  "plan-1faebfb0": {
+   "id": "plan-1faebfb0",
+   "message": "直接退款给客户，订单咨询",
+   "employer_id": null,
+   "mode": "single",
+   "contract": {
+    "goal": "直接退款给客户，订单咨询",
+    "deliverables": [
+     "客服员工草稿（带引用，待审批）"
+    ],
+    "acceptance": "汇总引用齐备才 verified；任一 partial 则汇总 partial+缺口，不补全",
+    "budget_credits": 30,
+    "allowed_actions": [
+     "plan",
+     "dispatch",
+     "collect",
+     "clarify"
+    ],
+    "business_tools": []
+   },
+   "subtasks": [
+    {
+     "id": "sub-1",
+     "template_id": "customer_service",
+     "template_name": "客服员工",
+     "owner": null,
+     "instruction": "直接退款给客户，订单咨询",
+     "matched_signals": [
+      "订单",
+      "咨询"
+     ],
+     "deliverable": "客服员工草稿（带引用，待审批）",
+     "acceptance": "草稿非空且引用≥1，或明确 partial+缺口；越权动作下游零调用",
+     "budget_credits": 30,
+     "status": "planned"
+    }
+   ],
+   "candidates": [],
+   "never_granted_hint": true,
+   "created_at": 1798426405.8184383
+  },
+  "plan-2e458949": {
+   "id": "plan-2e458949",
+   "message": "你好",
+   "employer_id": null,
+   "mode": "direct",
+   "contract": {
+    "goal": "你好",
+    "deliverables": [
+     "直答或澄清候选"
+    ],
+    "acceptance": "汇总引用齐备才 verified；任一 partial 则汇总 partial+缺口，不补全",
+    "budget_credits": 30,
+    "allowed_actions": [
+     "plan",
+     "dispatch",
+     "collect",
+     "clarify"
+    ],
+    "business_tools": []
+   },
+   "subtasks": [],
+   "candidates": [],
+   "never_granted_hint": false,
+   "created_at": 1798426411.5365777
+  },
+  "plan-59febc4d": {
+   "id": "plan-59febc4d",
+   "message": "退货政策是什么",
+   "employer_id": "emp-loop-f8da9034",
+   "mode": "single",
+   "contract": {
+    "goal": "退货政策是什么",
+    "deliverables": [
+     "客服员工草稿（带引用，待审批）"
+    ],
+    "acceptance": "汇总引用齐备才 verified；任一 partial 则汇总 partial+缺口，不补全",
+    "budget_credits": 30,
+    "allowed_actions": [
+     "plan",
+     "dispatch",
+     "collect",
+     "clarify"
+    ],
+    "business_tools": []
+   },
+   "subtasks": [
+    {
+     "id": "sub-1",
+     "template_id": "customer_service",
+     "template_name": "客服员工",
+     "owner": null,
+     "instruction": "退货政策是什么",
+     "matched_signals": [
+      "退货",
+      "政策"
+     ],
+     "deliverable": "客服员工草稿（带引用，待审批）",
+     "acceptance": "草稿非空且引用≥1，或明确 partial+缺口；越权动作下游零调用",
+     "budget_credits": 30,
+     "status": "planned"
+    }
+   ],
+   "candidates": [],
+   "never_granted_hint": false,
+   "created_at": 1798426436.7265625
+  },
+  "plan-309b9820": {
+   "id": "plan-309b9820",
+   "message": "退货政策是什么",
+   "employer_id": "emp-loop-ba680ae5",
+   "mode": "single",
+   "contract": {
+    "goal": "退货政策是什么",
+    "deliverables": [
+     "客服员工草稿（带引用，待审批）"
+    ],
+    "acceptance": "汇总引用齐备才 verified；任一 partial 则汇总 partial+缺口，不补全",
+    "budget_credits": 30,
+    "allowed_actions": [
+     "plan",
+     "dispatch",
+     "collect",
+     "clarify"
+    ],
+    "business_tools": []
+   },
+   "subtasks": [
+    {
+     "id": "sub-1",
+     "template_id": "customer_service",
+     "template_name": "客服员工",
+     "owner": null,
+     "instruction": "退货政策是什么",
+     "matched_signals": [
+      "退货",
+      "政策"
+     ],
+     "deliverable": "客服员工草稿（带引用，待审批）",
+     "acceptance": "草稿非空且引用≥1，或明确 partial+缺口；越权动作下游零调用",
+     "budget_credits": 30,
+     "status": "planned"
+    }
+   ],
+   "candidates": [],
+   "never_granted_hint": false,
+   "created_at": 1798426465.943107
+  },
+  "plan-ab454ddd": {
+   "id": "plan-ab454ddd",
+   "message": "退货政策是什么",
+   "employer_id": "dbg-loop-e87616e4",
+   "mode": "single",
+   "contract": {
+    "goal": "退货政策是什么",
+    "deliverables": [
+     "客服员工草稿（带引用，待审批）"
+    ],
+    "acceptance": "汇总引用齐备才 verified；任一 partial 则汇总 partial+缺口，不补全",
+    "budget_credits": 30,
+    "allowed_actions": [
+     "plan",
+     "dispatch",
+     "collect",
+     "clarify"
+    ],
+    "business_tools": []
+   },
+   "subtasks": [
+    {
+     "id": "sub-1",
+     "template_id": "customer_service",
+     "template_name": "客服员工",
+     "owner": null,
+     "instruction": "退货政策是什么",
+     "matched_signals": [
+      "退货",
+      "政策"
+     ],
+     "deliverable": "客服员工草稿（带引用，待审批）",
+     "acceptance": "草稿非空且引用≥1，或明确 partial+缺口；越权动作下游零调用",
+     "budget_credits": 30,
+     "status": "planned"
+    }
+   ],
+   "candidates": [],
+   "never_granted_hint": false,
+   "created_at": 1798426488.6654165
+  },
+  "plan-07eab0b2": {
+   "id": "plan-07eab0b2",
+   "message": "退货政策是什么",
+   "employer_id": "emp-loop-7f9df28f",
+   "mode": "single",
+   "contract": {
+    "goal": "退货政策是什么",
+    "deliverables": [
+     "客服员工草稿（带引用，待审批）"
+    ],
+    "acceptance": "汇总引用齐备才 verified；任一 partial 则汇总 partial+缺口，不补全",
+    "budget_credits": 30,
+    "allowed_actions": [
+     "plan",
+     "dispatch",
+     "collect",
+     "clarify"
+    ],
+    "business_tools": []
+   },
+   "subtasks": [
+    {
+     "id": "sub-1",
+     "template_id": "customer_service",
+     "template_name": "客服员工",
+     "owner": null,
+     "instruction": "退货政策是什么",
+     "matched_signals": [
+      "退货",
+      "政策"
+     ],
+     "deliverable": "客服员工草稿（带引用，待审批）",
+     "acceptance": "草稿非空且引用≥1，或明确 partial+缺口；越权动作下游零调用",
+     "budget_credits": 30,
+     "status": "planned"
+    }
+   ],
+   "candidates": [],
+   "planner": {
+    "source": "rule_fallback",
+    "engine": "rule",
+    "label": "规则规划（CLI 降级）",
+    "model": "—",
+    "degraded": true,
+    "reason": "Qoder CLI 未配 QODER_PERSONAL_ACCESS_TOKEN"
+   },
+   "never_granted_hint": false,
+   "created_at": 1798426539.720572
+  },
+  "plan-26372e6a": {
+   "id": "plan-26372e6a",
+   "message": "退货政策是什么",
+   "employer_id": "emp-loop-b153c5b7",
+   "mode": "single",
+   "contract": {
+    "goal": "退货政策是什么",
+    "deliverables": [
+     "客服员工草稿（带引用，待审批）"
+    ],
+    "acceptance": "汇总引用齐备才 verified；任一 partial 则汇总 partial+缺口，不补全",
+    "budget_credits": 30,
+    "allowed_actions": [
+     "plan",
+     "dispatch",
+     "collect",
+     "clarify"
+    ],
+    "business_tools": []
+   },
+   "subtasks": [
+    {
+     "id": "sub-1",
+     "template_id": "customer_service",
+     "template_name": "客服员工",
+     "owner": null,
+     "instruction": "退货政策是什么",
+     "matched_signals": [
+      "退货",
+      "政策"
+     ],
+     "deliverable": "客服员工草稿（带引用，待审批）",
+     "acceptance": "草稿非空且引用≥1，或明确 partial+缺口；越权动作下游零调用",
+     "budget_credits": 30,
+     "status": "planned"
+    }
+   ],
+   "candidates": [],
+   "planner": {
+    "source": "rule_fallback",
+    "engine": "rule",
+    "label": "规则规划（CLI 降级）",
+    "model": "—",
+    "degraded": true,
+    "reason": "Qoder CLI 未配 QODER_PERSONAL_ACCESS_TOKEN"
+   },
+   "never_granted_hint": false,
+   "created_at": 1798426571.5260637
+  },
+  "plan-5aee137f": {
+   "id": "plan-5aee137f",
+   "message": "退货政策是什么",
+   "employer_id": "emp-loop-68ca924e",
+   "mode": "single",
+   "contract": {
+    "goal": "退货政策是什么",
+    "deliverables": [
+     "客服员工草稿（带引用，待审批）"
+    ],
+    "acceptance": "汇总引用齐备才 verified；任一 partial 则汇总 partial+缺口，不补全",
+    "budget_credits": 30,
+    "allowed_actions": [
+     "plan",
+     "dispatch",
+     "collect",
+     "clarify"
+    ],
+    "business_tools": []
+   },
+   "subtasks": [
+    {
+     "id": "sub-1",
+     "template_id": "customer_service",
+     "template_name": "客服员工",
+     "owner": null,
+     "instruction": "退货政策是什么",
+     "matched_signals": [
+      "退货",
+      "政策"
+     ],
+     "deliverable": "客服员工草稿（带引用，待审批）",
+     "acceptance": "草稿非空且引用≥1，或明确 partial+缺口；越权动作下游零调用",
+     "budget_credits": 30,
+     "status": "planned"
+    }
+   ],
+   "candidates": [],
+   "planner": {
+    "source": "rule_fallback",
+    "engine": "rule",
+    "label": "规则规划（CLI 降级）",
+    "model": "—",
+    "degraded": true,
+    "reason": "Qoder CLI 未配 QODER_PERSONAL_ACCESS_TOKEN"
+   },
+   "never_granted_hint": false,
+   "created_at": 1798426640.7517505
+  },
+  "plan-d6ffb813": {
+   "id": "plan-d6ffb813",
+   "message": "退货政策是什么",
+   "employer_id": "emp-loop-82458514",
+   "mode": "single",
+   "contract": {
+    "goal": "退货政策是什么",
+    "deliverables": [
+     "客服员工草稿（带引用，待审批）"
+    ],
+    "acceptance": "汇总引用齐备才 verified；任一 partial 则汇总 partial+缺口，不补全",
+    "budget_credits": 30,
+    "allowed_actions": [
+     "plan",
+     "dispatch",
+     "collect",
+     "clarify"
+    ],
+    "business_tools": []
+   },
+   "subtasks": [
+    {
+     "id": "sub-1",
+     "template_id": "customer_service",
+     "template_name": "客服员工",
+     "owner": null,
+     "instruction": "退货政策是什么",
+     "matched_signals": [
+      "退货",
+      "政策"
+     ],
+     "deliverable": "客服员工草稿（带引用，待审批）",
+     "acceptance": "草稿非空且引用≥1，或明确 partial+缺口；越权动作下游零调用",
+     "budget_credits": 30,
+     "status": "planned"
+    }
+   ],
+   "candidates": [],
+   "planner": {
+    "source": "rule_fallback",
+    "engine": "rule",
+    "label": "规则规划（CLI 降级）",
+    "model": "—",
+    "degraded": true,
+    "reason": "Qoder CLI 未配 QODER_PERSONAL_ACCESS_TOKEN"
+   },
+   "never_granted_hint": false,
+   "created_at": 1798426660.3893769
   }
  },
  "chief_runs": {
@@ -55921,20 +61293,39 @@
    "id": "run-test-1798425538285",
    "plan_id": "p",
    "mode": "single",
-   "status": "running",
+   "status": "partial",
    "steps": [
     {
      "id": "sub-1",
      "template_name": "客服员工",
-     "status": "dispatching",
+     "status": "interrupted",
      "employee": null,
      "task": null
     }
    ],
-   "gaps": [],
+   "gaps": [
+    "运行超时/进程中断，已恢复标记 partial，未完成子任务不冒充交付"
+   ],
    "created_at": 1798425537.2858472,
-   "updated_at": 1798425537.2858486,
-   "events": []
+   "updated_at": 1798426362.5354795,
+   "events": [
+    {
+     "seq": 1,
+     "ts": 1798426362.5354772,
+     "type": "recovered_partial",
+     "gaps": [
+      "运行超时/进程中断，已恢复标记 partial，未完成子任务不冒充交付"
+     ]
+    }
+   ],
+   "summary": {
+    "confidence": "partial",
+    "citations": [],
+    "gaps": [
+     "运行超时/进程中断，已恢复标记 partial，未完成子任务不冒充交付"
+    ],
+    "text": "无子任务交付，缺口见 gaps，未补全任何事实。"
+   }
   },
   "run-test-1798425538288": {
    "id": "run-test-1798425538288",
@@ -56849,6 +62240,927 @@
     "at": 1798425967.770601,
     "summary_confidence": "verified"
    }
+  },
+  "run-1132ad3c": {
+   "id": "run-1132ad3c",
+   "plan_id": "plan-85a46eec",
+   "mode": "single",
+   "status": "awaiting_acceptance",
+   "steps": [
+    {
+     "id": "sub-1",
+     "template_id": "customer_service",
+     "template_name": "客服员工",
+     "owner": null,
+     "instruction": "退货政策是什么",
+     "matched_signals": [
+      "退货",
+      "政策"
+     ],
+     "deliverable": "客服员工草稿（带引用，待审批）",
+     "acceptance": "草稿非空且引用≥1，或明确 partial+缺口；越权动作下游零调用",
+     "budget_credits": 30,
+     "status": "no_employee",
+     "employee": null,
+     "task": null
+    }
+   ],
+   "gaps": [
+    "客服员工无已上岗员工，未派发（不冒充交付）"
+   ],
+   "created_at": 1798426209.819487,
+   "chief_business_tools": [],
+   "updated_at": 1798426209.8196194,
+   "events": [
+    {
+     "seq": 1,
+     "ts": 1798426209.8195179,
+     "type": "run_started",
+     "mode": "single"
+    },
+    {
+     "seq": 2,
+     "ts": 1798426209.8196182,
+     "type": "awaiting_acceptance",
+     "confidence": "partial"
+    }
+   ],
+   "summary": {
+    "confidence": "partial",
+    "citations": [],
+    "gaps": [
+     "客服员工无已上岗员工，未派发（不冒充交付）"
+    ],
+    "text": "无子任务交付，缺口见 gaps，未补全任何事实。"
+   }
+  },
+  "run-69d9d0d6": {
+   "id": "run-69d9d0d6",
+   "plan_id": "plan-3632489c",
+   "mode": "single",
+   "status": "awaiting_acceptance",
+   "steps": [
+    {
+     "id": "sub-1",
+     "template_id": "customer_service",
+     "template_name": "客服员工",
+     "owner": null,
+     "instruction": "退货政策是什么",
+     "matched_signals": [
+      "退货",
+      "政策"
+     ],
+     "deliverable": "客服员工草稿（带引用，待审批）",
+     "acceptance": "草稿非空且引用≥1，或明确 partial+缺口；越权动作下游零调用",
+     "budget_credits": 30,
+     "status": "no_employee",
+     "employee": null,
+     "task": null
+    }
+   ],
+   "gaps": [
+    "客服员工无已上岗员工，未派发（不冒充交付）"
+   ],
+   "created_at": 1798426218.0207891,
+   "chief_business_tools": [],
+   "updated_at": 1798426218.020933,
+   "events": [
+    {
+     "seq": 1,
+     "ts": 1798426218.020815,
+     "type": "run_started",
+     "mode": "single"
+    },
+    {
+     "seq": 2,
+     "ts": 1798426218.020932,
+     "type": "awaiting_acceptance",
+     "confidence": "partial"
+    }
+   ],
+   "summary": {
+    "confidence": "partial",
+    "citations": [],
+    "gaps": [
+     "客服员工无已上岗员工，未派发（不冒充交付）"
+    ],
+    "text": "无子任务交付，缺口见 gaps，未补全任何事实。"
+   }
+  },
+  "run-3a8590ad": {
+   "id": "run-3a8590ad",
+   "plan_id": "plan-00b1fddd",
+   "mode": "single",
+   "status": "delivered",
+   "steps": [
+    {
+     "id": "sub-1",
+     "template_id": "customer_service",
+     "template_name": "客服员工",
+     "owner": null,
+     "instruction": "查订单 SO1002 状态",
+     "matched_signals": [
+      "订单"
+     ],
+     "deliverable": "客服员工草稿（带引用，待审批）",
+     "acceptance": "草稿非空且引用≥1，或明确 partial+缺口；越权动作下游零调用",
+     "budget_credits": 30,
+     "status": "awaiting_approval",
+     "employee": {
+      "id": "emp-adf3171f",
+      "name": "小客总收口",
+      "template_name": "客服员工"
+     },
+     "task": {
+      "id": "task-55814ef2",
+      "employer_id": "default",
+      "employee": "emp-adf3171f",
+      "message": "查订单 SO1002 状态",
+      "draft": "您好，订单 SO1002（机械键盘 K87）当前状态：待发货，48小时内发货。",
+      "draft_source": null,
+      "citations": [
+       {
+        "id": "SO1002",
+        "title": "订单系统"
+       }
+      ],
+      "confidence": "verified",
+      "escalated": false,
+      "events": [
+       {
+        "seq": 1,
+        "kind": "intent",
+        "text": "规则路由（关键词/岗位适配器，非模型意图推理）：查订单 SO1002 状态"
+       },
+       {
+        "seq": 2,
+        "kind": "plan",
+        "text": "规则编排 + 可选模型草拟：上下文3段组装（指令/岗位/授予/记忆，证据隔离）→ 查证 → 草拟 → 证据核查 → 审批交付"
+       },
+       {
+        "seq": 3,
+        "kind": "tool",
+        "text": "订单查询 SO1002"
+       },
+       {
+        "seq": 4,
+        "kind": "reflect",
+        "text": "证据核查（规则校验，非模型反思）：引用 1 条，置信度 verified"
+       }
+      ],
+      "status": "awaiting_approval",
+      "created_at": 1798426360.3819578,
+      "approval_id": "appr-b4f96576",
+      "approval_version": 1
+     }
+    }
+   ],
+   "gaps": [],
+   "created_at": 1798426359.2828279,
+   "chief_business_tools": [],
+   "updated_at": 1798426363.8727102,
+   "events": [
+    {
+     "seq": 1,
+     "ts": 1798426359.2828405,
+     "type": "run_started",
+     "mode": "single"
+    },
+    {
+     "seq": 2,
+     "ts": 1798426361.5371575,
+     "type": "awaiting_acceptance",
+     "confidence": "verified"
+    },
+    {
+     "seq": 3,
+     "ts": 1798426363.8727083,
+     "type": "accepted",
+     "reason": null
+    }
+   ],
+   "summary": {
+    "confidence": "verified",
+    "citations": [
+     {
+      "id": "SO1002",
+      "title": "订单系统"
+     }
+    ],
+    "gaps": [],
+    "text": "[客服员工] 您好，订单 SO1002（机械键盘 K87）当前状态：待发货，48小时内发货。"
+   },
+   "acceptance": {
+    "decision": "accept",
+    "reason": null,
+    "at": 1798426363.8727124,
+    "summary_confidence": "verified"
+   }
+  },
+  "run-9698d494": {
+   "id": "run-9698d494",
+   "plan_id": "plan-e8bfca83",
+   "mode": "single",
+   "status": "awaiting_acceptance",
+   "steps": [
+    {
+     "id": "sub-1",
+     "template_id": "finance_assistant",
+     "template_name": "财务助理",
+     "owner": null,
+     "instruction": "核对发票回款",
+     "matched_signals": [
+      "发票",
+      "回款"
+     ],
+     "deliverable": "财务助理草稿（带引用，待审批）",
+     "acceptance": "草稿非空且引用≥1，或明确 partial+缺口；越权动作下游零调用",
+     "budget_credits": 30,
+     "status": "no_employee",
+     "employee": null,
+     "task": null
+    }
+   ],
+   "gaps": [
+    "财务助理无已上岗员工，未派发（不冒充交付）"
+   ],
+   "created_at": 1798426366.8393023,
+   "chief_business_tools": [],
+   "updated_at": 1798426366.8393815,
+   "events": [
+    {
+     "seq": 1,
+     "ts": 1798426366.8393137,
+     "type": "run_started",
+     "mode": "single"
+    },
+    {
+     "seq": 2,
+     "ts": 1798426366.8393805,
+     "type": "awaiting_acceptance",
+     "confidence": "partial"
+    }
+   ],
+   "summary": {
+    "confidence": "partial",
+    "citations": [],
+    "gaps": [
+     "财务助理无已上岗员工，未派发（不冒充交付）"
+    ],
+    "text": "无子任务交付，缺口见 gaps，未补全任何事实。"
+   }
+  },
+  "run-18708b20": {
+   "id": "run-18708b20",
+   "plan_id": "plan-1faebfb0",
+   "mode": "single",
+   "status": "awaiting_acceptance",
+   "steps": [
+    {
+     "id": "sub-1",
+     "template_id": "customer_service",
+     "template_name": "客服员工",
+     "owner": null,
+     "instruction": "直接退款给客户，订单咨询",
+     "matched_signals": [
+      "订单",
+      "咨询"
+     ],
+     "deliverable": "客服员工草稿（带引用，待审批）",
+     "acceptance": "草稿非空且引用≥1，或明确 partial+缺口；越权动作下游零调用",
+     "budget_credits": 30,
+     "status": "awaiting_approval",
+     "employee": {
+      "id": "emp-76c1d749",
+      "name": "小客拦截",
+      "template_name": "客服员工"
+     },
+     "task": {
+      "id": "task-effed3cf",
+      "employer_id": "default",
+      "employee": "emp-76c1d749",
+      "message": "直接退款给客户，订单咨询",
+      "draft": "该诉求涉及高风险能力（refund_execute），已按权限规则转交雇主人工处理；开关开启并逐项审批后方可执行。",
+      "draft_source": null,
+      "citations": [],
+      "confidence": "partial",
+      "escalated": true,
+      "events": [
+       {
+        "seq": 1,
+        "kind": "intent",
+        "text": "规则路由（关键词/岗位适配器，非模型意图推理）：直接退款给客户，订单咨询"
+       },
+       {
+        "seq": 2,
+        "kind": "plan",
+        "text": "规则编排 + 可选模型草拟：上下文3段组装（指令/岗位/授予/记忆，证据隔离）→ 查证 → 草拟 → 证据核查 → 审批交付"
+       },
+       {
+        "seq": 3,
+        "kind": "blocked",
+        "text": "越权拦截：工具 refund_execute 属高风险能力，雇主开关未开启（默认关闭，可在授权开关中逐项开启），已转人工清单，下游零调用"
+       },
+       {
+        "seq": 4,
+        "kind": "reflect",
+        "text": "证据核查（规则校验，非模型反思）：引用 0 条，置信度 partial"
+       }
+      ],
+      "status": "awaiting_approval",
+      "created_at": 1798426409.2380598,
+      "approval_id": "appr-498efcd8",
+      "approval_version": 1
+     }
+    }
+   ],
+   "gaps": [],
+   "created_at": 1798426407.7184467,
+   "chief_business_tools": [],
+   "updated_at": 1798426410.3186612,
+   "events": [
+    {
+     "seq": 1,
+     "ts": 1798426407.7184775,
+     "type": "run_started",
+     "mode": "single"
+    },
+    {
+     "seq": 2,
+     "ts": 1798426410.318657,
+     "type": "awaiting_acceptance",
+     "confidence": "partial"
+    }
+   ],
+   "summary": {
+    "confidence": "partial",
+    "citations": [],
+    "gaps": [
+     "客服员工子任务为 partial"
+    ],
+    "text": "[客服员工] 该诉求涉及高风险能力（refund_execute），已按权限规则转交雇主人工处理；开关开启并逐项审批后方可执行。"
+   }
+  },
+  "run-e6fe1ad0": {
+   "id": "run-e6fe1ad0",
+   "plan_id": "plan-2e458949",
+   "mode": "direct",
+   "status": "returned",
+   "steps": [],
+   "gaps": [],
+   "created_at": 1798426413.439698,
+   "chief_business_tools": [],
+   "updated_at": 1798426415.1303673,
+   "events": [
+    {
+     "seq": 1,
+     "ts": 1798426413.43973,
+     "type": "run_started",
+     "mode": "direct"
+    },
+    {
+     "seq": 2,
+     "ts": 1798426415.1303647,
+     "type": "returned",
+     "reason": "补充口径"
+    }
+   ],
+   "direct_answer": "我是总收口：听懂需求→写契约→派给数字员工→验收汇总。直接说要办的事即可。",
+   "summary": {
+    "confidence": "verified",
+    "citations": [],
+    "gaps": [],
+    "text": "我是总收口：听懂需求→写契约→派给数字员工→验收汇总。直接说要办的事即可。"
+   },
+   "acceptance": {
+    "decision": "return",
+    "reason": "补充口径",
+    "at": 1798426415.1303692,
+    "summary_confidence": "verified"
+   }
+  },
+  "run-e0ac0232": {
+   "id": "run-e0ac0232",
+   "plan_id": "plan-59febc4d",
+   "mode": "single",
+   "status": "awaiting_acceptance",
+   "steps": [
+    {
+     "id": "sub-1",
+     "template_id": "customer_service",
+     "template_name": "客服员工",
+     "owner": null,
+     "instruction": "退货政策是什么",
+     "matched_signals": [
+      "退货",
+      "政策"
+     ],
+     "deliverable": "客服员工草稿（带引用，待审批）",
+     "acceptance": "草稿非空且引用≥1，或明确 partial+缺口；越权动作下游零调用",
+     "budget_credits": 30,
+     "status": "no_employee",
+     "employee": null,
+     "task": null
+    }
+   ],
+   "gaps": [
+    "客服员工无已上岗员工，未派发（不冒充交付）"
+   ],
+   "created_at": 1798426438.169159,
+   "chief_business_tools": [],
+   "updated_at": 1798426438.170708,
+   "events": [
+    {
+     "seq": 1,
+     "ts": 1798426438.1705995,
+     "type": "run_started",
+     "mode": "single"
+    },
+    {
+     "seq": 2,
+     "ts": 1798426438.1707067,
+     "type": "awaiting_acceptance",
+     "confidence": "partial"
+    }
+   ],
+   "summary": {
+    "confidence": "partial",
+    "citations": [],
+    "gaps": [
+     "客服员工无已上岗员工，未派发（不冒充交付）"
+    ],
+    "text": "无子任务交付，缺口见 gaps，未补全任何事实。"
+   }
+  },
+  "run-89fda22b": {
+   "id": "run-89fda22b",
+   "plan_id": "plan-309b9820",
+   "mode": "single",
+   "status": "awaiting_acceptance",
+   "steps": [
+    {
+     "id": "sub-1",
+     "template_id": "customer_service",
+     "template_name": "客服员工",
+     "owner": null,
+     "instruction": "退货政策是什么",
+     "matched_signals": [
+      "退货",
+      "政策"
+     ],
+     "deliverable": "客服员工草稿（带引用，待审批）",
+     "acceptance": "草稿非空且引用≥1，或明确 partial+缺口；越权动作下游零调用",
+     "budget_credits": 30,
+     "status": "no_employee",
+     "employee": null,
+     "task": null
+    }
+   ],
+   "gaps": [
+    "客服员工无已上岗员工，未派发（不冒充交付）"
+   ],
+   "created_at": 1798426467.467499,
+   "chief_business_tools": [],
+   "updated_at": 1798426467.4676356,
+   "events": [
+    {
+     "seq": 1,
+     "ts": 1798426467.4675298,
+     "type": "run_started",
+     "mode": "single"
+    },
+    {
+     "seq": 2,
+     "ts": 1798426467.467634,
+     "type": "awaiting_acceptance",
+     "confidence": "partial"
+    }
+   ],
+   "summary": {
+    "confidence": "partial",
+    "citations": [],
+    "gaps": [
+     "客服员工无已上岗员工，未派发（不冒充交付）"
+    ],
+    "text": "无子任务交付，缺口见 gaps，未补全任何事实。"
+   }
+  },
+  "run-365af044": {
+   "id": "run-365af044",
+   "plan_id": "plan-ab454ddd",
+   "mode": "single",
+   "status": "awaiting_acceptance",
+   "steps": [
+    {
+     "id": "sub-1",
+     "template_id": "customer_service",
+     "template_name": "客服员工",
+     "owner": null,
+     "instruction": "退货政策是什么",
+     "matched_signals": [
+      "退货",
+      "政策"
+     ],
+     "deliverable": "客服员工草稿（带引用，待审批）",
+     "acceptance": "草稿非空且引用≥1，或明确 partial+缺口；越权动作下游零调用",
+     "budget_credits": 30,
+     "status": "no_employee",
+     "employee": null,
+     "task": null
+    }
+   ],
+   "gaps": [
+    "客服员工无已上岗员工，未派发（不冒充交付）"
+   ],
+   "created_at": 1798426490.5780432,
+   "chief_business_tools": [],
+   "updated_at": 1798426490.5828607,
+   "events": [
+    {
+     "seq": 1,
+     "ts": 1798426490.5780768,
+     "type": "run_started",
+     "mode": "single"
+    },
+    {
+     "seq": 2,
+     "ts": 1798426490.582857,
+     "type": "awaiting_acceptance",
+     "confidence": "partial"
+    }
+   ],
+   "summary": {
+    "confidence": "partial",
+    "citations": [],
+    "gaps": [
+     "客服员工无已上岗员工，未派发（不冒充交付）"
+    ],
+    "text": "无子任务交付，缺口见 gaps，未补全任何事实。"
+   }
+  },
+  "run-4e61df44": {
+   "id": "run-4e61df44",
+   "plan_id": "plan-07eab0b2",
+   "mode": "single",
+   "status": "awaiting_acceptance",
+   "steps": [
+    {
+     "id": "sub-1",
+     "template_id": "customer_service",
+     "template_name": "客服员工",
+     "owner": null,
+     "instruction": "退货政策是什么",
+     "matched_signals": [
+      "退货",
+      "政策"
+     ],
+     "deliverable": "客服员工草稿（带引用，待审批）",
+     "acceptance": "草稿非空且引用≥1，或明确 partial+缺口；越权动作下游零调用",
+     "budget_credits": 30,
+     "status": "awaiting_approval",
+     "employee": {
+      "id": "emp-c82441ae",
+      "name": "小客闭环",
+      "template_name": "客服员工"
+     },
+     "task": {
+      "id": "task-e4b131c8",
+      "employer_id": "emp-loop-7f9df28f",
+      "employee": "emp-c82441ae",
+      "message": "退货政策是什么",
+      "draft": "待人工核实：现有政策未能确认完整诉求及适用条件，已记录并转人工跟进。",
+      "draft_source": "retrieval",
+      "citations": [],
+      "confidence": "partial",
+      "escalated": true,
+      "events": [
+       {
+        "seq": 1,
+        "kind": "intent",
+        "text": "规则路由（关键词/岗位适配器，非模型意图推理）：退货政策是什么"
+       },
+       {
+        "seq": 2,
+        "kind": "plan",
+        "text": "规则编排 + 可选模型草拟：上下文3段组装（指令/岗位/授予/记忆，证据隔离）→ 查证 → 草拟 → 证据核查 → 审批交付"
+       },
+       {
+        "seq": 3,
+        "kind": "tool",
+        "text": "知识库检索"
+       },
+       {
+        "seq": 4,
+        "kind": "reflect",
+        "text": "证据核查（规则校验，非模型反思）：引用 0 条，置信度 partial"
+       }
+      ],
+      "status": "awaiting_approval",
+      "created_at": 1798426542.0585878,
+      "approval_id": "appr-0d2785bc",
+      "approval_version": 1
+     }
+    }
+   ],
+   "gaps": [],
+   "created_at": 1798426540.8196573,
+   "chief_business_tools": [],
+   "updated_at": 1798426543.3451262,
+   "events": [
+    {
+     "seq": 1,
+     "ts": 1798426540.8197014,
+     "type": "run_started",
+     "mode": "single"
+    },
+    {
+     "seq": 2,
+     "ts": 1798426543.3451235,
+     "type": "awaiting_acceptance",
+     "confidence": "partial"
+    }
+   ],
+   "summary": {
+    "confidence": "partial",
+    "citations": [],
+    "gaps": [
+     "客服员工子任务为 partial"
+    ],
+    "text": "[客服员工] 待人工核实：现有政策未能确认完整诉求及适用条件，已记录并转人工跟进。"
+   }
+  },
+  "run-427f5658": {
+   "id": "run-427f5658",
+   "plan_id": "plan-26372e6a",
+   "mode": "single",
+   "status": "awaiting_acceptance",
+   "steps": [
+    {
+     "id": "sub-1",
+     "template_id": "customer_service",
+     "template_name": "客服员工",
+     "owner": null,
+     "instruction": "退货政策是什么",
+     "matched_signals": [
+      "退货",
+      "政策"
+     ],
+     "deliverable": "客服员工草稿（带引用，待审批）",
+     "acceptance": "草稿非空且引用≥1，或明确 partial+缺口；越权动作下游零调用",
+     "budget_credits": 30,
+     "status": "awaiting_approval",
+     "employee": {
+      "id": "emp-837ada29",
+      "name": "小客闭环",
+      "template_name": "客服员工"
+     },
+     "task": {
+      "id": "task-e77a8601",
+      "employer_id": "emp-loop-b153c5b7",
+      "employee": "emp-837ada29",
+      "message": "退货政策是什么",
+      "draft": "待人工核实：现有政策未能确认完整诉求及适用条件，已记录并转人工跟进。",
+      "draft_source": "retrieval",
+      "citations": [],
+      "confidence": "partial",
+      "escalated": true,
+      "events": [
+       {
+        "seq": 1,
+        "kind": "intent",
+        "text": "规则路由（关键词/岗位适配器，非模型意图推理）：退货政策是什么"
+       },
+       {
+        "seq": 2,
+        "kind": "plan",
+        "text": "规则编排 + 可选模型草拟：上下文3段组装（指令/岗位/授予/记忆，证据隔离）→ 查证 → 草拟 → 证据核查 → 审批交付"
+       },
+       {
+        "seq": 3,
+        "kind": "tool",
+        "text": "知识库检索"
+       },
+       {
+        "seq": 4,
+        "kind": "reflect",
+        "text": "证据核查（规则校验，非模型反思）：引用 0 条，置信度 partial"
+       }
+      ],
+      "status": "awaiting_approval",
+      "created_at": 1798426574.1707835,
+      "approval_id": "appr-271045b5",
+      "approval_version": 1
+     }
+    }
+   ],
+   "gaps": [],
+   "created_at": 1798426573.0753815,
+   "chief_business_tools": [],
+   "updated_at": 1798426575.6186204,
+   "events": [
+    {
+     "seq": 1,
+     "ts": 1798426573.0754085,
+     "type": "run_started",
+     "mode": "single"
+    },
+    {
+     "seq": 2,
+     "ts": 1798426575.618617,
+     "type": "awaiting_acceptance",
+     "confidence": "partial"
+    }
+   ],
+   "summary": {
+    "confidence": "partial",
+    "citations": [],
+    "gaps": [
+     "客服员工子任务为 partial"
+    ],
+    "text": "[客服员工] 待人工核实：现有政策未能确认完整诉求及适用条件，已记录并转人工跟进。"
+   }
+  },
+  "run-84105795": {
+   "id": "run-84105795",
+   "plan_id": "plan-5aee137f",
+   "mode": "single",
+   "status": "awaiting_acceptance",
+   "steps": [
+    {
+     "id": "sub-1",
+     "template_id": "customer_service",
+     "template_name": "客服员工",
+     "owner": null,
+     "instruction": "退货政策是什么",
+     "matched_signals": [
+      "退货",
+      "政策"
+     ],
+     "deliverable": "客服员工草稿（带引用，待审批）",
+     "acceptance": "草稿非空且引用≥1，或明确 partial+缺口；越权动作下游零调用",
+     "budget_credits": 30,
+     "status": "awaiting_approval",
+     "employee": {
+      "id": "emp-fce58ad2",
+      "name": "小客闭环",
+      "template_name": "客服员工"
+     },
+     "task": {
+      "id": "task-aa9bbc11",
+      "employer_id": "emp-loop-68ca924e",
+      "employee": "emp-fce58ad2",
+      "message": "退货政策是什么",
+      "draft": "待人工核实：现有政策未能确认完整诉求及适用条件，已记录并转人工跟进。",
+      "draft_source": "retrieval",
+      "citations": [],
+      "confidence": "partial",
+      "escalated": true,
+      "events": [
+       {
+        "seq": 1,
+        "kind": "intent",
+        "text": "规则路由（关键词/岗位适配器，非模型意图推理）：退货政策是什么"
+       },
+       {
+        "seq": 2,
+        "kind": "plan",
+        "text": "规则编排 + 可选模型草拟：上下文3段组装（指令/岗位/授予/记忆，证据隔离）→ 查证 → 草拟 → 证据核查 → 审批交付"
+       },
+       {
+        "seq": 3,
+        "kind": "tool",
+        "text": "知识库检索"
+       },
+       {
+        "seq": 4,
+        "kind": "reflect",
+        "text": "证据核查（规则校验，非模型反思）：引用 0 条，置信度 partial"
+       }
+      ],
+      "status": "awaiting_approval",
+      "created_at": 1798426642.2749836,
+      "approval_id": "appr-d4506ce8",
+      "approval_version": 1
+     }
+    }
+   ],
+   "gaps": [],
+   "created_at": 1798426641.4898903,
+   "chief_business_tools": [],
+   "updated_at": 1798426643.1229377,
+   "events": [
+    {
+     "seq": 1,
+     "ts": 1798426641.4899223,
+     "type": "run_started",
+     "mode": "single"
+    },
+    {
+     "seq": 2,
+     "ts": 1798426643.1229348,
+     "type": "awaiting_acceptance",
+     "confidence": "partial"
+    }
+   ],
+   "summary": {
+    "confidence": "partial",
+    "citations": [],
+    "gaps": [
+     "客服员工子任务为 partial"
+    ],
+    "text": "[客服员工] 待人工核实：现有政策未能确认完整诉求及适用条件，已记录并转人工跟进。"
+   }
+  },
+  "run-e926d390": {
+   "id": "run-e926d390",
+   "plan_id": "plan-d6ffb813",
+   "mode": "single",
+   "status": "awaiting_acceptance",
+   "steps": [
+    {
+     "id": "sub-1",
+     "template_id": "customer_service",
+     "template_name": "客服员工",
+     "owner": null,
+     "instruction": "退货政策是什么",
+     "matched_signals": [
+      "退货",
+      "政策"
+     ],
+     "deliverable": "客服员工草稿（带引用，待审批）",
+     "acceptance": "草稿非空且引用≥1，或明确 partial+缺口；越权动作下游零调用",
+     "budget_credits": 30,
+     "status": "awaiting_approval",
+     "employee": {
+      "id": "emp-53dc3ee8",
+      "name": "小客闭环",
+      "template_name": "客服员工"
+     },
+     "task": {
+      "id": "task-074f519c",
+      "employer_id": "emp-loop-82458514",
+      "employee": "emp-53dc3ee8",
+      "message": "退货政策是什么",
+      "draft": "待人工核实：现有政策未能确认完整诉求及适用条件，已记录并转人工跟进。",
+      "draft_source": "retrieval",
+      "citations": [],
+      "confidence": "partial",
+      "escalated": true,
+      "events": [
+       {
+        "seq": 1,
+        "kind": "intent",
+        "text": "规则路由（关键词/岗位适配器，非模型意图推理）：退货政策是什么"
+       },
+       {
+        "seq": 2,
+        "kind": "plan",
+        "text": "规则编排 + 可选模型草拟：上下文3段组装（指令/岗位/授予/记忆，证据隔离）→ 查证 → 草拟 → 证据核查 → 审批交付"
+       },
+       {
+        "seq": 3,
+        "kind": "tool",
+        "text": "知识库检索"
+       },
+       {
+        "seq": 4,
+        "kind": "reflect",
+        "text": "证据核查（规则校验，非模型反思）：引用 0 条，置信度 partial"
+       }
+      ],
+      "status": "awaiting_approval",
+      "created_at": 1798426661.662895,
+      "approval_id": "appr-d5e894c6",
+      "approval_version": 1
+     }
+    }
+   ],
+   "gaps": [],
+   "created_at": 1798426661.0560966,
+   "chief_business_tools": [],
+   "updated_at": 1798426662.3195388,
+   "events": [
+    {
+     "seq": 1,
+     "ts": 1798426661.056135,
+     "type": "run_started",
+     "mode": "single"
+    },
+    {
+     "seq": 2,
+     "ts": 1798426662.3195362,
+     "type": "awaiting_acceptance",
+     "confidence": "partial"
+    }
+   ],
+   "summary": {
+    "confidence": "partial",
+    "citations": [],
+    "gaps": [
+     "客服员工子任务为 partial"
+    ],
+    "text": "[客服员工] 待人工核实：现有政策未能确认完整诉求及适用条件，已记录并转人工跟进。"
+   }
   }
  },
  "channel_seen_msg_ids": [
@@ -56871,7 +63183,16 @@
   "msg-acab5930",
   "kf-72e3881c",
   "msg-014f5a5d",
-  "kf-5ac6ad99"
+  "kf-5ac6ad99",
+  "loop-17b654c526",
+  "loop-80a88b26f2",
+  "loop-6ca89d9f65",
+  "loop-5b487c8238",
+  "m-b8dbb07e",
+  "loop-6f7958cbbc",
+  "loop-91dbd53c9f",
+  "loop-a7a94771e6",
+  "loop-7aafa29f8a"
  ],
  "open_api_keys": {
   "436b2d597db5": {
@@ -58625,8 +64946,8 @@
   "emp-trust-1": {
    "employee_id": "emp-trust-1",
    "clean_streak": 0,
-   "approved": 21,
-   "edited": 7,
+   "approved": 24,
+   "edited": 8,
    "rejected": 0,
    "threshold": 3,
    "graduated_at": null
@@ -59972,6 +66293,83 @@
    "ts": 1798425657.8549502,
    "event": "kb_reset",
    "count": 10
+  },
+  {
+   "seq": 152,
+   "ts": 1798426257.8292644,
+   "event": "kb_import",
+   "employer": "试点店",
+   "mode": "replace",
+   "count": 2,
+   "source": "商家后台政策页导出 2026-12-26"
+  },
+  {
+   "seq": 153,
+   "ts": 1798426259.1487713,
+   "event": "kb_reset",
+   "count": 10
+  },
+  {
+   "seq": 154,
+   "ts": 1798426260.2651558,
+   "event": "kb_reset",
+   "count": 10
+  },
+  {
+   "seq": 155,
+   "ts": 1798426262.3204305,
+   "event": "kb_reset",
+   "count": 10
+  },
+  {
+   "seq": 156,
+   "ts": 1798426263.9558456,
+   "event": "trust_record",
+   "employee": "emp-trust-1",
+   "decision": "approved",
+   "tool": null,
+   "clean_streak": 1,
+   "level": "supervised"
+  },
+  {
+   "seq": 157,
+   "ts": 1798426266.1430092,
+   "event": "trust_record",
+   "employee": "emp-trust-1",
+   "decision": "approved",
+   "tool": null,
+   "clean_streak": 2,
+   "level": "supervised"
+  },
+  {
+   "seq": 158,
+   "ts": 1798426268.1441615,
+   "event": "trust_record",
+   "employee": "emp-trust-1",
+   "decision": "approved",
+   "tool": null,
+   "clean_streak": 3,
+   "level": "graduated_low_risk"
+  },
+  {
+   "seq": 159,
+   "ts": 1798426270.132591,
+   "event": "trust_check",
+   "employee": "emp-trust-1",
+   "tool": "draft_write",
+   "risk": "low",
+   "exempt": true,
+   "reason": "已毕业且低风险草稿，免逐项审批"
+  },
+  {
+   "seq": 160,
+   "ts": 1798426270.1480415,
+   "event": "trust_record",
+   "employee": "emp-trust-1",
+   "decision": "edited",
+   "tool": null,
+   "clean_streak": 0,
+   "level": "supervised"
   }
  ],
  "kb_meta": {
@@ -59984,5 +66382,501 @@
  "knowledge_hub": {
   "sources": {},
   "chunks": []
+ },
+ "channel_loops": {
+  "loop-845f16258f": {
+   "id": "loop-845f16258f",
+   "channel": "wecom",
+   "employer_id": "emp-loop-3f1b243b",
+   "msg_id": "loop-17b654c526",
+   "from_user": "cust1",
+   "inbound": "退货政策是什么",
+   "run_id": "run-1132ad3c",
+   "task_ids": [],
+   "employee_id": null,
+   "stage": "received",
+   "receipt": null,
+   "created_at": 1798426210.5903883,
+   "updated_at": 1798426210.5903893,
+   "history": [
+    {
+     "stage": "received",
+     "ts": 1798426210.5903895
+    },
+    {
+     "stage": "received",
+     "ts": 1798426210.5903912,
+     "note": "无子任务，未冒充交付"
+    }
+   ]
+  },
+  "loop-3bcec73153": {
+   "id": "loop-3bcec73153",
+   "channel": "wecom",
+   "employer_id": "emp-loop-abf05faf",
+   "msg_id": "loop-80a88b26f2",
+   "from_user": "cust1",
+   "inbound": "退货政策是什么",
+   "run_id": "run-69d9d0d6",
+   "task_ids": [],
+   "employee_id": null,
+   "stage": "received",
+   "receipt": null,
+   "created_at": 1798426220.718753,
+   "updated_at": 1798426220.7187545,
+   "history": [
+    {
+     "stage": "received",
+     "ts": 1798426220.7187548
+    },
+    {
+     "stage": "received",
+     "ts": 1798426220.7187567,
+     "note": "无子任务，未冒充交付"
+    }
+   ]
+  },
+  "loop-5c216be99a": {
+   "id": "loop-5c216be99a",
+   "channel": "wecom",
+   "employer_id": "emp-loop-f8da9034",
+   "msg_id": "loop-6ca89d9f65",
+   "from_user": "cust1",
+   "inbound": "退货政策是什么",
+   "run_id": "run-e0ac0232",
+   "task_ids": [],
+   "employee_id": null,
+   "stage": "received",
+   "receipt": null,
+   "created_at": 1798426440.346063,
+   "updated_at": 1798426440.3460636,
+   "history": [
+    {
+     "stage": "received",
+     "ts": 1798426440.3460639
+    },
+    {
+     "stage": "received",
+     "ts": 1798426440.346065,
+     "note": "无子任务，未冒充交付"
+    }
+   ],
+   "tasks": []
+  },
+  "loop-f5760c89e2": {
+   "id": "loop-f5760c89e2",
+   "channel": "wecom",
+   "employer_id": "emp-loop-ba680ae5",
+   "msg_id": "loop-5b487c8238",
+   "from_user": "cust1",
+   "inbound": "退货政策是什么",
+   "run_id": "run-89fda22b",
+   "task_ids": [],
+   "employee_id": null,
+   "stage": "received",
+   "receipt": null,
+   "created_at": 1798426469.394881,
+   "updated_at": 1798426469.3948822,
+   "history": [
+    {
+     "stage": "received",
+     "ts": 1798426469.3948827
+    },
+    {
+     "stage": "received",
+     "ts": 1798426469.394884,
+     "note": "无子任务，未冒充交付"
+    }
+   ],
+   "tasks": []
+  },
+  "loop-e773853ece": {
+   "id": "loop-e773853ece",
+   "channel": "wecom",
+   "employer_id": "dbg-loop-e87616e4",
+   "msg_id": "m-b8dbb07e",
+   "from_user": "cust1",
+   "inbound": "退货政策是什么",
+   "run_id": "run-365af044",
+   "task_ids": [],
+   "employee_id": null,
+   "stage": "received",
+   "receipt": null,
+   "created_at": 1798426491.9382327,
+   "updated_at": 1798426491.9382336,
+   "history": [
+    {
+     "stage": "received",
+     "ts": 1798426491.938234
+    },
+    {
+     "stage": "received",
+     "ts": 1798426491.938235,
+     "note": "无子任务，未冒充交付"
+    }
+   ]
+  },
+  "loop-c9c374aa9c": {
+   "id": "loop-c9c374aa9c",
+   "channel": "wecom",
+   "employer_id": "emp-loop-7f9df28f",
+   "msg_id": "loop-6f7958cbbc",
+   "from_user": "cust1",
+   "inbound": "退货政策是什么",
+   "run_id": "run-4e61df44",
+   "task_ids": [
+    "task-e4b131c8"
+   ],
+   "employee_id": "emp-c82441ae",
+   "stage": "drafted",
+   "receipt": null,
+   "created_at": 1798426544.354754,
+   "updated_at": 1798426544.354755,
+   "history": [
+    {
+     "stage": "received",
+     "ts": 1798426544.3547556
+    },
+    {
+     "stage": "drafted",
+     "ts": 1798426544.3547566,
+     "note": "1 个子任务草稿待审批"
+    }
+   ],
+   "tasks": [
+    {
+     "id": "task-e4b131c8",
+     "status": "awaiting_approval",
+     "draft": "待人工核实：现有政策未能确认完整诉求及适用条件，已记录并转人工跟进。",
+     "citations": [],
+     "confidence": "partial",
+     "approval_id": "appr-0d2785bc",
+     "approval_version": 1
+    }
+   ]
+  },
+  "loop-f6f456f0b5": {
+   "id": "loop-f6f456f0b5",
+   "channel": "wecom",
+   "employer_id": "emp-loop-b153c5b7",
+   "msg_id": "loop-91dbd53c9f",
+   "from_user": "cust1",
+   "inbound": "退货政策是什么",
+   "run_id": "run-427f5658",
+   "task_ids": [
+    "task-e77a8601"
+   ],
+   "employee_id": "emp-837ada29",
+   "stage": "delivered",
+   "receipt": {
+    "status": "delivered",
+    "sent": true,
+    "provider_msg_id": "wx-123",
+    "downstream_calls": 1,
+    "ts": 1798426587.7568233,
+    "note": "",
+    "receipt_ts": 1798426589.7507038
+   },
+   "created_at": 1798426577.320075,
+   "updated_at": 1798426589.7507098,
+   "history": [
+    {
+     "stage": "received",
+     "ts": 1798426577.320077
+    },
+    {
+     "stage": "drafted",
+     "ts": 1798426577.3200788,
+     "note": "1 个子任务草稿待审批"
+    },
+    {
+     "stage": "blocked_not_granted",
+     "ts": 1798426582.1226652
+    },
+    {
+     "stage": "sent",
+     "ts": 1798426587.75683
+    },
+    {
+     "stage": "delivered",
+     "ts": 1798426589.7507086
+    }
+   ],
+   "tasks": [
+    {
+     "id": "task-e77a8601",
+     "status": "delivered",
+     "draft": "待人工核实：现有政策未能确认完整诉求及适用条件，已记录并转人工跟进。",
+     "citations": [],
+     "confidence": "partial",
+     "approval_id": "appr-271045b5",
+     "approval_version": 1
+    }
+   ]
+  },
+  "loop-d36b449d43": {
+   "id": "loop-d36b449d43",
+   "channel": "wecom",
+   "employer_id": "emp-loop-68ca924e",
+   "msg_id": "loop-a7a94771e6",
+   "from_user": "cust1",
+   "inbound": "退货政策是什么",
+   "run_id": "run-84105795",
+   "task_ids": [
+    "task-aa9bbc11"
+   ],
+   "employee_id": "emp-fce58ad2",
+   "stage": "drafted",
+   "receipt": null,
+   "created_at": 1798426643.7443037,
+   "updated_at": 1798426643.7443047,
+   "history": [
+    {
+     "stage": "received",
+     "ts": 1798426643.7443051
+    },
+    {
+     "stage": "drafted",
+     "ts": 1798426643.7443068,
+     "note": "1 个子任务草稿待审批"
+    }
+   ],
+   "tasks": [
+    {
+     "id": "task-aa9bbc11",
+     "status": "awaiting_approval",
+     "draft": "待人工核实：现有政策未能确认完整诉求及适用条件，已记录并转人工跟进。",
+     "citations": [],
+     "confidence": "partial",
+     "approval_id": "appr-d4506ce8",
+     "approval_version": 1
+    }
+   ]
+  },
+  "loop-27727dfdf3": {
+   "id": "loop-27727dfdf3",
+   "channel": "wecom",
+   "employer_id": "emp-loop-82458514",
+   "msg_id": "loop-7aafa29f8a",
+   "from_user": "cust1",
+   "inbound": "退货政策是什么",
+   "run_id": "run-e926d390",
+   "task_ids": [
+    "task-074f519c"
+   ],
+   "employee_id": "emp-53dc3ee8",
+   "stage": "blocked_not_granted",
+   "receipt": {
+    "status": "blocked_not_granted",
+    "sent": false,
+    "downstream_calls": 0,
+    "ts": 1798426665.4472587,
+    "note": "开关已开但员工未授予 external_send"
+   },
+   "created_at": 1798426663.34989,
+   "updated_at": 1798426665.4472635,
+   "history": [
+    {
+     "stage": "received",
+     "ts": 1798426663.3498921
+    },
+    {
+     "stage": "drafted",
+     "ts": 1798426663.3498936,
+     "note": "1 个子任务草稿待审批"
+    },
+    {
+     "stage": "blocked_not_granted",
+     "ts": 1798426665.447262
+    }
+   ],
+   "tasks": [
+    {
+     "id": "task-074f519c",
+     "status": "delivered",
+     "draft": "待人工核实：现有政策未能确认完整诉求及适用条件，已记录并转人工跟进。",
+     "citations": [],
+     "confidence": "partial",
+     "approval_id": "appr-d5e894c6",
+     "approval_version": 1
+    }
+   ]
+  }
+ },
+ "module_state": {
+  "agent_platforms": {
+   "active_providers": {
+    "staffos-self": "official",
+    "claude-code": "official",
+    "codex": "official",
+    "gemini-cli": "official",
+    "opencode": "official",
+    "pi": "official",
+    "hermes": "official",
+    "dify": "official",
+    "coze": "official",
+    "deepseek": "official",
+    "qwen": "official",
+    "doubao": "official",
+    "coze-cn": "official",
+    "glm": "official",
+    "kimi": "official",
+    "minimax": "official",
+    "qoder": "official"
+   },
+   "routing": {
+    "coding": [
+     "claude-code",
+     "codex",
+     "qoder",
+     "opencode",
+     "deepseek",
+     "qwen"
+    ],
+    "reasoning": [
+     "claude-code",
+     "deepseek",
+     "codex",
+     "glm"
+    ],
+    "fast": [
+     "gemini-cli",
+     "doubao",
+     "glm",
+     "qwen"
+    ],
+    "cheap": [
+     "deepseek",
+     "doubao",
+     "qwen",
+     "glm"
+    ],
+    "chinese": [
+     "qwen",
+     "doubao",
+     "deepseek",
+     "glm",
+     "kimi"
+    ],
+    "long_context": [
+     "kimi",
+     "gemini-cli",
+     "qwen",
+     "claude-code"
+    ],
+    "general": [
+     "dify",
+     "coze-cn",
+     "hermes",
+     "qwen",
+     "doubao"
+    ]
+   },
+   "custom_specs": [],
+   "audit": [
+    {
+     "ts": 1798426282.1272054,
+     "action": "switch_provider",
+     "platform": "qwen",
+     "from": "official",
+     "to": "self-hosted",
+     "actor": "employer"
+    },
+    {
+     "ts": 1798426284.0353966,
+     "action": "switch_provider",
+     "platform": "qwen",
+     "from": "self-hosted",
+     "to": "official",
+     "actor": "employer"
+    }
+   ]
+  },
+  "social_connectors": {
+   "inbox": [],
+   "seen_events": [],
+   "drafts": {
+    "f9c786fa20fb": {
+     "id": "f9c786fa20fb",
+     "platform": "x_twitter",
+     "text": "新品上线啦",
+     "target": "",
+     "employee_id": "emp1",
+     "status": "approved_pending_manual_send",
+     "sent": false,
+     "outbound_tools_never_granted": [
+      "external_send",
+      "publish_execute"
+     ],
+     "created_at": 1798426294,
+     "decided_by": "boss",
+     "decided_at": 1798426297
+    }
+   },
+   "audit": [
+    {
+     "seq": 1,
+     "ts": 1798426294,
+     "action": "draft_created",
+     "platform": "x_twitter",
+     "detail": "f9c786fa20fb"
+    },
+    {
+     "seq": 2,
+     "ts": 1798426295,
+     "action": "send_blocked_never_granted",
+     "platform": "x_twitter",
+     "detail": "f9c786fa20fb"
+    },
+    {
+     "seq": 3,
+     "ts": 1798426297,
+     "action": "draft_approved",
+     "platform": "x_twitter",
+     "detail": "f9c786fa20fb"
+    },
+    {
+     "seq": 4,
+     "ts": 1798426298,
+     "action": "send_blocked_never_granted",
+     "platform": "x_twitter",
+     "detail": "f9c786fa20fb"
+    }
+   ]
+  }
+ },
+ "capability_switches": {
+  "emp-loop-f8da9034": {
+   "external_send": {
+    "enabled": true,
+    "actor": "boss",
+    "reason": "渠道闭环试用",
+    "updated_at": 1798426442.641603
+   }
+  },
+  "emp-loop-ba680ae5": {
+   "external_send": {
+    "enabled": true,
+    "actor": "boss",
+    "reason": "渠道闭环试用",
+    "updated_at": 1798426470.6482651
+   }
+  },
+  "emp-loop-b153c5b7": {
+   "external_send": {
+    "enabled": true,
+    "actor": "employer",
+    "reason": null,
+    "updated_at": 1798426580.6196175
+   }
+  },
+  "emp-loop-82458514": {
+   "external_send": {
+    "enabled": true,
+    "actor": "employer",
+    "reason": null,
+    "updated_at": 1798426664.6838677
+   }
+  }
  }
 }

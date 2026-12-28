@@ -51,15 +51,19 @@ backend/app/
 ├── eval/              # 评测与证据
 │   ├── evalkit.py         指标/Judge 校准/CI 门禁公式
 │   ├── eval_run.py        留出集+对抗集跑批（python -m app.eval_run 仍可用）
+│   ├── time_saving.py     绩效省时净值口径（毛省时扣审/改/发）
 │   ├── release_gate.py    发布门禁/真人验收脚本
 │   ├── replay.py          轨迹记录与确定性回放
 │   └── roundtable.py      圆桌报告接口
 ├── collab/            # 协作与市场
 │   ├── chief.py           总收口 Agent
+│   ├── chief_planner.py   总收口计划 CLI 接入（Qoder 优先/规则降级）
 │   ├── collaboration.py   多员工结构化交接
 │   ├── device_scheduler.py 多设备调度
 │   ├── template_market.py 模板市场
-│   └── value_batch.py     知识导入/定价/信任阶梯
+│   ├── value_batch.py     知识导入/定价/信任阶梯
+│   ├── onboarding.py      三步入职向导/老板周报价值账本
+│   └── foreign_borrowing.py 国外设计借鉴（岗位说明书/Testing Center/渠道优先/Computer Use 登记）
 └── <模块>.py × 35     # 兼容 shim（别名分类模块，勿在此写新逻辑）
 ```
 

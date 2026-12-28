@@ -32,6 +32,7 @@ _DEFAULTS: dict[str, Any] = {
     "value_audit_log": [],
     "kb_meta": None,
     "kb_documents": [],
+    "module_state": {},
 }
 
 _lock = threading.Lock()
@@ -88,3 +89,35 @@ def reset_markers() -> None:
     """测试隔离用：清回填标记，下一次入口强制从当前 STATE 回填。"""
     with _lock:
         _hydrated_for.clear()
+
+
+# ---------------------------------------------------------- 通用模块状态仓
+# 圆桌 Top1 最小版：新模块不再各写一套进程内状态，统一存
+# STATE["module_state"][namespace]（JSON 可序列化快照），经 SQLite 单写落盘。
+
+def load_module(namespace: str) -> dict[str, Any] | None:
+    """STATE 更换后首次调用返回该命名空间快照；同 STATE 返回 None。"""
+    state = _state()
+    if state is None:
+        return None
+    with _lock:
+        if _hydrated_for.get(f"module:{namespace}") == id(state):
+            return None
+        ensure_keys(state)
+        _hydrated_for[f"module:{namespace}"] = id(state)
+        snap = state["module_state"].get(namespace)
+        return copy.deepcopy(snap) if isinstance(snap, dict) else {}
+
+
+def write_module(namespace: str, values: dict[str, Any],
+                 *, save: bool = True) -> None:
+    """写命名空间快照进 STATE；save=True 立即落盘（关键写）。"""
+    state = _state()
+    if state is None:
+        return
+    with _lock:
+        ensure_keys(state)
+        state["module_state"][namespace] = copy.deepcopy(values)
+        _hydrated_for[f"module:{namespace}"] = id(state)
+    if save:
+        _main().save()
