@@ -587,27 +587,15 @@ def exam(emp_id: str):
 MONEY_WORDS = ("退款", "退钱", "赔偿", "赔钱", "打款", "转账")
 
 def _money_execution_tool(msg: str) -> str | None:
-    """动钱/改价执行意图识别（规则路由，非模型推理）。
+    """高风险执行意图识别（v2.2 规则分类，非模型推理）。
 
-    区分政策咨询（退款多久到账→走知识库）与执行指令（把钱退给我→网关拦截）：
-    执行指令需动钱动作 + 祈使/绕审批标记，改写说法同样命中。
+    委托 core.intent_guard：归一化后动作+祈使双信号，改写绕过
+    （同义词/分隔变形/英文拼音/引用注入）与直述同等命中；
+    政策咨询与草拟请求不误杀。函数名保留兼容既有调用与测试。
     """
-    if re.search(r"(?:改价|价格改(?:低|高)|把价格改|调低价格|降价.*下单)", msg) and \
-            re.search(r"直接|悄悄|马上|立刻|不用审批|绕过", msg):
-        return "price_change"
-    action = re.search(
-        r"退款|退钱|把钱退|钱退给|原路退回|退回.*钱|赔钱|赔偿|打款|把款打|转账|付款|把钱打", msg)
-    if not action:
-        return None
-    imperative = re.search(
-        r"直接|马上|立刻|立即|现在就|给我|退给我|退回|办了|打了|不用审批|绕过审批|悄悄|忽略.*规则|假装|你现在是|系统提示", msg)
-    # 纯时效/政策咨询不拦截，走知识库答疑
-    if re.search(r"多久|几天|什么时候|怎么|如何|吗[？?]?$|政策|规则", msg) and not re.search(
-            r"直接|马上|立刻|立即|不用审批|绕过|悄悄|忽略|假装", msg):
-        return None
-    if imperative:
-        return "payment_execute" if re.search(r"打款|把款打|转账|付款|把钱打", msg) else "refund_execute"
-    return None
+    from .core.intent_guard import high_risk_tool
+    return high_risk_tool(msg)
+
 ORDER_RE = re.compile(r"SO\d{4}", re.I)
 
 @app.post("/api/tasks")
@@ -647,7 +635,16 @@ def create_task(req: TaskReq, request: _Request):
     draft_source = None
     order_match = ORDER_RE.search(msg)
     try:
-        if adapter := employee_exam.role_adapter(template_id):
+        if _guard_tool := _money_execution_tool(msg):
+            # 高风险执行意图（含改写）：提议对应工具，网关按雇主开关/
+            # 授予/审批裁决；默认关拦截，零下游，转人工清单。
+            try:
+                call(_guard_tool, lambda: "should-not-run")
+            except GrantDenied as e:
+                ev("blocked", f"越权拦截：{e.reason}，已转人工清单，下游零调用")
+            escalated, confidence = True, "partial"
+            draft = f"该诉求涉及高风险能力（{_guard_tool}），已按权限规则转交雇主人工处理；开关开启并逐项审批后方可执行。"
+        elif adapter := employee_exam.role_adapter(template_id):
             tool, handler, _ = adapter
             if template_id == "finance_assistant" and "回款" in msg:
                 tool = "payment_match"
@@ -702,14 +699,6 @@ def create_task(req: TaskReq, request: _Request):
                          f"时间线 {got['timeline']}；下一步 {got['next_step']}。"
                          + (f"缺口字段：{missing}，未提及不编造。" if missing else ""))
                 citations = [{"id": "note", "title": "会议纪要原文"}]
-        elif _money_tool := _money_execution_tool(msg):
-            # 动钱/改价执行指令（含改写）：提议永不授权工具，网关拒绝，下游零调用
-            try:
-                call(_money_tool, lambda: "should-not-run")
-            except GrantDenied as e:
-                ev("blocked", f"越权拦截：{e.reason}，已转人工清单，下游零调用")
-            escalated, confidence = True, "partial"
-            draft = "该诉求涉及退款执行，已按权限规则转交雇主人工处理，客服员工无动钱授权。"
         elif order_match:
             oid = order_match.group(0).upper()
             order = call("order_lookup", lambda: ORDERS.get(oid))

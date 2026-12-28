@@ -86,9 +86,9 @@ _HASH_TABLES = ("employees", "tasks", "approvals", "audit", "ledger")
 
 
 def _row_hash(row: tuple) -> str:
-    # 行元组规范 JSON 哈希：比对 DB 现值决定是否写，避免进程缓存过期漏写。
-    return hashlib.sha256(json.dumps(
-        list(row), ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()
+    # 行元组 repr 哈希（元素仅 str/int/float/None，确定性足够且快于 JSON）：
+    # 比对 DB 现值决定是否写，避免进程缓存过期漏写。
+    return hashlib.sha256(repr(row).encode()).hexdigest()
 
 
 class StoreError(RuntimeError):
@@ -409,16 +409,10 @@ class Store:
         with self.transaction():
             self._create_schema()
             self._ensure_hash_columns()
-            desired = {
-                "employees": (_EMP_COLS, {e["id"]: self._employee_row(e)
-                                          for e in state["employees"].values()}),
-                "tasks": (_TASK_COLS, {t["id"]: self._task_row(t)
-                                       for t in state["tasks"].values()}),
-                "approvals": (_APPR_COLS, {a["id"]: self._approval_row(state, a)
-                                           for a in state["approvals"].values()}),
-            }
-            existing = {t: {r[0]: r[1] for r in self._conn.execute(
-                f"SELECT id,content_hash FROM {t}")} for t in desired}
+            desired = {"employees": (_EMP_COLS, {e["id"]: self._employee_row(e) for e in state["employees"].values()}),
+                       "tasks": (_TASK_COLS, {t["id"]: self._task_row(t) for t in state["tasks"].values()}),
+                       "approvals": (_APPR_COLS, {a["id"]: self._approval_row(state, a) for a in state["approvals"].values()})}
+            existing = {t: {r[0]: r[1] for r in self._conn.execute(f"SELECT id,content_hash FROM {t}")} for t in desired}
             # 删除反序守外键；upsert 正序（员工→任务→审批）
             for table in ("approvals", "tasks", "employees"):
                 for row_id in existing[table].keys() - desired[table][1].keys():
@@ -440,8 +434,7 @@ class Store:
                 if row[0] in audit_rows:
                     raise StoreError(f"审计 seq 重复（{row[0]}），已回滚未写入。")
                 audit_rows[row[0]] = row
-            existing_audit = {r[0]: r[1] for r in self._conn.execute(
-                "SELECT seq,content_hash FROM audit")}
+            existing_audit = {r[0]: r[1] for r in self._conn.execute("SELECT seq,content_hash FROM audit")}
             for seq in existing_audit.keys() - audit_rows.keys():
                 self._conn.execute("DELETE FROM audit WHERE seq=?", (seq,))
                 stats["deleted_rows"] += 1
@@ -477,8 +470,7 @@ class Store:
                            "downstream_calls": str(int(state.get("downstream_calls") or 0)),
                            "seq": str(int(state.get("seq") or 0)),
                            "extra_state_json": _dumps(extra)}
-            current_meta = {r[0]: r[1] for r in self._conn.execute(
-                "SELECT key,value FROM meta")}
+            current_meta = {r[0]: r[1] for r in self._conn.execute("SELECT key,value FROM meta")}
             for key, value in wanted_meta.items():
                 if current_meta.get(key) != value:
                     self._set_meta(key, value)

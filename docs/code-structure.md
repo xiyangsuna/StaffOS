@@ -14,6 +14,7 @@ backend/app/
 │   ├── llm.py             OpenAI 兼容模型适配
 │   ├── llm_egress.py      模型出口治理（白名单/预算预留）
 │   ├── tool_registry.py   工具注册表
+│   ├── intent_guard.py    高风险执行意图规则分类（改写绕过拦截）
 │   ├── model_formats.py   模型全格式适配（注册表/canonical/请求构建/API）
 │   ├── model_formats_parse.py 请求/响应解析与响应构建
 │   └── model_formats_stream.py 流式事件归一

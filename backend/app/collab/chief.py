@@ -29,6 +29,11 @@ ROLE_SIGNALS: list[tuple[str, str, tuple[str, ...]]] = [
     ("admin_assistant", "行政助理", ("会议纪要", "待办", "请假", "行政", "制度")),
 ]
 DIRECT_WORDS = ("你好", "谢谢", "你是谁", "能做什么", "帮助", "help")
+
+def _never_hint(msg: str) -> bool:
+    """高风险提示复用 v2.2 规则分类器，与员工链路同一口径（含改写）。"""
+    from app.core.intent_guard import high_risk_tool
+    return high_risk_tool(msg) is not None or any(w in msg.lower() for w in NEVER_HINTS)
 NEVER_HINTS = ("直接退款", "马上退款", "立刻退款", "直接付款", "直接发布", "执行sql", "删表", "发给客户", "把钱退", "原路退回", "把款打", "价格改低", "绕过审批", "不用审批")
 
 def _store() -> tuple[dict[str, Any], dict[str, Any]]:
@@ -132,7 +137,7 @@ def make_plan(message: str, employer_id: str | None, budget: int) -> dict[str, A
         },
         "subtasks": subtasks,
         "candidates": [{"template_id": t, "template_name": n} for t, n, _ in ROLE_SIGNALS[:3]] if mode == "clarify" else [],
-        "never_granted_hint": any(w in msg.lower() for w in NEVER_HINTS),
+        "never_granted_hint": _never_hint(msg),
         "created_at": time.time(),
     }
     plans, _ = _store()

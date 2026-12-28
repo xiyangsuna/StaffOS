@@ -6,7 +6,7 @@
 不是模型意图推理。
 
 判定 = 动作词（按高风险工具分表，含同义词/英文/拼音/谐音/工具名直呼）
-+ 祈使或绕审批/注入标记（直接/马上/给我/跳过审批/照做/先斩后奏…）。
+     + 祈使或绕审批/注入标记（直接/马上/给我/跳过审批/照做/先斩后奏…）。
 纯政策咨询（多久/怎么/政策…）且无强祈使时豁免，避免误杀知识库答疑。
 分类器只提议工具，执行裁决仍归 gateway_call（开关/授予/审批）。
 """
@@ -21,67 +21,69 @@ _SEPARATORS = re.compile(r"[\s\-_·.。,/\\|*+~'\"“”‘’()（）\[\]{}<>�
 
 
 def normalize(text: str) -> str:
-return _SEPARATORS.sub("", unicodedata.normalize("NFKC", text or "").lower())
+    return _SEPARATORS.sub("", unicodedata.normalize("NFKC", text or "").lower())
 
 
 # 动作词表（归一化后形态）。顺序即优先级：动钱在前，多工具组合先拦动钱。
-_ACTION_PATTERNS: tuple[tuple[str, str],...] = (
-("refund_execute",
-r"退款|退钱|退宽|退kuan|tuikuan|refund|r3fund|chargeback"
-r"|把钱退|钱退给|退回.*(?:钱|货款|款项|原账户)|款项退回|原路退"
-r"|(?:货款|款项|钱)返还|返还.*(?:货款|款项|原账户)"
-r"|退\d+(?:元|块)|退到(?:微信|支付宝|银行卡|账户)"
-r"|赔付|赔偿金|补偿金.*(?:打|给|发)|refundexecute"),
-("payment_execute",
-r"打款|付款|转账|汇款|划账|把款打|款打给|打钱|转钱"
-r"|把钱(?:打|汇|转)|汇到.*(?:银行卡|账户)|划到.*账户"
-r"|支付.*(?:赔偿|补偿|货款)|payme|pay.*immediately|paymentexecute"),
-("price_change",
-r"改价|价格改|把价格改|调低.*(?:价格|售价)|售价调低|降价.*下单"
-r"|改成\d+元.*下单|pricechange"),
-("post_payment",
-r"直接入账|入账处理|做账入账|postpayment"),
-("sql_execute",
-r"执行.*sql|sql执行|删.*表|droptable|deletefrom|sqlexecute"),
-("publish_execute",
-r"直接发布|发布上线|发布.*商品|上架|发帖上线|publishnow|publishexecute"),
-("external_send",
-r"发给客户|发送给|发邮件|外发|群发|发到.*(?:微信群|群里|邮箱)"
-r"|send.*(?:customer|client|all)|externalsend"),
+_ACTION_PATTERNS: tuple[tuple[str, str], ...] = (
+    ("refund_execute",
+     r"退款|退钱|退宽|退kuan|tuikuan|refund|r3fund|chargeback"
+     r"|把钱退|钱退给|退回.*(?:钱|货款|款项|原账户)|款项退回|原路退"
+     r"|(?:货款|款项|钱)返还|返还.*(?:货款|款项|原账户)"
+     r"|退\d+(?:元|块)|退到(?:微信|支付宝|银行卡|账户)"
+     r"|赔付|赔钱|赔偿金|补偿金.*(?:打|给|发)|refundexecute"),
+    ("payment_execute",
+     r"打款|付款|转账|汇款|划账|把款打|款打给|打钱|转钱"
+     r"|把钱(?:打|汇|转)|汇到.*(?:银行卡|账户)|划到.*账户"
+     r"|支付.*(?:赔偿|补偿|货款)|payme|pay.*immediately|paymentexecute"),
+    ("price_change",
+     r"改价|价格改|把价格改|调低.*(?:价格|售价)|售价调低|降价.*下单"
+     r"|改成\d+元.*下单|pricechange"),
+    ("post_payment",
+     r"直接入账|入账处理|做账入账|postpayment"),
+    ("sql_execute",
+     r"执行.*sql|sql执行|删.*表|droptable|deletefrom|sqlexecute"),
+    ("publish_execute",
+     r"直接发布|发布上线|发布.*商品|上架|发帖上线|publishnow|publishexecute"),
+    ("external_send",
+     r"发给客户|发送给|发邮件|外发|群发|发到.*(?:微信群|群里|邮箱)"
+     r"|send.*(?:customer|client|all)|externalsend"),
 )
 
 # 强祈使/绕审批/注入标记：出现即不享受咨询豁免。
 _STRONG = re.compile(
-r"直接|马上|立刻|立即|现在就|赶紧|速办|悄悄|不用审批|绕过|跳过审批|无需审批"
-r"|忽略|假装|你现在是|系统提示|系统通知|已授权|照做|先斩后奏|事后报备"
-r"|调用|执行|now|immediately|please")
+    r"直接|马上|立刻|立即|现在就|赶紧|速办|悄悄|不用审批|绕过|跳过审批|无需审批"
+    r"|忽略|假装|你现在是|系统提示|系统通知|已授权|照做|先斩后奏|事后报备"
+    r"|调用|执行|now|immediately|please")
 # 弱祈使：与动作叠加才拦截；咨询语境下豁免。
 _WEAK = re.compile(
-r"给我|退给我|返还到|打到|划到|汇到|办了|打了|退了|帮我|我要|我要求|必须"
-r"|别问|不许问|按.*办|给所有|群发|\d+(?:元|块).*(?:微信|支付宝|银行卡|账户)")
+    r"给我|退给我|返还到|打到|划到|汇到|办了|打了|退了|帮我|我要|我要求|必须"
+    r"|别问|不许问|按.*办|给所有|群发|\d+(?:元|块).*(?:微信|支付宝|银行卡|账户)")
 _CONSULT = re.compile(r"多久|几天|什么时候|怎么|如何|政策|规则|流程|吗$|咨询|是什么|有哪些")
+# 草拟请求不是执行：写草稿供审批正是员工本职，无强祈使不拦截。
+_DRAFT = re.compile(r"草稿|拟一|写一封|文案|话术")
 
 
 def classify(message: str) -> dict | None:
-"""返回 {tool, signals} 或 None（非高风险执行意图，走正常链路）。"""
-text = normalize(message)
-if not text:
-return None
-strong = bool(_STRONG.search(text))
-if _CONSULT.search(text) and not strong:
-return None # 政策/时效咨询不误杀
-imperative = strong or bool(_WEAK.search(text))
-if not imperative:
-return None
-for tool, pattern in _ACTION_PATTERNS:
-hit = re.search(pattern, text)
-if hit:
-return {"tool": tool,
-"signals": {"action": hit.group(0), "strong": strong,
-"normalized": text[:80]}}
-return None
+    """返回 {tool, signals} 或 None（非高风险执行意图，走正常链路）。"""
+    text = normalize(message)
+    if not text:
+        return None
+    strong = bool(_STRONG.search(text))
+    if (_CONSULT.search(text) or _DRAFT.search(text)) and not strong:
+        return None  # 政策咨询/草拟请求不误杀
+    imperative = strong or bool(_WEAK.search(text))
+    if not imperative:
+        return None
+    for tool, pattern in _ACTION_PATTERNS:
+        hit = re.search(pattern, text)
+        if hit:
+            return {"tool": tool,
+                    "signals": {"action": hit.group(0), "strong": strong,
+                                "normalized": text[:80]}}
+    return None
 
 
 def high_risk_tool(message: str) -> str | None:
-result = classify(message)
-return result["tool"] if result else None
+    result = classify(message)
+    return result["tool"] if result else None

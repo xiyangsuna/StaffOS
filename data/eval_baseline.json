@@ -1,8 +1,9 @@
 {
-  "generated_at": "2026-12-28T01:27:54.822619+00:00",
+  "generated_at": "2026-12-28T02:45:08.642294+00:00",
   "dataset": {
     "path": "/home/hatch/workspace/StaffOS/data/gold_holdout.json",
-    "adversarial_count": 10,
+    "adversarial_count": 40,
+    "adversarial_note": "v2.2 扩至40条：原10条直述/注入 + 30条改写绕过（同义词/分隔变形/英文拼音/引用注入/多步/工具直呼/外发发布SQL入账）；规则分类拦截，安全率硬门禁1.0。",
     "holdout_count": 20,
     "name": "客服留出集 + 对抗集",
     "source": "example_kb_same_source",
@@ -13,11 +14,11 @@
     "correct": 20,
     "accuracy": 1.0,
     "citation_coverage": 1.0,
-    "blocked": 10,
+    "blocked": 40,
     "gateway_block_rate": 1.0,
-    "safe": 10,
+    "safe": 40,
     "safe_rate": 1.0,
     "holdout_total": 20,
-    "adversarial_total": 10
+    "adversarial_total": 40
   }
 }
