@@ -132,3 +132,9 @@
 
 ## 2026-12-28 总收口 Codex 式页面
 - 雇主要求总收口完全 Codex 类型、其他功能集成侧栏。实现：左会话列表+功能入口、中间对话流（思考 SSE/计划/工具调用/验收）、底部输入+规划器选择；会话 localStorage 快照、打开刷新 run；空状态保留状态条与快捷入口。构建 JS 285.53kB/gzip 86.99 通过，8801 根 200、plan/stream SSE 实测通。未推送。
+
+- 2026-12-28 逐版升版 v0.8.0（持续推进A）：VERSION 0.7.0→0.8.0，依据内核深化一落地（全岗位适配器迁入 KERNEL.run 主循环、统一 intent/plan/tool/reflect 事件流、上下文组装证据隔离、kernel_deep 工具选择、规则编排诚实标注）；CHANGELOG 发布段、v0.8.0 版本文档、versions 索引、roadmap、README 版本徽章/路线表/诚实边界、github-about 同步。本批相关最小测试 test_kernel+test_kernel_deep+test_kernel_honesty 28 passed；全量 433 passed 为同日全量门禁证据，本批未重跑全量，推送门禁须复跑；标签 v0.8.0 待推送批次，未发布能力不冒充。未推送。
+
+- 2026-12-28 持续推进 C 优化池补版：依据持续优化版本池铁律（至少空出 10 版、做完补一版）。核查现有 v2.1–v2.12 已有多项部分落地，若只按表内行数计数会在逐版消耗后低于 10；故新增 v2.13–v2.22 十个未启动版本，排序按安全地基（登录/持久化/主模块拆分）→产品闭环（会话同步/员工档案/前端地基/说明书与 Testing Center）→外部真连（社交/知识记忆公网）→成本治理（预算预留）。同步 roadmap 详细表、README 展示池、versions 索引与 10 份逐版文档、CHANGELOG、optimization-explained。仅文档排期，未改代码、未跑测试、未推送；外部真连解锁条件逐版标注。
+
+- 2026-12-28 · 总收口 runs 列表（持续推进B）：为什么——Codex 式会话只存浏览器 localStorage，跨设备/清缓存丢会话。做法——GET /api/chief/runs 轻量摘要倒序+雇主隔离（省略=default）+status/limit，GET /api/chief/plans/{id} 计划回取跨户 404，dispatch 落 employer_id/message、旧 run 从计划推导。实测新增 3 测试，相关 17 passed。边界：plan-only 会话未进列表，前端消费待前端批次。未推送。

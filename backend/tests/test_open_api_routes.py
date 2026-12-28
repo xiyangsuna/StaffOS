@@ -29,7 +29,9 @@ def _hire_active(owner: str) -> dict:
     emp = c.post("/api/employees", json={
         "employer_id": owner, "template_id": "customer_service",
         "name": "小客开放"}).json()
-    c.post(f"/api/employees/{emp['id']}/exam")
+    exam = c.post(f"/api/employees/{emp['id']}/exam",
+                  params={"employer_id": owner})
+    assert exam.status_code == 200 and exam.json()["passed"], exam.text
     return emp
 
 

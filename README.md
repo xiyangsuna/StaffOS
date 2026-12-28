@@ -9,7 +9,7 @@
 
 [![CI](https://github.com/xiyangsuna/StaffOS/actions/workflows/ci.yml/badge.svg)](https://github.com/xiyangsuna/StaffOS/actions/workflows/ci.yml)
 [![Docker](https://github.com/xiyangsuna/StaffOS/actions/workflows/docker.yml/badge.svg)](https://github.com/xiyangsuna/StaffOS/actions/workflows/docker.yml)
-[![Version](https://img.shields.io/badge/version-v0.7.0-blue)](docs/versions/README.md)
+[![Version](https://img.shields.io/badge/version-v0.8.0-blue)](docs/versions/README.md)
 [![Tests](https://img.shields.io/badge/tests-433%20passed-brightgreen)](#-评测数据)
 [![Eval Gate](https://img.shields.io/badge/eval%20gate-accuracy%201.0%20%7C%20block%201.0%20%7C%20safe%201.0-brightgreen)](#-评测数据)
 [![License](https://img.shields.io/github/license/xiyangsuna/StaffOS?color=green)](LICENSE)
@@ -306,10 +306,10 @@ flowchart TB
 
 | 阶段 | 版本 | 内容 | 状态 |
 |---|---|---|---|
-| 里程碑（标签待打） | v0.1–v0.7.0 | 七岗闭环、能力授予、技能组合、数据地基（SQLite 单写）、身份与权限、工具注册表（授予/调用前校验） | ✅ v0.7.0 |
-| 模块落地 | v0.8–v2.0 | 内核深化、前端、评测、可观测、协作、模板市场、计费、部署、开放 API | 🟡 模块+路由已落地，待逐版升版打 tag |
-| 未发布批次 | v0.7.0+ | 17 行业 51 岗 SOP、自定义员工定义器、17 Agent 平台、模型 8 格式、64 连接器、动态横幅 | 🟡 已推送 main，待逐版升版 |
-| 持续优化池 | v2.1–v2.12 | 见下表 | 📋 计划中 |
+| 里程碑（标签待打） | v0.1–v0.8.0 | 七岗闭环、能力授予、技能组合、数据地基（SQLite 单写）、身份与权限、工具注册表（授予/调用前校验）、内核深化一（全岗位主循环统一事件流） | ✅ v0.8.0 |
+| 模块落地 | v0.9–v2.0 | 内核深化、前端、评测、可观测、协作、模板市场、计费、部署、开放 API | 🟡 模块+路由已落地，待逐版升版打 tag |
+| 未发布批次 | v0.8.0+ | 17 行业 51 岗 SOP、自定义员工定义器、17 Agent 平台、模型 8 格式、64 连接器、动态横幅 | 🟡 已推送 main，待逐版升版 |
+| 持续优化池 | v2.1–v2.22 | 见下表 | 📋 计划中（v2.13–v2.22 为 2026-12-28 新补 10 版） |
 
 **持续优化版本池**（铁律：每次至少空出 10 个版本持续优化，做完一版补一版）：
 
@@ -327,6 +327,16 @@ flowchart TB
 | v2.10.0 | Judge 校准实测（人工标注） | kappa ≥0.6 |
 | v2.11.0 | 影子试用周报与省时计量 | 真实样本 |
 | v2.12.0 | 多设备调度真机 | 心跳/冲突测试 |
+| v2.13.0 | 登录认证与令牌雇主推导 | 未登录/过期/撤销令牌拒绝，跨雇主对象同返 404，旧单租户迁移路径可回滚 |
+| v2.14.0 | 持久化统一二期 | 逐模块重启恢复、去重键不失效、坏快照隔离，相关测试全绿 |
+| v2.15.0 | 后端主模块拆分 | API 契约不变，单文件均 ≤600 行，相关模块+冒烟全绿 |
+| v2.16.0 | 总收口会话后端同步 | 分页稳定、跨雇主 404、刷新/换设备可恢复，旧本地快照可导入或明确丢弃 |
+| v2.17.0 | 员工档案聚合与抽屉 | 字段可追溯真实记录，无样本不编造，Web/App 均可打开且无溢出 |
+| v2.18.0 | 前端组件地基与单体拆分 | 构建通过，gzip 预算受控，双端截图验收，reduced-motion 与触控达标 |
+| v2.19.0 | 岗位说明书编辑器与 Testing Center 模型实测 | 高风险工具不可授予，模拟拦截下游零调用，gap 不凑分，结果标注模型与样本 |
+| v2.20.0 | 国外社交真连一期 | 真实账号收发联调，验签/去重/限流/回执齐全，开关关时下游零调用 |
+| v2.21.0 | 知识记忆与公网检索真连一期 | 员工/雇主隔离不破，引用可追溯，降级标注真实，留出集不降 |
+| v2.22.0 | 预算预留账本与成本熔断 | 并发/重试/崩溃恢复下不超硬上限，账实一致，超限零下游并审计 |
 
 完整路线见 [docs/roadmap.md](docs/roadmap.md)。
 
@@ -337,7 +347,7 @@ flowchart TB
 1. **真实数据闭环未完成**：示例知识库/CRM/指标为标注可替换的示例数据，真实店铺脱敏咨询、影子试用、省时计量待雇主授权。
 2. **外部真连未完成**：外部内核（Codex/Claude Code 等 17 平台）、64 连接器、Langfuse、Tavily/SearXNG/embedding、Notion 实时同步、企微/微信客服真实账号，均需对应 key/账号，未配置时降级并标注，不冒充已接入。
 3. **内核是规则编排**：非模型推理循环，意图路由为关键词信号，真模型规划在优化池 v2.3。
-4. **逐版升版进行中**：当前版本 v0.7.0；v0.8–v2.0 模块已落地但未逐版升版打 tag，v0.5.0–v0.7.0 标签待推送批次打。
+4. **逐版升版进行中**：当前版本 v0.8.0；v0.9–v2.0 模块已落地但未逐版升版打 tag，v0.5.0–v0.8.0 标签待推送批次打。
 5. **真人验收未跑**：非作者 60 分钟雇佣/派活验收未执行，不假装通过。
 6. **计费无真实支付**：台账与定价口径已落地，收款为线下待接。
 7. **前端是响应式 + PWA**：不是原生 iOS/Android App。

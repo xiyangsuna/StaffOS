@@ -259,6 +259,8 @@ def dispatch(req: DispatchReq):
         raise HTTPException(400, "plan_id 或 message 必填其一")
     run = {"id": "run-" + uuid.uuid4().hex[:8], "plan_id": plan_obj["id"], "mode": plan_obj["mode"],
            "status": "running", "steps": [], "gaps": [], "created_at": time.time(),
+           "employer_id": req.employer_id or plan_obj.get("employer_id") or "default",
+           "message": plan_obj.get("message", ""),
            "chief_business_tools": []}
     run["updated_at"] = run["created_at"]; run["events"] = []
     _store()[1][run["id"]] = run
@@ -305,6 +307,60 @@ def dispatch(req: DispatchReq):
     _emit(run, "awaiting_acceptance", confidence=run["summary"]["confidence"])
     _persist()
     return run
+
+
+def _run_employer(run: dict[str, Any], plans: dict[str, Any]) -> str:
+    """旧 run 无 employer_id 时从计划推导；计划也无则 default（与强制隔离口径一致）。"""
+    if run.get("employer_id"):
+        return run["employer_id"]
+    plan_obj = plans.get(run.get("plan_id")) or {}
+    return plan_obj.get("employer_id") or "default"
+
+
+@router.get("/runs")
+def list_runs(employer_id: str | None = None, limit: int = 30, status: str | None = None):
+    """会话列表（跨设备同步）：轻量摘要按最近更新倒序，雇主隔离。
+
+    省略 employer_id 只见 default 租户（与 _scope 强制隔离口径一致）；
+    打开会话再 GET /runs/{id} 取全量、GET /plans/{id} 取计划，不在此塞草稿/事件。
+    """
+    recover_stale_runs()
+    plans, runs = _store()
+    scope = employer_id or "default"
+    limit = max(1, min(limit, 100))
+    items = []
+    for run in runs.values():
+        if _run_employer(run, plans) != scope:
+            continue
+        if status and run.get("status") != status:
+            continue
+        plan_obj = plans.get(run.get("plan_id")) or {}
+        message = run.get("message") or plan_obj.get("message", "")
+        items.append({
+            "id": run["id"], "run_id": run["id"], "plan_id": run.get("plan_id"),
+            "title": message[:42], "message": message,
+            "mode": run.get("mode"), "status": run.get("status"),
+            "employer_id": scope,
+            "created_at": run.get("created_at"), "updated_at": run.get("updated_at") or run.get("created_at"),
+            "summary_confidence": (run.get("summary") or {}).get("confidence"),
+            "gaps_count": len(run.get("gaps", [])),
+            "progress": [{"step": s.get("id"),
+                          "who": (s.get("employee") or {}).get("name") or s.get("template_name"),
+                          "template_name": s.get("template_name"), "status": s.get("status")}
+                         for s in run.get("steps", [])],
+        })
+    items.sort(key=lambda x: x["updated_at"] or 0, reverse=True)
+    return {"runs": items[:limit], "total": len(items), "employer_id": scope,
+            "note": "会话摘要列表；全量 run/计划分别走 GET /api/chief/runs/{id} 与 /api/chief/plans/{id}"}
+
+
+@router.get("/plans/{plan_id}")
+def get_plan(plan_id: str, employer_id: str | None = None):
+    """计划回取（会话同步恢复计划卡）；跨雇主与不存在同返 404。"""
+    plan_obj = _store()[0].get(plan_id)
+    if not plan_obj or (plan_obj.get("employer_id") or "default") != (employer_id or "default"):
+        raise HTTPException(404, "计划不存在")
+    return plan_obj
 
 
 @router.get("/runs/{run_id}")
