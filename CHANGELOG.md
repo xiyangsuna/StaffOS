@@ -4,6 +4,8 @@
 
 ## 未发布
 
+- 2026-12-28 · 模型全格式支持（OpenSpec `staffos-model-formats`，openspec CLI 不在 PATH 未能 validate）：新增 `backend/app/core/model_formats.py`（+parse/stream 拆分守 600 行）统一格式适配——canonical 枢纽互转 OpenAI Chat/Responses、Anthropic Messages、Gemini Native、OpenRouter（models/provider/usage）、Bedrock Converse、Ollama/本地、OpenAI 兼容+国内预设（DeepSeek/Qwen/GLM/Kimi/MiniMax）；请求转换、响应归一（stop_reason/usage/thinking/工具调用）、流式事件归一、工具定义/调用/结果/选择格式转换；供应商预设诚实状态 planned/configured_unverified、密钥不回显，API `/api/model-formats/*`。纯转换不真连。新增测试 6 passed。未推送。
+
 - 2026-12-28 · 行业目录（行业扩大1，OpenSpec `staffos-industry-catalog`）：新增 industry_catalog——17 行业 51 岗（软件开发/销售/技术研发/法务/人力/教育/医疗辅助/制造/零售/物流等），每岗 SOP 五步模板+工具权限分级（planned 诚实标注）+考试要点+KPI+红线，永不授权不授予，API `/api/industries/*`。新增测试 3，相关模块 35 passed。未推送。
 
 - 2026-12-28 · 自定义数字员工定义器（行业扩大2，OpenSpec `staffos-custom-employee`，openspec CLI 不在 PATH 未能 validate）：新增 `backend/app/employees/custom_employee.py`，`/api/custom-employees/*`——雇主自定名称/岗位/行业/SOP 步骤/工具/知识/预算/审批/考试题，预检校验红线（永不授权拒绝、SOP 工具须已授予、含写工具不可完全免审）；定义 CRUD 版本/归档/雇主隔离落盘，按快照雇佣、自定义考试真判分 ≥90% 上岗、SOP 派活经网关+引用草稿进审批流、动钱拦截零下游。新增测试 5，相关模块 19 passed。未推送。

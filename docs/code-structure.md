@@ -13,7 +13,10 @@ backend/app/
 │   ├── kernel_deep.py     防投毒记忆/工具选择/安全压缩
 │   ├── llm.py             OpenAI 兼容模型适配
 │   ├── llm_egress.py      模型出口治理（白名单/预算预留）
-│   └── tool_registry.py   工具注册表
+│   ├── tool_registry.py   工具注册表
+│   ├── model_formats.py   模型全格式适配（注册表/canonical/请求构建/API）
+│   ├── model_formats_parse.py 请求/响应解析与响应构建
+│   └── model_formats_stream.py 流式事件归一
 ├── employees/         # 数字员工本体
 │   ├── roles.py           五岗角色逻辑
 │   ├── job_catalog.py     岗位目录/永不授权清单

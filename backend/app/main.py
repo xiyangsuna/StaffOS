@@ -57,6 +57,7 @@ from .knowledge_hub import router as _knowledge_router; app.include_router(_know
 from .custom_employee import router as _custom_employee_router; app.include_router(_custom_employee_router)
 from .industry_catalog import router as _industry_router; app.include_router(_industry_router)
 from .agent_platforms import router as _platforms_router; app.include_router(_platforms_router)
+from .model_formats import router as _model_formats_router; app.include_router(_model_formats_router)
 
 import os as _os
 from fastapi import Request as _Request
