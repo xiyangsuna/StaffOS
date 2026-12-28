@@ -4,6 +4,8 @@
 
 ## 未发布
 
+- 2026-12-28 · 国内外 Agent 平台接入（行业扩大3，OpenSpec `staffos-agent-platforms`）：参考 cc-switch 多供应商切换，新增 agent_platforms 注册表——17 平台登记（Claude Code/Codex/Gemini CLI/OpenCode/Pi/Hermes/Dify/Coze/DeepSeek/Qwen/豆包/扣子/GLM/Kimi/MiniMax/Qoder/内置）、官方/中转/自托管供应商切换、7 类任务模型路由故障转移、自定义登记红线；状态诚实标注 planned/configured_unverified/connected（仅内置），API `/api/agent-platforms/*`。新增测试 5，相关模块 12 passed。未推送。
+
 - 2026-12-28 · 集成落地（OpenSpec `staffos-crawl-mem0-integration`，依据集成分析）：knowledge_hub URL 抓取加 Crawl4AI/Jina Reader 可选适配（env 配置、auto 降级链、显式 provider 未配置 400、fetch 标注、status 三路），无配置降级本地并标注；extensibility 登记 Mem0 可选记忆插件 planned（Apache-2.0、默认停用不可启用、本地三层记忆兜底）。新增测试 6，相关模块 17 passed。未推送。
 
 - 2026-12-28 · 考核学习技能（深度优化2，OpenSpec `staffos-learning-skills`，openspec CLI 不在 PATH 未能 validate）：新增 `backend/app/learning.py`，`/api/learning/*`——七岗金标题库分级（基础/进阶/精通，只分级不改题，分级规则默认·待确认）、每岗 L1/L2/L3 学习路径含技能包模块、Badcase（被拒/改稿/partial）自动生成训练题去重、未学训练题拦截复考、学完复考走金标链路通过才升员工+技能包版本、失败生成错题训练题、版本栈回滚历史只追加。新增测试 6 passed。未推送。

@@ -54,6 +54,9 @@ from .employee_growth import router as _growth_router; app.include_router(_growt
 from .learning import router as _learning_router; app.include_router(_learning_router)
 from .extensibility import router as _plugins_router; app.include_router(_plugins_router)
 from .knowledge_hub import router as _knowledge_router; app.include_router(_knowledge_router)
+from .custom_employee import router as _custom_employee_router; app.include_router(_custom_employee_router)
+from .industry_catalog import router as _industry_router; app.include_router(_industry_router)
+from .agent_platforms import router as _platforms_router; app.include_router(_platforms_router)
 
 import os as _os
 from fastapi import Request as _Request

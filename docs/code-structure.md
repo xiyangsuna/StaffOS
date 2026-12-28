@@ -35,7 +35,8 @@ backend/app/
 ├── channels/          # 对外入口
 │   ├── channel.py         企业微信/微信客服 webhook
 │   ├── open_api.py        开放 API Key/审核队列/Webhook
-│   └── open_api_routes.py /v2 路由与鉴权中间件
+│   ├── open_api_routes.py /v2 路由与鉴权中间件
+│   └── agent_platforms.py 国内外 Agent 平台注册表/供应商切换/模型路由
 ├── knowledge/         # 知识与数据
 │   ├── knowledge_hub.py   知识库对接/公网搜索抓取
 │   └── integrations.py    RAG/OCR/语义指标/CRM 适配
