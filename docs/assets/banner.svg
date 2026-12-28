@@ -1,71 +1,93 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-label="StaffOS 数字员工平台 — 像招人一样雇 AI 员工——企业、组织、个人都能拥有一支数字团队">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="480" viewBox="0 0 1200 480" role="img" aria-label="StaffOS 数字员工平台 — 像招人一样雇 AI 员工，企业、组织、个人都能拥有一支数字团队">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0b1226"/>
-      <stop offset="0.55" stop-color="#12264d"/>
-      <stop offset="1" stop-color="#0e3a3a"/>
+      <stop offset="0" stop-color="#070d20"/>
+      <stop offset="0.5" stop-color="#12264d"/>
+      <stop offset="1" stop-color="#0a3535"/>
+      <animate attributeName="x1" values="0;0.35;0" dur="9s" repeatCount="indefinite"/>
+      <animate attributeName="x2" values="1;0.65;1" dur="9s" repeatCount="indefinite"/>
     </linearGradient>
     <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0" stop-color="#38bdf8"/>
-      <stop offset="0.55" stop-color="#2dd4bf"/>
+      <stop offset="0.5" stop-color="#2dd4bf"/>
       <stop offset="1" stop-color="#fbbf24"/>
+      <animate attributeName="x1" values="-0.4;0.4;-0.4" dur="5s" repeatCount="indefinite"/>
+      <animate attributeName="x2" values="0.6;1.4;0.6" dur="5s" repeatCount="indefinite"/>
     </linearGradient>
-    <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse">
-      <circle cx="2" cy="2" r="1.6" fill="#ffffff" opacity="0.10"/>
+    <pattern id="dots" width="30" height="30" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.7" fill="#ffffff" opacity="0.10"/>
     </pattern>
     <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
-      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#000000" flood-opacity="0.35"/>
+      <feDropShadow dx="0" dy="12" stdDeviation="16" flood-color="#000000" flood-opacity="0.4"/>
     </filter>
+    <style>
+      .flow { stroke-dasharray: 7 7; animation: dash 1.1s linear infinite; }
+      @keyframes dash { to { stroke-dashoffset: -28; } }
+      .pulse { transform-origin: center; transform-box: fill-box; animation: pulse 2.4s ease-in-out infinite; }
+      @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+      .float { animation: float 4.5s ease-in-out infinite; }
+      @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+      .fade { animation: fade 3.2s ease-in-out infinite; }
+      @keyframes fade { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) { .flow,.pulse,.float,.fade { animation: none; } }
+    </style>
   </defs>
 
-  <rect width="1200" height="360" fill="url(#bg)"/>
-  <rect width="1200" height="360" fill="url(#dots)"/>
-  <circle cx="1080" cy="-60" r="220" fill="#2dd4bf" opacity="0.14"/>
-  <circle cx="60" cy="380" r="200" fill="#38bdf8" opacity="0.12"/>
-  <rect x="0" y="354" width="1200" height="6" fill="url(#accent)"/>
+  <rect width="1200" height="480" fill="url(#bg)"/>
+  <rect width="1200" height="480" fill="url(#dots)"/>
+  <circle cx="1100" cy="-80" r="260" fill="#2dd4bf" opacity="0.15">
+    <animate attributeName="r" values="240;280;240" dur="7s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0.10;0.20;0.10" dur="7s" repeatCount="indefinite"/>
+  </circle>
+  <circle cx="40" cy="500" r="230" fill="#38bdf8" opacity="0.13">
+    <animate attributeName="r" values="210;250;210" dur="8s" repeatCount="indefinite"/>
+  </circle>
+  <circle class="fade" cx="700" cy="70" r="5" fill="#5eead4"/>
+  <circle class="fade" cx="740" cy="410" r="4" fill="#fcd34d"/>
+  <rect x="0" y="472" width="1200" height="8" fill="url(#accent)"/>
 
-  <!-- Logo mark -->
-  <g transform="translate(64,58)">
-    <rect width="72" height="72" rx="18" fill="url(#accent)"/>
-    <text x="36" y="52" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="42" font-weight="800" fill="#0b1226">S</text>
+  <!-- Logo -->
+  <g transform="translate(64,52)">
+    <rect width="80" height="80" rx="20" fill="url(#accent)"/>
+    <text x="40" y="58" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="47" font-weight="800" fill="#0b1226">S</text>
   </g>
-  <text x="156" y="104" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="30" font-weight="700" fill="#e2e8f0" letter-spacing="3">STAFFOS</text>
-  <text x="158" y="128" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#94a3b8" letter-spacing="2">DIGITAL EMPLOYEE PLATFORM</text>
+  <text x="164" y="102" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="34" font-weight="700" fill="#e2e8f0" letter-spacing="4">STAFFOS</text>
+  <text x="166" y="130" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16" fill="#94a3b8" letter-spacing="2">DIGITAL EMPLOYEE PLATFORM</text>
 
-  <text x="64" y="196" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif" font-size="52" font-weight="800" fill="#ffffff">像招人一样雇 AI 员工——企业、组织、个人都能拥有一支数字团队</text>
-  <text x="66" y="238" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif" font-size="21" fill="#cbd5e1">交代一件事 · 总收口拆任务、选员工、盯进度、验收汇总</text>
-  <text x="66" y="268" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif" font-size="17" fill="#94a3b8">岗位说明书 · 工具权限 · 预算 · 上岗考试 · 绩效评级 · 培训升级 — 全链路可审计</text>
+  <!-- Title: two lines, left column max x=740 -->
+  <text x="64" y="222" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif" font-size="62" font-weight="800" fill="#ffffff">像招人一样雇 AI 员工</text>
+  <text x="64" y="292" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif" font-size="40" font-weight="800" fill="url(#accent)">企业 · 组织 · 个人</text>
+  <text x="64" y="344" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif" font-size="40" font-weight="800" fill="#ffffff">都能拥有一支数字团队</text>
+  <text x="66" y="390" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif" font-size="20" fill="#cbd5e1">交代一件事 · 总收口拆任务、选员工、盯进度、验收汇总</text>
+  <text x="66" y="420" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif" font-size="16" fill="#94a3b8">岗位说明书 · 工具权限 · 预算 · 上岗考试 · 绩效评级 · 培训升级</text>
 
-  <!-- Chips -->
-  <g font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif" font-size="15" font-weight="600">
-    <rect x="64" y="292" width="132" height="34" rx="17" fill="#ffffff" opacity="0.10"/>
-    <text x="130" y="315" text-anchor="middle" fill="#7dd3fc">🛡️ 越权零下游</text>
-    <rect x="208" y="292" width="132" height="34" rx="17" fill="#ffffff" opacity="0.10"/>
-    <text x="274" y="315" text-anchor="middle" fill="#5eead4">🎓 考试上岗</text>
-    <rect x="352" y="292" width="132" height="34" rx="17" fill="#ffffff" opacity="0.10"/>
-    <text x="418" y="315" text-anchor="middle" fill="#fcd34d">📊 绩效评级</text>
-    <rect x="496" y="292" width="132" height="34" rx="17" fill="#ffffff" opacity="0.10"/>
-    <text x="562" y="315" text-anchor="middle" fill="#c4b5fd">🔌 七类插件</text>
-  </g>
-
-  <!-- Right: chief -> employees card -->
-  <g filter="url(#soft)">
-    <rect x="800" y="52" width="336" height="256" rx="20" fill="#ffffff" opacity="0.07" stroke="#ffffff" stroke-opacity="0.16"/>
+  <!-- Right structure card: x 800..1136, never overlaps title -->
+  <g class="float" filter="url(#soft)">
+    <rect x="800" y="64" width="336" height="352" rx="24" fill="#ffffff" opacity="0.07" stroke="#ffffff" stroke-opacity="0.18"/>
   </g>
   <g font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif">
-    <rect x="900" y="76" width="136" height="44" rx="12" fill="url(#accent)"/>
-    <text x="968" y="105" text-anchor="middle" font-size="19" font-weight="800" fill="#0b1226">🎯 总收口</text>
-    <path d="M968 120 L968 146 M968 146 L872 146 M968 146 L1064 146 M872 146 L872 166 M1064 146 L1064 166" stroke="#5eead4" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-    <g font-size="16" font-weight="700" fill="#e2e8f0" text-anchor="middle">
-      <rect x="824" y="166" width="96" height="40" rx="10" fill="#ffffff" opacity="0.12"/>
-      <text x="872" y="192">💬 客服</text>
-      <rect x="1016" y="166" width="96" height="40" rx="10" fill="#ffffff" opacity="0.12"/>
-      <text x="1064" y="192">🧾 财务</text>
-      <rect x="824" y="222" width="96" height="40" rx="10" fill="#ffffff" opacity="0.12"/>
-      <text x="872" y="248">📈 运营</text>
-      <rect x="1016" y="222" width="96" height="40" rx="10" fill="#ffffff" opacity="0.12"/>
-      <text x="1064" y="248">📚 知识库</text>
+    <g class="pulse">
+      <rect x="894" y="96" width="148" height="50" rx="14" fill="url(#accent)"/>
+      <text x="968" y="129" text-anchor="middle" font-size="21" font-weight="800" fill="#0b1226">🎯 总收口</text>
     </g>
-    <text x="968" y="294" text-anchor="middle" font-size="14" fill="#94a3b8">零业务工具 · 只编排 · 带引用验收</text>
+    <path class="flow" d="M968 146 L968 178 M968 178 L872 178 M968 178 L1064 178 M872 178 L872 200 M1064 178 L1064 200" stroke="#5eead4" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <circle cx="968" cy="162" r="5" fill="#fcd34d">
+      <animate attributeName="cy" values="150;176;150" dur="1.8s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="1;0.4;1" dur="1.8s" repeatCount="indefinite"/>
+    </circle>
+    <g font-size="17" font-weight="700" fill="#e2e8f0" text-anchor="middle">
+      <rect x="822" y="200" width="100" height="46" rx="12" fill="#ffffff" opacity="0.12"/>
+      <text x="872" y="230">💬 客服</text>
+      <rect x="1014" y="200" width="100" height="46" rx="12" fill="#ffffff" opacity="0.12"/>
+      <text x="1064" y="230">🧾 财务</text>
+      <rect x="822" y="266" width="100" height="46" rx="12" fill="#ffffff" opacity="0.12"/>
+      <text x="872" y="296">📈 运营</text>
+      <rect x="1014" y="266" width="100" height="46" rx="12" fill="#ffffff" opacity="0.12"/>
+      <text x="1064" y="296">📚 知识库</text>
+      <rect x="822" y="332" width="100" height="46" rx="12" fill="#ffffff" opacity="0.12"/>
+      <text x="872" y="362">💻 开发</text>
+      <rect x="1014" y="332" width="100" height="46" rx="12" fill="#ffffff" opacity="0.12"/>
+      <text x="1064" y="362">🤝 销售</text>
+    </g>
   </g>
 </svg>
