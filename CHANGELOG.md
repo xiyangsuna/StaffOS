@@ -4,6 +4,8 @@
 
 ## 未发布
 
+- 2026-12-28 · v0.9.0 升版（内核深化二：记忆与压缩）+ 前端消费 runs 接口：VERSION 0.8.0→0.9.0，README/roadmap/versions/github-about 同步（里程碑标签待打口径不变）；前端总收口会话列表改消费 `GET /api/chief/runs?limit=30` 合并本地 plan-only 会话，打开会话回取 plan/run，跨设备已派活会话可同步。相关测试 31 passed，前端 build 通过 JS 286.24kB/gzip 87.24。修复 test_chief_runs_list 雇主 id 固定导致持久化状态污染（改 uuid 唯一）。未推送。
+
 - 2026-12-28 · 总收口 runs 列表接口（持续推进B，会话同步后端）：新增 `GET /api/chief/runs` 轻量会话摘要列表（id/plan_id/title/message/mode/status/时间/汇总置信/缺口数/进度，不塞草稿与事件）按最近更新倒序，支持 employer_id/status 过滤与 limit（1–100 钳制），省略 employer_id 只见 default 租户（强制隔离口径）；`GET /api/chief/plans/{id}` 计划回取恢复计划卡，跨雇主与不存在同返 404；dispatch 新 run 落 employer_id+message，旧 run 从计划推导雇主。新增 test_chief_runs_list 3 测试，相关模块（runs_list/chief/thinking/recovery_sse）17 passed。边界：仅已派活 run 进列表，未派活 plan-only 会话仍只在前端 localStorage；前端消费列表替换本地快照待前端批次。未推送。
 - 2026-12-28 · 持续优化池补 10 版（持续推进 C）：现有 v2.1–v2.12 多项已部分落地，为保证前池消耗后仍至少保留 10 个未启动版本，新增 v2.13 登录认证与令牌雇主推导、v2.14 持久化统一二期、v2.15 后端主模块拆分、v2.16 总收口会话后端同步、v2.17 员工档案聚合与抽屉、v2.18 前端组件地基与单体拆分、v2.19 岗位说明书编辑器与 Testing Center 模型实测、v2.20 国外社交真连一期、v2.21 知识记忆与公网检索真连一期、v2.22 预算预留账本与成本熔断；每版在 roadmap 写明做什么/为什么/门禁/解锁依赖，并新增 docs/versions/v2.13.0.md–v2.22.0.md 逐版文档，README 版本池同步至 v2.22。仅排期未启动、无实现证据，外部真连仍待账号/密钥。未推送。
 

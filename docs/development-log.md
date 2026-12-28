@@ -138,3 +138,5 @@
 - 2026-12-28 持续推进 C 优化池补版：依据持续优化版本池铁律（至少空出 10 版、做完补一版）。核查现有 v2.1–v2.12 已有多项部分落地，若只按表内行数计数会在逐版消耗后低于 10；故新增 v2.13–v2.22 十个未启动版本，排序按安全地基（登录/持久化/主模块拆分）→产品闭环（会话同步/员工档案/前端地基/说明书与 Testing Center）→外部真连（社交/知识记忆公网）→成本治理（预算预留）。同步 roadmap 详细表、README 展示池、versions 索引与 10 份逐版文档、CHANGELOG、optimization-explained。仅文档排期，未改代码、未跑测试、未推送；外部真连解锁条件逐版标注。
 
 - 2026-12-28 · 总收口 runs 列表（持续推进B）：为什么——Codex 式会话只存浏览器 localStorage，跨设备/清缓存丢会话。做法——GET /api/chief/runs 轻量摘要倒序+雇主隔离（省略=default）+status/limit，GET /api/chief/plans/{id} 计划回取跨户 404，dispatch 落 employer_id/message、旧 run 从计划推导。实测新增 3 测试，相关 17 passed。边界：plan-only 会话未进列表，前端消费待前端批次。未推送。
+
+- 2026-12-28 v0.9.0 升版+前端消费 runs 接口：31 passed，build 通过，未推送。

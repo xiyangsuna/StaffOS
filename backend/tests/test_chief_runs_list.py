@@ -1,4 +1,4 @@
-import sys
+import sys, uuid
 sys.path.insert(0, "backend")
 from fastapi.testclient import TestClient
 from app.main import app
@@ -28,14 +28,15 @@ def test_runs_list_session_summary_and_plan_restore():
 
 
 def test_runs_list_employer_isolation_and_filters():
-    other = _dispatch("谢谢", employer_id="emp-runs-b")
+    emp = "emp-runs-" + uuid.uuid4().hex[:8]
+    other = _dispatch("谢谢", employer_id=emp)
     default_ids = [x["id"] for x in c.get("/api/chief/runs").json()["runs"]]
     assert other["id"] not in default_ids  # 省略参数只见 default，不泄漏
-    mine = c.get("/api/chief/runs", params={"employer_id": "emp-runs-b"}).json()
+    mine = c.get("/api/chief/runs", params={"employer_id": emp}).json()
     assert [x["id"] for x in mine["runs"]] == [other["id"]]
-    assert mine["runs"][0]["employer_id"] == "emp-runs-b"
+    assert mine["runs"][0]["employer_id"] == emp
     # 状态过滤 + limit 上限钳制
-    filtered = c.get("/api/chief/runs", params={"employer_id": "emp-runs-b",
+    filtered = c.get("/api/chief/runs", params={"employer_id": emp,
                                                  "status": "delivered"}).json()
     assert filtered["runs"] == [] and filtered["total"] == 0
     limited = c.get("/api/chief/runs", params={"limit": 1}).json()
@@ -44,7 +45,7 @@ def test_runs_list_employer_isolation_and_filters():
     assert c.get(f"/api/chief/plans/{other['plan_id']}").status_code == 404
     assert c.get("/api/chief/plans/nope").status_code == 404
     ok = c.get(f"/api/chief/plans/{other['plan_id']}",
-               params={"employer_id": "emp-runs-b"})
+               params={"employer_id": emp})
     assert ok.status_code == 200
 
 

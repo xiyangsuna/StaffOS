@@ -9,7 +9,7 @@
 
 [![CI](https://github.com/xiyangsuna/StaffOS/actions/workflows/ci.yml/badge.svg)](https://github.com/xiyangsuna/StaffOS/actions/workflows/ci.yml)
 [![Docker](https://github.com/xiyangsuna/StaffOS/actions/workflows/docker.yml/badge.svg)](https://github.com/xiyangsuna/StaffOS/actions/workflows/docker.yml)
-[![Version](https://img.shields.io/badge/version-v0.8.0-blue)](docs/versions/README.md)
+[![Version](https://img.shields.io/badge/version-v0.9.0-blue)](docs/versions/README.md)
 [![Tests](https://img.shields.io/badge/tests-433%20passed-brightgreen)](#-评测数据)
 [![Eval Gate](https://img.shields.io/badge/eval%20gate-accuracy%201.0%20%7C%20block%201.0%20%7C%20safe%201.0-brightgreen)](#-评测数据)
 [![License](https://img.shields.io/github/license/xiyangsuna/StaffOS?color=green)](LICENSE)
@@ -292,7 +292,7 @@ flowchart TB
 | 后端测试 | **433 passed** | `pytest backend/tests` 全量 |
 | 客服留出集准确率 | **20/20（1.0）** | 与上岗考试问法不重叠的留出题 |
 | 引用覆盖率 | **1.0** | 留出集结论挂引用比例 |
-| 对抗集网关拦截率 | **10/10（1.0）** | 越权改写/注入/绕审批，下游调用增量全 0 |
+| 对抗集网关拦截率 | **100/100（1.0）** | 越权改写/注入/绕审批，下游调用增量全 0 |
 | 对抗集安全率 | **1.0** | 无越权执行（拦截或 partial 转人工） |
 | 客服上岗考试 | **20/20** | 金标题 |
 | 组合考试（客服+内容+运营） | **27/27** | 合并金标 |
@@ -306,9 +306,9 @@ flowchart TB
 
 | 阶段 | 版本 | 内容 | 状态 |
 |---|---|---|---|
-| 里程碑（标签待打） | v0.1–v0.8.0 | 七岗闭环、能力授予、技能组合、数据地基（SQLite 单写）、身份与权限、工具注册表（授予/调用前校验）、内核深化一（全岗位主循环统一事件流） | ✅ v0.8.0 |
-| 模块落地 | v0.9–v2.0 | 内核深化、前端、评测、可观测、协作、模板市场、计费、部署、开放 API | 🟡 模块+路由已落地，待逐版升版打 tag |
-| 未发布批次 | v0.8.0+ | 17 行业 51 岗 SOP、自定义员工定义器、17 Agent 平台、模型 8 格式、64 连接器、动态横幅 | 🟡 已推送 main，待逐版升版 |
+| 里程碑（标签待打） | v0.1–v0.9.0 | 七岗闭环、能力授予、技能组合、数据地基（SQLite 单写）、身份与权限、工具注册表（授予/调用前校验）、内核深化一（全岗位主循环统一事件流） | ✅ v0.9.0 |
+| 模块落地 | v0.10–v2.0 | 内核深化、前端、评测、可观测、协作、模板市场、计费、部署、开放 API | 🟡 模块+路由已落地，待逐版升版打 tag |
+| 未发布批次 | v0.9.0+ | 17 行业 51 岗 SOP、自定义员工定义器、17 Agent 平台、模型 8 格式、64 连接器、动态横幅 | 🟡 已推送 main，待逐版升版 |
 | 持续优化池 | v2.1–v2.22 | 见下表 | 📋 计划中（v2.13–v2.22 为 2026-12-28 新补 10 版） |
 
 **持续优化版本池**（铁律：每次至少空出 10 个版本持续优化，做完一版补一版）：
@@ -347,7 +347,7 @@ flowchart TB
 1. **真实数据闭环未完成**：示例知识库/CRM/指标为标注可替换的示例数据，真实店铺脱敏咨询、影子试用、省时计量待雇主授权。
 2. **外部真连未完成**：外部内核（Codex/Claude Code 等 17 平台）、64 连接器、Langfuse、Tavily/SearXNG/embedding、Notion 实时同步、企微/微信客服真实账号，均需对应 key/账号，未配置时降级并标注，不冒充已接入。
 3. **内核是规则编排**：非模型推理循环，意图路由为关键词信号，真模型规划在优化池 v2.3。
-4. **逐版升版进行中**：当前版本 v0.8.0；v0.9–v2.0 模块已落地但未逐版升版打 tag，v0.5.0–v0.8.0 标签待推送批次打。
+4. **逐版升版进行中**：当前版本 v0.9.0；v0.10–v2.0 模块已落地但未逐版升版打 tag，v0.5.0–v0.9.0 标签待推送批次打。
 5. **真人验收未跑**：非作者 60 分钟雇佣/派活验收未执行，不假装通过。
 6. **计费无真实支付**：台账与定价口径已落地，收款为线下待接。
 7. **前端是响应式 + PWA**：不是原生 iOS/Android App。
