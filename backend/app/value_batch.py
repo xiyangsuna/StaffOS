@@ -5,7 +5,8 @@ RT-01 审批负担无信任阶梯。接线最小化：独立 router，main.py �
 
 边界（如实标注）：
 - 知识库导入原地替换 main.KB（kb_search 立即生效），来源逐条标注；
-  持久化随地基批次（SQLite 单写）收口，本模块状态为进程内。
+  信任/审计/导入状态经 persistence_ext 存主 STATE 落 SQLite，重启可读；
+  免审检查审计只更新快照随下一次落盘刷盘（全量 save 较重）。
 - 定价为示例口径（默认·待确认，可整体替换）：对外只出
   「每员工月费 + 含咨询量 + 封顶」，credits 只留内部换算，不进响应。
 - 信任阶梯只免低风险草稿的逐项审批；NEVER_GRANTED（动钱/外发等）
@@ -23,6 +24,7 @@ from typing import Any, Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from . import persistence_ext
 from .job_catalog import JOB_INDEX, JOB_TEMPLATES, NEVER_GRANTED
 
 router = APIRouter(prefix="/api/value", tags=["value-batch"])
@@ -47,6 +49,42 @@ def _capture_sample() -> None:
         _sample_snapshot = copy.deepcopy(_main().KB)
 
 
+# ---------------------------------------------------------------- 持久化收口
+def _hydrate_value() -> None:
+    """STATE 更换（重启）后首次入口回填信任/审计/知识库；同 STATE 不重复。"""
+    global _trust, _audit_log, _kb_meta
+    snap = persistence_ext.load_snapshot(
+        "value_batch",
+        ("trust_states", "value_audit_log", "kb_meta", "kb_documents"))
+    if snap is None:
+        return
+    _capture_sample()
+    _trust = snap["trust_states"] or {}
+    _audit_log = snap["value_audit_log"] or []
+    if snap["kb_meta"]:
+        _kb_meta = snap["kb_meta"]
+    main = _main()
+    if _kb_meta.get("origin") == "employer_import" and snap["kb_documents"]:
+        main.KB[:] = copy.deepcopy(snap["kb_documents"])
+    else:
+        _kb_meta = {"origin": "sample", "employer": None,
+                    "source_label": "内置示例店铺（可整体替换）",
+                    "imported_at": None}
+        main.KB[:] = copy.deepcopy(_sample_snapshot or [])
+    main._KB_FEATURES = None  # 恢复后检索特征重建，不沿用旧缓存
+
+
+def _persist_value(*, save: bool) -> None:
+    persistence_ext.write_snapshot("value_batch", {
+        "trust_states": _trust,
+        "value_audit_log": _audit_log,
+        "kb_meta": _kb_meta,
+        "kb_documents": (copy.deepcopy(_main().KB)
+                         if _kb_meta.get("origin") == "employer_import"
+                         else []),
+    }, save=save)
+
+
 class KbDocument(BaseModel):
     id: str | None = None
     title: str = Field(min_length=1)
@@ -64,6 +102,7 @@ class KbImportReq(BaseModel):
 def kb_status() -> dict[str, Any]:
     """当前知识库与来源：示例还是雇主导入，一眼可辨。"""
     with _lock:
+        _hydrate_value()
         _capture_sample()
         docs = _main().KB
         return {**_kb_meta, "count": len(docs),
@@ -91,6 +130,7 @@ def kb_import(req: KbImportReq) -> dict[str, Any]:
                      "origin": "employer_import", "employer": req.employer,
                      "source": req.source_label})
     with _lock:
+        _hydrate_value()
         _capture_sample()
         main = _main()
         replaced_sample = _kb_meta["origin"] == "sample"
@@ -107,6 +147,7 @@ def kb_import(req: KbImportReq) -> dict[str, Any]:
                         source_label=req.source_label, imported_at=time.time())
         _audit("kb_import", employer=req.employer, mode=req.mode,
                count=len(docs), source=req.source_label)
+        _persist_value(save=True)
         return {"ok": True, "mode": req.mode, "imported": len(docs),
                 "total": len(main.KB), "replaced_sample": replaced_sample,
                 "employer": req.employer, "source_label": req.source_label,
@@ -117,6 +158,7 @@ def kb_import(req: KbImportReq) -> dict[str, Any]:
 def kb_reset() -> dict[str, Any]:
     """恢复内置示例知识库（演示/回滚用，来源标注同步恢复）。"""
     with _lock:
+        _hydrate_value()
         _capture_sample()
         main = _main()
         main.KB[:] = copy.deepcopy(_sample_snapshot or [])
@@ -124,6 +166,7 @@ def kb_reset() -> dict[str, Any]:
         _kb_meta.update(origin="sample", employer=None,
                         source_label="内置示例店铺（可整体替换）", imported_at=None)
         _audit("kb_reset", count=len(main.KB))
+        _persist_value(save=True)
         return {"ok": True, "origin": "sample", "total": len(main.KB)}
 
 
@@ -206,6 +249,7 @@ class TrustCheckReq(BaseModel):
 def trust_record(employee_id: str, req: TrustRecordReq) -> dict[str, Any]:
     """记录一次审批结果：干净批准累连续计数，改稿/驳回清零；达阈值毕业。"""
     with _lock:
+        _hydrate_value()
         state = _trust_state(employee_id)
         if req.threshold is not None:
             state["threshold"] = req.threshold
@@ -226,19 +270,26 @@ def trust_record(employee_id: str, req: TrustRecordReq) -> dict[str, Any]:
             state["graduated_at"] = None
         _audit("trust_record", employee=employee_id, decision=req.decision,
                tool=req.tool, clean_streak=state["clean_streak"], level=after)
+        _persist_value(save=True)
         return _trust_view(state)
 
 
 @router.get("/trust/{employee_id}")
 def trust_status(employee_id: str) -> dict[str, Any]:
     with _lock:
-        return _trust_view(_trust_state(employee_id))
+        _hydrate_value()
+        created = employee_id not in _trust
+        view = _trust_view(_trust_state(employee_id))
+        if created:  # 新建影子状态进快照，随下一次落盘刷盘
+            _persist_value(save=False)
+        return view
 
 
 @router.post("/trust/{employee_id}/check")
 def trust_check(employee_id: str, req: TrustCheckReq) -> dict[str, Any]:
     """免审判定：动钱/永不授权永不免，高风险不免，未毕业不免。"""
     with _lock:
+        _hydrate_value()
         state = _trust_state(employee_id)
         if req.tool in NEVER_GRANTED:
             exempt, reason = False, "永不授权工具（动钱/外发类），永不免审"
@@ -250,12 +301,14 @@ def trust_check(employee_id: str, req: TrustCheckReq) -> dict[str, Any]:
             exempt, reason = True, "已毕业且低风险草稿，免逐项审批"
         _audit("trust_check", employee=employee_id, tool=req.tool,
                risk=req.risk, exempt=exempt, reason=reason)
+        _persist_value(save=False)  # 高频检查审计只进快照，随下次落盘刷盘
         return {"employee_id": employee_id, "tool": req.tool, "risk": req.risk,
                 "exempt": exempt, "reason": reason, "level": _level(state)}
 
 
 @router.get("/audit")
 def value_audit() -> dict[str, Any]:
-    """价值批次审计（进程内；接主审计随地基批次收口）。"""
+    """价值批次审计（持久化到主 STATE，重启可读）。"""
     with _lock:
+        _hydrate_value()
         return {"count": len(_audit_log), "items": list(_audit_log)}

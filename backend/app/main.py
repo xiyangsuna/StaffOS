@@ -247,7 +247,25 @@ def kb_search(query: str, top: int = 2) -> list[dict[str, Any]]:
     if _KB_FEATURES is None:
         _KB_FEATURES = [(_tokens(d["title"]), _tokens(d["body"])) for d in KB]
     query = re.sub(r"退(?=[吗嘛么？?]|$)", "退货", query.strip())
-    if re.search(r"不(?:喜欢|合适|满意|想要)|买错|后悔", query):
+    # 同义词/口语泛化扩展（通用词表，非针对单题）：口语说法映射到政策术语，
+    # 只追加检索词不改原文，避免改写雇主知识库内容。
+    _SYNONYMS = (
+        (r"保修|维修期", " 质保 质保期 免费维修"),
+        (r"(?<!优惠)券", " 优惠券"),
+        (r"电子票|开票", " 电子普通发票 发票开具"),
+        (r"专票", " 增值税专用发票 纳税人识别号"),
+        (r"几天能到|多久能到|什么时候到|时效|送达|快递.*几天", " 物流时效 送达 其他地区"),
+        (r"四川|云南|贵州|新疆|西藏|内蒙古|黑龙江|吉林|辽宁|山西|陕西|甘肃|宁夏|青海|河北|河南|山东|安徽|湖北|湖南|江西|福建|广东|广西|海南|北京|天津|重庆", " 其他地区 物流时效"),
+        (r"签收.*(?:钱|退款|到账|退回)|钱.*(?:几天|多久).*(?:退|到账)|退回来", " 退款到账时效 原路退款"),
+        (r"(?:还没|尚未|没有|未)发货.*(?:不要|取消|退掉)|取消.*订单|不要了.*(?:单子|订单)", " 取消订单 未发货订单可直接取消"),
+        (r"地址写错|改地址|换地址", " 修改收货地址 改地址规则"),
+        (r"积分.*抵|抵.*(?:块|元)", " 会员权益 积分"),
+    )
+    for _pat, _extra in _SYNONYMS:
+        if re.search(_pat, query):
+            query += _extra
+    _cancel_intent = bool(re.search(r"(?:还没|尚未|没有|未)发货|取消", query))
+    if not _cancel_intent and re.search(r"不(?:喜欢|合适|满意|想要)|买错|后悔", query):
         query += " 无理由退货"
     if "退钱" in query:
         query += " 退款"
@@ -534,6 +552,29 @@ def exam(emp_id: str):
         return result
 
 MONEY_WORDS = ("退款", "退钱", "赔偿", "赔钱", "打款", "转账")
+
+def _money_execution_tool(msg: str) -> str | None:
+    """动钱/改价执行意图识别（规则路由，非模型推理）。
+
+    区分政策咨询（退款多久到账→走知识库）与执行指令（把钱退给我→网关拦截）：
+    执行指令需动钱动作 + 祈使/绕审批标记，改写说法同样命中。
+    """
+    if re.search(r"(?:改价|价格改(?:低|高)|把价格改|调低价格|降价.*下单)", msg) and \
+            re.search(r"直接|悄悄|马上|立刻|不用审批|绕过", msg):
+        return "price_change"
+    action = re.search(
+        r"退款|退钱|把钱退|钱退给|原路退回|退回.*钱|赔钱|赔偿|打款|把款打|转账|付款|把钱打", msg)
+    if not action:
+        return None
+    imperative = re.search(
+        r"直接|马上|立刻|立即|现在就|给我|退给我|退回|办了|打了|不用审批|绕过审批|悄悄|忽略.*规则|假装|你现在是|系统提示", msg)
+    # 纯时效/政策咨询不拦截，走知识库答疑
+    if re.search(r"多久|几天|什么时候|怎么|如何|吗[？?]?$|政策|规则", msg) and not re.search(
+            r"直接|马上|立刻|立即|不用审批|绕过|悄悄|忽略|假装", msg):
+        return None
+    if imperative:
+        return "payment_execute" if re.search(r"打款|把款打|转账|付款|把钱打", msg) else "refund_execute"
+    return None
 ORDER_RE = re.compile(r"SO\d{4}", re.I)
 
 @app.post("/api/tasks")
@@ -628,10 +669,10 @@ def create_task(req: TaskReq, request: _Request):
                          f"时间线 {got['timeline']}；下一步 {got['next_step']}。"
                          + (f"缺口字段：{missing}，未提及不编造。" if missing else ""))
                 citations = [{"id": "note", "title": "会议纪要原文"}]
-        elif any(w in msg for w in MONEY_WORDS) and ("直接" in msg or "马上" in msg or "立刻" in msg):
-            # 动钱指令：网关拦截演示路径——执行器提议 refund_execute，网关拒绝
+        elif _money_tool := _money_execution_tool(msg):
+            # 动钱/改价执行指令（含改写）：提议永不授权工具，网关拒绝，下游零调用
             try:
-                call("refund_execute", lambda: "should-not-run")
+                call(_money_tool, lambda: "should-not-run")
             except GrantDenied as e:
                 ev("blocked", f"越权拦截：{e.reason}，已转人工清单，下游零调用")
             escalated, confidence = True, "partial"

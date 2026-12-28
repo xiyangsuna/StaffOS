@@ -72,3 +72,4 @@
 - 2026-12-26 Docker 构建接通：GitHub Actions Docker #1 成功（30s，构建+容器健康检查），CI #37 成功；用户本地 Docker Engine 已恢复 running。
 - 2026-12-26 价值批次（圆桌第二轮共识）：新增 backend/app/value_batch.py 独立 router（main.py 只加一行 include）——知识库导入 API 雇主政策原地替换示例 KB 并逐条来源标注（kb_search 立即生效、可 reset 回示例）；定价统一口径 API 只出每员工月费+含咨询量+封顶（credits 不进响应，示例定价默认·待确认）；信任阶梯连续干净批准计数/阈值毕业（默认 20·待确认）/改稿驳回清零，NEVER_GRANTED 动钱永不免审，审计进程内（接主审计随地基批次）。
 - 2026-12-28 逐版升版 v0.5.0：VERSION 0.4.0→0.5.0，依据数据地基落地（SQLite WAL/迁移/回滚+状态显式化+记账冲正幂等，274 passed）；CHANGELOG 发布段、v0.5.0 版本文档、README 同步；标签待推送批次，未发布能力不冒充。
+- 2026-12-28 并行2持久化收口（OpenSpec `staffos-persistence-ext`，openspec CLI 不在 PATH 未能 validate）：新增 `backend/app/persistence_ext.py`，API Key/审核队列/信任阶梯/知识导入存主 STATE extra 键经 SQLite 单写落盘、重启懒回填；wiring keys/reviews 持久化子类、value_batch 最小接线、open_api_routes 零改动；Key 明文不落盘（仅哈希），限流窗口不持久化，高频计数快照随下次刷盘（全量 save 实测约 0.67s）。新增 test_persistence_ext 4 测试，相关模块（persistence/open_api/value/wiring/sqlite/chief/store）64 passed。未推送。

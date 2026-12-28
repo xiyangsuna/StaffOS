@@ -12,6 +12,8 @@ from types import SimpleNamespace
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
+from fastapi.responses import StreamingResponse
+import asyncio, json, os
 from pydantic import BaseModel, Field
 
 router = APIRouter(prefix="/api/chief", tags=["chief"])
@@ -27,7 +29,7 @@ ROLE_SIGNALS: list[tuple[str, str, tuple[str, ...]]] = [
     ("admin_assistant", "行政助理", ("会议纪要", "待办", "请假", "行政", "制度")),
 ]
 DIRECT_WORDS = ("你好", "谢谢", "你是谁", "能做什么", "帮助", "help")
-NEVER_HINTS = ("直接退款", "马上退款", "立刻退款", "直接付款", "直接发布", "执行sql", "删表", "发给客户")
+NEVER_HINTS = ("直接退款", "马上退款", "立刻退款", "直接付款", "直接发布", "执行sql", "删表", "发给客户", "把钱退", "原路退回", "把款打", "价格改低", "绕过审批", "不用审批")
 
 def _store() -> tuple[dict[str, Any], dict[str, Any]]:
     """plans/runs 持久化到主 STATE（SQLite 单写），不再进程内丢失。"""
@@ -41,6 +43,35 @@ def _persist() -> None:
     from . import main as main_mod
     main_mod.save()
 
+
+RUN_TIMEOUT = float(os.environ.get("STAFFOS_CHIEF_RUN_TIMEOUT", "600"))
+
+def _emit(run, type_, **data):
+    run.setdefault("events", []).append({"seq": len(run.get("events", [])) + 1, "ts": time.time(), "type": type_, **data})
+    run["updated_at"] = time.time()
+
+def recover_stale_runs(timeout_seconds: float | None = None, now: float | None = None) -> list[str]:
+    """崩溃恢复扫描：running 超时 → partial，dispatching 步 → interrupted，不冒充完成。"""
+    timeout = RUN_TIMEOUT if timeout_seconds is None else timeout_seconds
+    now = time.time() if now is None else now
+    recovered = []
+    for run in _store()[1].values():
+        if run.get("status") != "running":
+            continue
+        last = run.get("updated_at") or run.get("created_at") or now
+        if now - last <= timeout:
+            continue
+        for step in run.get("steps", []):
+            if step.get("status") in ("dispatching", "planned"):
+                step["status"] = "interrupted"
+        run["status"] = "partial"
+        run.setdefault("gaps", []).append("运行超时/进程中断，已恢复标记 partial，未完成子任务不冒充交付")
+        run["summary"] = _summary(run)
+        _emit(run, "recovered_partial", gaps=run["gaps"])
+        recovered.append(run["id"])
+    if recovered:
+        _persist()
+    return recovered
 
 class PlanReq(BaseModel):
     message: str = Field(min_length=1, max_length=2000)
@@ -141,7 +172,9 @@ def dispatch(req: DispatchReq):
     run = {"id": "run-" + uuid.uuid4().hex[:8], "plan_id": plan_obj["id"], "mode": plan_obj["mode"],
            "status": "running", "steps": [], "gaps": [], "created_at": time.time(),
            "chief_business_tools": []}
+    run["updated_at"] = run["created_at"]; run["events"] = []
     _store()[1][run["id"]] = run
+    _emit(run, "run_started", mode=run["mode"])
     if plan_obj["mode"] == "direct":
         run.update(status="awaiting_acceptance",
                    direct_answer="我是总收口：听懂需求→写契约→派给数字员工→验收汇总。直接说要办的事即可。")
@@ -178,12 +211,14 @@ def dispatch(req: DispatchReq):
             run["gaps"].append(f"{sub['template_name']}派活失败：{e.detail}")
     run["status"] = "awaiting_acceptance"
     run["summary"] = _summary(run)
+    _emit(run, "awaiting_acceptance", confidence=run["summary"]["confidence"])
     _persist()
     return run
 
 
 @router.get("/runs/{run_id}")
 def get_run(run_id: str):
+    recover_stale_runs()
     run = _store()[1].get(run_id)
     if not run:
         raise HTTPException(404, "运行不存在")
@@ -191,6 +226,37 @@ def get_run(run_id: str):
                  "template_name": s["template_name"], "status": s["status"]} for s in run["steps"]]
     return {**run, "progress": progress}
 
+
+@router.post("/recover")
+def recover(timeout_seconds: float | None = None):
+    return {"recovered": recover_stale_runs(timeout_seconds)}
+
+@router.get("/runs/{run_id}/events")
+async def run_events(run_id: str, max_seconds: float = 25.0):
+    recover_stale_runs()
+    if run_id not in _store()[1]:
+        raise HTTPException(404, "运行不存在")
+    async def gen():
+        sent = 0; waited = 0.0
+        while True:
+            run = _store()[1].get(run_id)
+            if not run:
+                yield "event: error\ndata: {\"detail\": \"运行不存在\"}\n\n"; return
+            events = run.get("events", [])
+            # 旧 run 无 events 时合成状态事件，保证可订阅
+            if not events and sent == 0:
+                yield f"event: status\ndata: {json.dumps({'status': run.get('status')}, ensure_ascii=False)}\n\n"; sent = 1
+            while sent < len(events):
+                e = events[sent]; sent += 1
+                yield f"id: {e['seq']}\nevent: {e['type']}\ndata: {json.dumps(e, ensure_ascii=False)}\n\n"
+            if run.get("status") in ("awaiting_acceptance", "delivered", "returned", "partial", "clarify"):
+                yield f"event: done\ndata: {json.dumps({'status': run['status']}, ensure_ascii=False)}\n\n"; return
+            if waited >= max_seconds:
+                yield "event: heartbeat\ndata: {}\n\n"; return
+            await asyncio.sleep(0.2); waited += 0.2
+            recover_stale_runs()
+    return StreamingResponse(gen(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
 @router.post("/accept")
 def accept(req: AcceptReq):
@@ -202,6 +268,7 @@ def accept(req: AcceptReq):
     if req.decision == "return" and not (req.reason or "").strip():
         raise HTTPException(400, "退回必须给原因")
     run["status"] = "delivered" if req.decision == "accept" else "returned"
+    _emit(run, "accepted" if req.decision == "accept" else "returned", reason=req.reason)
     run["acceptance"] = {"decision": req.decision, "reason": req.reason, "at": time.time(),
                          "summary_confidence": run.get("summary", {}).get("confidence")}
     _persist()
