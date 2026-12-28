@@ -143,3 +143,5 @@ make test && make run                                          # 快捷方式
 - 动效/组件借成熟库（如 Motion for React、shadcn/ui、Radix），自研只写薄适配；禁止假进度/假反思动效，尊重 prefers-reduced-motion。
 ## 持续优化版本池铁律（2026-12-28 sang 定版）
 - 路线图每次至少空出 10 个版本持续优化，逐版小步、每版门禁+文档；做完一版补一版，池子不低于 10。
+## GitHub 展示同步铁律（2026-12-28 sang 定版）
+- 版本计划表必须写到 GitHub 展示页 README；每版更新完成，README/About/Topics 同步更新，滞后=未完成。
