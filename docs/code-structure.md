@@ -37,7 +37,8 @@ backend/app/
 │   ├── persistence_ext.py Key/审核/信任持久化
 │   ├── state_support.py   状态快照/台账辅助
 │   ├── wiring.py          /api/ext 模块接线
-│   └── observability.py   Trace/指标/告警
+│   ├── observability.py   Trace/指标/告警
+│   └── frontend_serving.py 8801 同源托管 React dist（唯一正式入口/旧页退役）
 ├── channels/          # 对外入口
 │   ├── channel.py         企业微信/微信客服 webhook
 │   ├── channel_loop.py    渠道闭环 接收→草拟→审批→发送开关→回执

@@ -4,9 +4,11 @@
 
 ## 未发布
 
+- 2026-12-28 · 前端入口统一（OpenSpec `staffos-frontend-unified-entry`，openspec CLI 不在 PATH 未能 validate）：依据雇主「为什么有两个前端入口」——8801 此前托管旧单页、5173 才是新 React。新增 `platform/frontend_serving.py`+shim，后端 8801 同源托管 `frontend-app/dist` 为唯一正式入口（SPA 深链回退、/assets 与 manifest/sw/图标直达、index/sw/manifest no-cache、未知 /api|/v2 JSON 404 不被回退吞、目录穿越防护）；dist 未构建时 503 诚实页写明构建命令、API 不受影响，绝不回退旧页；`STAFFOS_FRONTEND_DIST` 可覆盖产物目录。Dockerfile 改多阶段构建（node:22 `npm ci`+build → python 镜像只拷 dist，不含 node_modules 与旧 frontend/），`docker compose up --build` 后开 8801 即新版；本机无 Docker，镜像构建待 CI Docker workflow 验证。旧 `frontend/index.html` 退役（frontend/README.md 说明+文件头注释，保留仅历史参考），5173 定位纯开发入口。新增 test_frontend_serving 6 测试，与 code_structure 合跑 7 passed；本地实测 npm build 后 uvicorn 同源 / 200 React 壳、asset 200、SPA 200、/api/nope 404、health 正常。未推送。
+
 - 2026-12-28 · 前端首屏填满：按 docs/frontend-interaction.html 总收口首屏补 KPI 台账（在岗/待审批/已交付/完成率，真实 /api/tasks+员工数据，无样本不编造）、计划卡流程预览+待审批预览双栏、员工卡（前6名真实名册）+绩效速览双栏，移动端单列堆叠；构建通过 JS 278.36 kB/gzip 84.15、CSS 24.62 kB/gzip 5.61。未推送。
 
-- 2026-12-28 · 渠道真实闭环（圆桌实施2，OpenSpec `staffos-channel-loop`，openspec CLI 不在 PATH 未能 validate）：企微/微信客服一条渠道全链——验签接收建闭环单（STATE 落盘）→总收口草拟带引用→雇主逐项审批门禁（未审批 409 零下游）→发送裁决三者齐（external_send 开关默认关雇主审核开启+员工授予+本条已审批）经 gateway_call 发送、幂等不重发→回执登记（delivered/read/failed）；开关关记 blocked_switch_off 回执下游零调用，未授予 blocked_not_granted；官方 API 薄适配（gettoken+message/send、kf/send_msg），无 corp secret 如实 pending_connection 不冒充 sent。API `/api/channel-loop/*` 列表/详情/统计/发送/回执，跨雇主 404。新增 test_channel_loop 3 测试。边界：无真实账号未真发，加密回调解密与自动交付率待真实样本。未推送。
+- 2026-12-28 · 渠道真实闭环（圆桌实施2，OpenSpec `staffos-channel-loop`，openspec CLI 不在 PATH 未能 validate）：企微/微信客服一条渠道全链——验签接收建闭环单（STATE 落盘）→总收口草拟带引用→雇主逐项审批门禁（未审批 409 零下游）→发送裁决三者齐（external_send 开关默认关雇主审核开启+员工授予+本条已审批）经 gateway_call 发送、幂等不重发→回执登记（delivered/read/failed）；开关关记 blocked_switch_off 回执下游零调用，未授予 blocked_not_granted；官方 API 薄适配（gettoken+message/send、kf/send_msg），无 corp secret 如实 pending_connection 不冒充 sent。API `/api/channel-loop/*` 列表/详情/统计/发送/回执，跨雇主 404。新增 test_channel_loop 4 测试（含 pending 后配齐账号重试真发、每次尝试独立幂等键）。边界：无真实账号未真发，加密回调解密与自动交付率待真实样本。未推送。
 
 - 2026-12-28 · 总收口计划 CLI 接入（OpenSpec `staffos-chief-cli-planner`，openspec CLI 不在 PATH 未能 validate）：依据雇主「生成计划需要 agent 能力，先接入 cli，优先用 qodercli」。新增 `collab/chief_planner.py`+shim：规划器注册表 qoder（默认优先，旗舰（Ultra）+xhigh+1M、`--tools ""` 禁工具、PAT 只经 env 透传）/codex/claude_code 可选/openai_cli 登记 planned（无官方 Agent CLI 形态不假装）/rule 兜底；CLI 输出 JSON 信封解析+结构校验（岗位白名单/子任务≤5/mode 推导不信自报）后才采用，失败/超时/未配 PAT 降级规则规划标 `planner.source=rule_fallback+degraded+reason`，显式 rule 不标降级；`GET /api/chief/planners` 状态诚实（configured_unverified=已配未实连、密钥不回显）；PlanReq/DispatchReq 可选 planner 覆盖，`STAFFOS_CHIEF_PLANNER` 定默认。派活网关与高风险开关不变。实测：本机 Qoder 真连拆三岗计划成功（29.7s，客服/财务/运营指令具体化）；新增 test_chief_cli_planner 5 测试，相关模块（chief_cli_planner/chief/chief_recovery_sse/code_structure）15 passed。边界：Codex/Claude Code 未实连、OpenAI CLI planned；xhigh 规划延迟约 30s，超时默认 180s 可配。未推送。
 
@@ -56,6 +58,10 @@
 
 - 2026-12-25 · Qoder 第二批（`staffos-qoder-batch2`，审查 S08/P06）：默认拒绝未批准的 LLM 出站；每次尝试含重试需预留模型成本单位，连接池复用且受总时限约束。真实回环验证连续 2 次请求使用 1 条连接。
 - 2026-12-25 · 按雇主要求新增雇佣技能组合 API：3 个内置技能包，合并合法工具与原有金标，审批从严。后端全量 88 passed；真实服务启动/重启 2/2，客服检索 20/20、客服＋内容＋运营 27/27、越权外发下游 0。未接真实模型或企业数据。
+
+## v0.7.0 — 2026-12-28
+- 工具注册表：工具绑实现引用/入参 schema/成本/风险等级/读写分级（`core/tool_registry.py` ToolSpec/ToolRegistry，线程安全、默认拒绝）；授予校验（未注册/不可授予不可授予，`validate_grant`）、有效工具求交（员工授予 ∩ 技能声明 ∩ 注册表）、调用前校验（`validate_call`：授予/技能声明/JSON-Schema-lite 入参/审批需求，只校验不执行，执行仍走 `gateway_call` 唯一入口）；内置种子 13 工具与岗位目录同名同价（测试锁定），7 高风险工具以 grantable=False 登记备查，雇主开关开启后放行到授予+逐项审批校验（默认关语义不变）。路由接线 `/api/ext/tools` 与 `/api/ext/tools/validate-grant`，网关主链路已调用注册表校验。依据审查 S03「授予不能只是一串名字」与 2026-12-26 并行批次；本批最小测试 test_tool_registry+test_capability_switches **11 passed**（全量门禁 373 passed 为 2026-12-28 v0.6.0 升版时证据，本批未重跑全量，推送门禁须复跑）。Git 标签 v0.7.0 待推送批次打。
+- 如实边界：入参校验为 Schema-lite（required/type/additionalProperties），完整 JSON Schema 后续借 jsonschema；注册表为进程内种子，第三方工具登记审核走插件/连接器注册表；同期未发布能力仍在未发布段，逐版升版不冒充发布。
 
 ## v0.6.0 — 2026-12-28
 - 身份与权限：雇主/团队/成员与角色能力矩阵（owner/admin/member/viewer，未列动作默认拒绝，`governance/identity.py`）、对象级归属校验（跨团队与不存在同码防 IDOR）、能力授予有效期 TTL 与幂等撤销（永不授权工具在授予层拦截）；雇佣/任务携带 `employer_id`，审批裁决/绩效/计费/审计全端点雇主归属校验，跨雇主与不存在同返 404；可选 API Key 常量时间比较（`hmac.compare_digest`）。依据圆桌 RT-03 与 2026-12-26/28 并行批次；全量后端 **373 passed**（2026-12-28，1 个既有 Starlette 警告）。Git 标签 v0.6.0 待推送批次打。

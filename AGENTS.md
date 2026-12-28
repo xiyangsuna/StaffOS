@@ -48,12 +48,12 @@ StaffOS：企业像招人一样雇 AI 员工的数字员工平台。每个数字
 - 前端报错给友好中文与恢复路径，不把原始异常抛给普通用户；主区域不展示原始 JSON。
 
 ## 6.5 技术选型定版（ADR-0006）
-- 前端 Vite+React+TypeScript（组件库白底、TanStack Query），现单页 HTML 为过渡；后端 Python+FastAPI、LangGraph 原语、MCP SDK、LLM OpenAI 兼容适配；PostgreSQL+pgvector、Redis（队列/预算原子计数/限流）、SQLite 过渡；Langfuse 可观测、DeepEval 倾向评测；Docker Compose 部署。变更选型须新 ADR 取代。
+- 前端 Vite+React+TypeScript（组件库白底、TanStack Query），8801 同源托管构建产物为唯一正式入口，旧单页 HTML 已退役（frontend/README.md）；后端 Python+FastAPI、LangGraph 原语、MCP SDK、LLM OpenAI 兼容适配；PostgreSQL+pgvector、Redis（队列/预算原子计数/限流）、SQLite 过渡；Langfuse 可观测、DeepEval 倾向评测；Docker Compose 部署。变更选型须新 ADR 取代。
 
 ## 7. 代码规范
 
 - 后端：Python 3.12 + FastAPI；`backend/app/` 按职责拆分，单文件超 600 行必须拆模块。
-- 前端：`frontend/index.html` 单机版与 `docs/demo.html` 试用版规则保持一致，改一处同步另一处。
+- 前端：唯一正式入口为 8801 同源托管的 React 构建产物（frontend-app/dist，Docker 多阶段构建）；5173 仅开发用；旧 `frontend/index.html` 已退役不再托管，禁止重新挂回入口。
 - 最小化改动：只改任务相关文件；不顺手重构无关代码；改动与规格 tasks 一一对应。
 - 命名：岗位 id 用 snake_case 英文；工具名 snake_case 动词_名词；事件 kind 小写单词。
 - 注释写「为什么」，不写「做了什么」；中文注释，标识符英文。

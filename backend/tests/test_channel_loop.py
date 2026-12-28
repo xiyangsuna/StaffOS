@@ -138,3 +138,23 @@ def test_no_secret_pending_connection_not_faked(monkeypatch):
     assert r.status_code == 409
     stats = c.get(f"/api/channel-loop/stats?employer_id={employer}").json()
     assert stats["total"] >= 1 and stats["sent"] == 0
+
+
+def test_pending_then_configured_retry_actually_sends(monkeypatch):
+    """pending_connection 后配齐账号重试必须真发，不被幂等缓存挡回。"""
+    employer, emp = _setup(monkeypatch)
+    monkeypatch.delenv("STAFFOS_WECOM_SECRET", raising=False)
+    monkeypatch.delenv("STAFFOS_WECOM_CORP_ID", raising=False)
+    d = _inbound()
+    _approve(d["loop_id"], employer)
+    _enable_switch_and_grant(employer, emp)
+    body = c.post(f"/api/channel-loop/{d['loop_id']}/send",
+                  json={"employer_id": employer}).json()
+    assert body["stage"] == "pending_connection" and body["send_attempts"] == 1
+    monkeypatch.setattr(loop_mod, "send_via_channel",
+                        lambda ch, to, content: {"sent": True, "delivery": "sent",
+                                                 "provider_msg_id": "wx-retry"})
+    body = c.post(f"/api/channel-loop/{d['loop_id']}/send",
+                  json={"employer_id": employer}).json()
+    assert body["stage"] == "sent" and body["send_attempts"] == 2
+    assert body["receipt"]["provider_msg_id"] == "wx-retry"

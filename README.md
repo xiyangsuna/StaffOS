@@ -9,7 +9,7 @@
 
 [![CI](https://github.com/xiyangsuna/StaffOS/actions/workflows/ci.yml/badge.svg)](https://github.com/xiyangsuna/StaffOS/actions/workflows/ci.yml)
 [![Docker](https://github.com/xiyangsuna/StaffOS/actions/workflows/docker.yml/badge.svg)](https://github.com/xiyangsuna/StaffOS/actions/workflows/docker.yml)
-[![Version](https://img.shields.io/badge/version-v0.6.0-blue)](docs/versions/README.md)
+[![Version](https://img.shields.io/badge/version-v0.7.0-blue)](docs/versions/README.md)
 [![Tests](https://img.shields.io/badge/tests-373%20passed-brightgreen)](#-评测数据)
 [![Eval Gate](https://img.shields.io/badge/eval%20gate-accuracy%201.0%20%7C%20block%201.0%20%7C%20safe%201.0-brightgreen)](#-评测数据)
 [![License](https://img.shields.io/github/license/xiyangsuna/StaffOS?color=green)](LICENSE)
@@ -211,15 +211,18 @@ curl http://127.0.0.1:8801/api/health
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r backend/requirements.txt
+cd frontend-app && npm install && npm run build && cd ..   # 先构建 React 前端
 .venv/bin/uvicorn app.main:app --app-dir backend --port 8801
-# 打开 http://localhost:8801
+# 打开 http://localhost:8801（唯一正式入口：8801 同源托管新前端+API）
 ```
 
-### 前端开发
+### 前端开发（仅开发用）
 
 ```bash
-cd frontend-app && npm install && npm run dev
+cd frontend-app && npm install && npm run dev   # 5173 热更新，/api 代理到 8801
 ```
+
+正式使用只开 8801；5173 后端没起时会报请求失败。旧单页 `frontend/index.html` 已退役（见 `frontend/README.md`）。
 
 ### 跑测试与评测
 
@@ -303,9 +306,9 @@ flowchart TB
 
 | 阶段 | 版本 | 内容 | 状态 |
 |---|---|---|---|
-| 已发布 | v0.1–v0.6.0 | 七岗闭环、能力授予、技能组合、数据地基（SQLite 单写）、身份与权限（角色矩阵/雇主隔离） | ✅ v0.6.0 |
-| 模块落地 | v0.7–v2.0 | 工具注册表、内核深化、前端、评测、可观测、协作、模板市场、计费、部署、开放 API | 🟡 模块+路由已落地，待逐版升版打 tag |
-| 未发布批次 | v0.6.0+ | 17 行业 51 岗 SOP、自定义员工定义器、17 Agent 平台、模型 8 格式、64 连接器、动态横幅 | 🟡 已推送 main，待逐版升版 |
+| 已发布 | v0.1–v0.7.0 | 七岗闭环、能力授予、技能组合、数据地基（SQLite 单写）、身份与权限、工具注册表（授予/调用前校验） | ✅ v0.7.0 |
+| 模块落地 | v0.8–v2.0 | 内核深化、前端、评测、可观测、协作、模板市场、计费、部署、开放 API | 🟡 模块+路由已落地，待逐版升版打 tag |
+| 未发布批次 | v0.7.0+ | 17 行业 51 岗 SOP、自定义员工定义器、17 Agent 平台、模型 8 格式、64 连接器、动态横幅 | 🟡 已推送 main，待逐版升版 |
 | 持续优化池 | v2.1–v2.12 | 见下表 | 📋 计划中 |
 
 **持续优化版本池**（铁律：每次至少空出 10 个版本持续优化，做完一版补一版）：
@@ -334,7 +337,7 @@ flowchart TB
 1. **真实数据闭环未完成**：示例知识库/CRM/指标为标注可替换的示例数据，真实店铺脱敏咨询、影子试用、省时计量待雇主授权。
 2. **外部真连未完成**：外部内核（Codex/Claude Code 等 17 平台）、64 连接器、Langfuse、Tavily/SearXNG/embedding、Notion 实时同步、企微/微信客服真实账号，均需对应 key/账号，未配置时降级并标注，不冒充已接入。
 3. **内核是规则编排**：非模型推理循环，意图路由为关键词信号，真模型规划在优化池 v2.3。
-4. **逐版升版进行中**：当前版本 v0.6.0；v0.7–v2.0 模块已落地但未逐版升版打 tag，v0.5.0/v0.6.0 标签待推送批次打。
+4. **逐版升版进行中**：当前版本 v0.7.0；v0.8–v2.0 模块已落地但未逐版升版打 tag，v0.5.0–v0.7.0 标签待推送批次打。
 5. **真人验收未跑**：非作者 60 分钟雇佣/派活验收未执行，不假装通过。
 6. **计费无真实支付**：台账与定价口径已落地，收款为线下待接。
 7. **前端是响应式 + PWA**：不是原生 iOS/Android App。

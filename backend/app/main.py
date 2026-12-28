@@ -24,8 +24,6 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
-from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from . import kernel as kernel_mod
@@ -883,10 +881,7 @@ def _404():
     raise HTTPException(404, "不存在")
 
 # ---------------------------------------------------------------- 前端
-FRONTEND = ROOT / "frontend"
-if FRONTEND.exists():
-    app.mount("/static", StaticFiles(directory=FRONTEND), name="static")
-
-@app.get("/")
-def index():
-    return FileResponse(FRONTEND / "index.html")
+# 唯一正式入口：8801 同源托管新 React 构建产物 frontend-app/dist；
+# 旧单页 frontend/index.html 已退役（见 frontend/README.md），5173 仅开发用。
+from .platform.frontend_serving import register_frontend as _register_frontend
+FRONTEND_DIST = _register_frontend(app, ROOT)

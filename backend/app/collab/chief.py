@@ -159,6 +159,8 @@ def make_plan(message: str, employer_id: str | None, budget: int,
         "never_granted_hint": _never_hint(msg),
         "created_at": time.time(),
     }
+    from app.collab.chief_thinking import plan_thinking_events
+    plan["thinking_events"] = plan_thinking_events(plan, _route(msg))
     plans, _ = _store()
     plans[plan["id"]] = plan
     _persist()
@@ -168,6 +170,60 @@ def make_plan(message: str, employer_id: str | None, budget: int,
 @router.post("/plan")
 def plan(req: PlanReq):
     return make_plan(req.message, req.employer_id, req.budget_credits, req.planner)
+
+
+@router.post("/plan/stream")
+async def plan_stream(req: PlanReq):
+    """思考过程流式展示：规划器等待期 heartbeat，最大静默≤6s（Agent UX）。"""
+    from app.collab.chief_thinking import pre_plan_events
+
+    async def gen():
+        def sse(event, data):
+            return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+        for e in pre_plan_events(req.message, _never_hint(req.message), _route(req.message)):
+            yield sse("thinking", e)
+        yield sse("thinking", {"seq": 3, "ts": time.time(), "phase": "planner",
+                               "title": "规划中", "detail": "规划器生成计划中（Qoder 优先，失败降级规则并标注）",
+                               "status": "waiting", "source": "orchestration"})
+        task = asyncio.ensure_future(asyncio.to_thread(
+            make_plan, req.message, req.employer_id, req.budget_credits, req.planner))
+        waited = 0.0
+        while not task.done():
+            await asyncio.sleep(2.0); waited += 2.0
+            if not task.done():
+                yield sse("thinking", {"seq": 3, "ts": time.time(), "phase": "planner",
+                                       "title": "规划中", "detail": f"已等待 {waited:.0f}s，规划器仍在拆解",
+                                       "status": "waiting", "source": "orchestration"})
+        plan_obj = task.result()
+        for e in plan_obj.get("thinking_events", [])[2:]:
+            yield sse("thinking", e)
+        yield sse("plan", plan_obj)
+        yield sse("done", {"plan_id": plan_obj["id"], "mode": plan_obj["mode"]})
+
+    return StreamingResponse(gen(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+@router.get("/plans/{plan_id}/thinking")
+def plan_thinking(plan_id: str):
+    from app.collab.chief_thinking import plan_thinking_events
+    plan_obj = _store()[0].get(plan_id)
+    if not plan_obj:
+        raise HTTPException(404, "计划不存在")
+    return {"plan_id": plan_id,
+            "thinking_events": plan_obj.get("thinking_events") or plan_thinking_events(plan_obj),
+            "note": "编排思考轨迹（决策与依据），非模型原始思维链"}
+
+
+@router.get("/runs/{run_id}/thinking")
+def run_thinking(run_id: str):
+    from app.collab.chief_thinking import run_thinking_events
+    run = _store()[1].get(run_id)
+    if not run:
+        raise HTTPException(404, "运行不存在")
+    return {"run_id": run_id, "status": run.get("status"),
+            "thinking_events": run_thinking_events(run, _store()[0].get(run.get("plan_id"))),
+            "note": "编排思考轨迹（决策与依据），非模型原始思维链"}
 
 
 @router.get("/planners")
@@ -243,6 +299,9 @@ def dispatch(req: DispatchReq):
             run["gaps"].append(f"{sub['template_name']}派活失败：{e.detail}")
     run["status"] = "awaiting_acceptance"
     run["summary"] = _summary(run)
+    from app.collab.chief_thinking import run_thinking_events
+    for e in run_thinking_events(run, plan_obj)[len(plan_obj.get("thinking_events", [])):]:
+        _emit(run, "thinking", phase=e["phase"], title=e["title"], detail=e["detail"])
     _emit(run, "awaiting_acceptance", confidence=run["summary"]["confidence"])
     _persist()
     return run

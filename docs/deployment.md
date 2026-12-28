@@ -1,6 +1,6 @@
 # StaffOS 私有化部署（v0.19）
 
-单容器部署：FastAPI 后端同源托管前端（`frontend/index.html`）与 `/api`，状态数据落命名卷。适用中小企业/个体户自有服务器或内网机器；不需要公网域名也能在本机/内网使用。
+单容器部署：FastAPI 后端 8801 同源托管新 React 前端构建产物（`frontend-app/dist`，镜像内多阶段构建）与 `/api`，唯一正式入口，状态数据落命名卷。适用中小企业/个体户自有服务器或内网机器；不需要公网域名也能在本机/内网使用。
 
 > 诚实标注：本页命令按 Docker Compose v2 编写。编写环境无 Docker，镜像构建与容器启动**已由 GitHub Actions Docker workflow 实测（构建+启动+健康检查通过，2026-12-26）**；`docker-compose.yml` 已做 YAML 语法与结构校验。首次部署请按「验收清单」逐项核对，实测结果回填本页。
 
@@ -22,7 +22,7 @@ curl http://127.0.0.1:8801/api/health
 
 浏览器打开 `http://127.0.0.1:8801/` 即工作台。停止：`docker compose down`（数据卷保留）；连数据一起删（慎用）：`docker compose down -v`。
 
-说明：React 前端（`frontend-app/`）当前为开发态（Vite 代理 `/api`），私有化镜像托管的是后端同源的 `frontend/index.html`；React 构建产物托管待后续版本接入，届时更新本页。
+说明：打开 8801 即新 React 前端（与 API 同源，无需另开端口）。旧单页 `frontend/index.html` 已退役（见 `frontend/README.md`）；5173 仅为 Vite 开发入口（热更新，`/api` 代理到 8801），正式使用不要用 5173。
 
 ## 3. 环境变量
 
@@ -122,5 +122,5 @@ STAFFOS_STORE=json docker compose up -d
 ## 9. 已知限制
 
 1. 单容器单进程，适合单机私有化；多副本/高可用待 PostgreSQL+Redis 阶段（见技术选型 ADR-0006）。
-2. 构建上下文含 `.venv/`、`frontend-app/node_modules/` 等大目录（无 `.dockerignore`），首次构建传输较慢；后续版本补 `.dockerignore`。
+2. 构建上下文已由 `.dockerignore` 排除 `.venv/`、`frontend-app/node_modules/`、`frontend-app/dist/`（dist 在镜像内重新构建）。
 3. React 前端构建产物尚未由镜像托管（见 §2 说明）。

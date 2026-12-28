@@ -69,7 +69,8 @@ def _refresh(loop: dict[str, Any]) -> dict[str, Any]:
                       "approval_id": t.get("approval_id"),
                       "approval_version": t.get("approval_version")} for t in tasks]
     if loop["stage"] in ("drafted", "approved", "rejected", "blocked_switch_off",
-                         "blocked_not_granted", "pending_connection", "send_failed"):
+                         "blocked_not_granted", "pending_connection", "send_failed",
+                         "failed"):  # 平台回执失败可重试发送，不锁死
         if tasks and all(t["status"] == "delivered" for t in tasks):
             loop["stage"] = "approved"
         elif tasks and any(t["status"] == "rejected" for t in tasks):
@@ -207,12 +208,16 @@ def send_loop(loop_id: str, req: SendReq):
         main.save()
         return loop
     before = main.STATE["downstream_calls"]
+    # 每次真实尝试独立幂等键：pending_connection/send_failed 后配齐账号
+    # 重试必须真发，不能被网关幂等缓存挡回旧结果；已 sent 由上方 stage
+    # 守卫幂等不重发。attempt 落盘留痕。
+    loop["send_attempts"] = int(loop.get("send_attempts") or 0) + 1
     try:
         result = main.gateway_call(
             emp, "external_send",
             lambda: send_via_channel(loop["channel"], loop["from_user"], content),
             approved=True,  # 本条草稿已逐项审批（上方门禁），审批档不豁免
-            idempotency_key=f"channel-loop:{loop['id']}:{digest}")
+            idempotency_key=f"channel-loop:{loop['id']}:{digest}:a{loop['send_attempts']}")
     except main.GrantDenied as e:
         loop["stage"] = "blocked_switch_off"
         loop["receipt"] = {"status": "blocked", "sent": False,

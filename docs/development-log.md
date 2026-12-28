@@ -115,3 +115,9 @@
 
 - 2026-12-28 · 渠道真实闭环（圆桌实施2，OpenSpec `staffos-channel-loop`，openspec CLI 不在 PATH 未能 validate）：依据圆桌共识 P0 一条渠道打穿接收→草拟→审批→发送→回执。新增 `channels/channel_loop.py`+shim，channel 接收钩子建闭环单存 STATE 落盘；发送三者齐（开关默认关雇主审核+授予+逐项审批）经网关、幂等键防重发；官方 API 薄适配无 secret pending_connection 如实标注；回执端点与阶段统计。新增 test_channel_loop 3 测试（开关关零下游/未审批 409/未授予拦截/三者齐发送+回执幂等/无账号不冒充）。未推送。
 - 2026-12-28 · 前端首屏填满：按 docs/frontend-interaction.html 总收口首屏补 KPI 台账（在岗/待审批/已交付/完成率，真实 /api/tasks+员工数据，无样本不编造）、计划卡流程预览+待审批预览双栏、员工卡（前6名真实名册）+绩效速览双栏，移动端单列堆叠；构建通过 JS 278.36 kB/gzip 84.15、CSS 24.62 kB/gzip 5.61。未推送。
+
+- 2026-12-28 渠道闭环重试修复：pending_connection/send_failed/平台 failed 后重试用独立尝试幂等键真发（旧键会被网关缓存挡回），send_attempts 落盘；test_channel_loop 4 passed，相关 channel/switches 合跑此前 14 passed。未推送。
+
+- 2026-12-28 逐版升版 v0.7.0（并行A）：VERSION 0.6.0→0.7.0，依据工具注册表落地（ToolSpec 绑实现/schema/成本/风险/读写分级、validate_grant 未注册不可授予、intersect 求交、validate_call 调用前校验只校验不执行、13 内置种子同名同价、7 高风险 grantable=False+雇主开关语义、/api/ext/tools 接线+网关主链路调用）；CHANGELOG 发布段、v0.7.0 版本文档、versions 索引、roadmap、README 版本徽章/路线表/诚实边界、github-about 同步。本批最小测试 test_tool_registry+test_capability_switches 11 passed；全量 373 passed 为同日 v0.6.0 门禁证据，本批未重跑全量，推送门禁须复跑；标签 v0.7.0 待推送批次，未发布能力不冒充。未推送。
+
+- 2026-12-28 前端入口统一（OpenSpec `staffos-frontend-unified-entry`，CLI 不在 PATH 未 validate）：为什么——双入口（5173 新 React / 8801 旧单页）让雇主打开 8801 以为新版实为旧页。做法——`platform/frontend_serving.py` 8801 同源托管 dist（SPA 回退/assets/根文件/no-cache/穿越防护/api 不吞），未构建 503 诚实页不回退旧页；Docker 多阶段构建前端；旧页退役说明、5173 纯开发。实测 test_frontend_serving 6 + code_structure 合跑 7 passed，本地 build+uvicorn 同源冒烟通过；本机无 Docker，镜像待 CI 验证。未推送。
