@@ -4,6 +4,8 @@
 
 ## 未发布
 
+- 2026-12-28 · 集成落地（OpenSpec `staffos-crawl-mem0-integration`，依据集成分析）：knowledge_hub URL 抓取加 Crawl4AI/Jina Reader 可选适配（env 配置、auto 降级链、显式 provider 未配置 400、fetch 标注、status 三路），无配置降级本地并标注；extensibility 登记 Mem0 可选记忆插件 planned（Apache-2.0、默认停用不可启用、本地三层记忆兜底）。新增测试 6，相关模块 17 passed。未推送。
+
 - 2026-12-28 · 考核学习技能（深度优化2，OpenSpec `staffos-learning-skills`，openspec CLI 不在 PATH 未能 validate）：新增 `backend/app/learning.py`，`/api/learning/*`——七岗金标题库分级（基础/进阶/精通，只分级不改题，分级规则默认·待确认）、每岗 L1/L2/L3 学习路径含技能包模块、Badcase（被拒/改稿/partial）自动生成训练题去重、未学训练题拦截复考、学完复考走金标链路通过才升员工+技能包版本、失败生成错题训练题、版本栈回滚历史只追加。新增测试 6 passed。未推送。
 
 - 2026-12-28 · 员工成长（深度优化1，OpenSpec `staffos-employee-growth`）：新增 `backend/app/employee_growth.py`，`/api/growth/*`——每员工情景/语义/程序三层独立记忆（复用 kernel_deep 防投毒：拒绝/隔离复核/入仓，召回带来源标记，跨员工/雇主隔离）、learn 从任务结果规则沉淀记忆去重；绩效评级 S/A/B/C 五维（完成率/修改率/引用覆盖/拦截/成本）由任务/审计/台账真实计算，样本不足观察期不自动调整；按评级自调整审批档与预算（有界，带技能包只建议防考试键失效），降级/停岗建议须雇主人工确认。权重阈值默认·待确认。新增测试 7 passed。未推送。

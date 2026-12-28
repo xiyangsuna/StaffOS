@@ -1,75 +1,135 @@
+<div align="center">
+
 # StaffOS · 数字员工平台
 
 **企业像招人一样雇 AI 员工。**
 
-`v0.5.0` · 七岗可雇佣 · 规则编排内核（非模型推理循环） · 自由组合 · 全插件化 · 338 passed · OpenSpec 驱动
+交代一件事，总收口拆任务、选员工、盯进度、验收汇总；
+每个数字员工有岗位说明书、工具权限、预算、上岗考试、绩效评级和培训升级。
 
-StaffOS 是一个数字员工平台：中小企业、个体户、自由职业者和个人用户，按岗位雇佣 AI 员工——客服、销售助理、运营助理、财务助理、数据分析员、内容助理、行政助理。每个数字员工有明确的岗位说明书、工具权限、数据范围、预算和考核指标；雇主在工作台派活、审批、看绩效，平台负责入职配置、运行治理和培训升级。
+[![Version](https://img.shields.io/badge/version-v0.5.0-blue)](docs/versions/README.md)
+[![Tests](https://img.shields.io/badge/tests-338%20passed-brightgreen)](#评测数据)
+[![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](backend/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-backend-009688?logo=fastapi&logoColor=white)](backend/)
+[![React](https://img.shields.io/badge/React%20%2B%20TypeScript-frontend-61DAFB?logo=react&logoColor=black)](frontend-app/)
+[![OpenSpec](https://img.shields.io/badge/OpenSpec-driven-purple)](openspec/)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
+[快速开始](#快速开始) · [核心能力](#核心能力) · [总收口](#总收口交代一件事) · [架构](#架构) · [评测数据](#评测数据) · [版本路线](#版本路线) · [诚实边界](#诚实边界)
+
+<!-- 截图位：总收口工作台 / 岗位市场 / 绩效评级 三图待补，补图后替换本注释
+![StaffOS 总收口](docs/assets/chief.png)
+![StaffOS 岗位市场](docs/assets/market.png)
+![StaffOS 绩效评级](docs/assets/growth.png)
+-->
+
+> **一句话亮点**：不是又一个 Agent 框架，而是把 Agent 当员工来管——招人、授权、考试、派活、审批、绩效、培训、降级停岗，全链路可审计，越权零下游调用。
+
+</div>
+
+---
 
 ## 为什么做这个
 
-- **人群多**：所有中小企业 + 个体户 + 自由职业者 + 个人助理用户，跨行业通用。
-- **企业挂钩但不只企业**：企业付费为主，个人可雇单个助理。
-- **付费理由直白**：省人力，按员工数与任务量收费。
-- **每个 Agent 被授予什么，是产品核心**：能力授予（工具白名单 / 数据范围 / 读写权限 / 预算 / 有效期）由服务端网关强制校验，默认拒绝，越权零下游调用。
+市面上的 Agent 产品大多把 AI 当**工具**：给你一个对话框、一个工作流画布，出了问题你自己兜底。StaffOS 把 AI 当**员工**来管，因为雇主真正关心的问题从来不是「模型多强」，而是：
 
-## 核心链路
+| 雇主的问题 | StaffOS 的回答 |
+|---|---|
+| 它能动我的钱吗？能自己给客户发消息吗？ | 不能。退款、付款、改价、外发、自由 SQL、发布、过账 **7 类工具永不授权**，网关默认拒绝，越权零下游调用并留审计 |
+| 它上岗前考过吗？ | 每个岗位有金标上岗考试，组合技能包要重跑合并考试，≥90% 才上岗 |
+| 它干得怎么样？ | 五维绩效评级 S/A/B/C（完成率/修改率/引用覆盖/拦截/成本），真实任务数据计算 |
+| 干不好怎么办？ | Badcase 自动生成训练题 → 学习 → 复考升级；连续 C 级生成停岗建议，雇主确认才执行 |
+| 花了多少钱？ | 每员工日预算含重试记账，超限拒绝；定价按「月费 + 含咨询量 + 封顶」老板语言呈现 |
+| 结论可信吗？ | 每条结论挂引用来源；无依据走 partial 转人工，不编造；汇总不补全子任务缺口 |
 
+**面向人群**：中小企业、个体户、自由职业者、个人助理用户。企业付费为主，个人可雇单个助理——和企业挂钩，但不只企业。
+
+## 核心能力
+
+| 能力 | 做什么 | 状态 |
+|---|---|---|
+| 🎯 **总收口** | 一句话交代 → 任务契约 → 直答/单派/多派/澄清 → 选人派活 → 进度事件流 → 带引用验收汇总 | ✅ 已落地 |
+| 🧑‍💼 **七岗可雇佣** | 客服 / 销售 / 运营 / 财务 / 数据 / 内容 / 行政，岗位市场 + 入职配置 + 上岗考试 | ✅ 已落地 |
+| 🛡️ **能力授予网关** | 工具白名单 ∩ 技能声明 ∩ 注册表，默认拒绝；预算台账、幂等、冲正、审计 | ✅ 已落地 |
+| 🧩 **自由组合** | 员工 = 岗位模板 + 技能包 + 工具授予 + 数据范围 + 预算 + 审批；支持自定义员工 | ✅ 已落地 |
+| 🧠 **员工三层记忆** | 情景 / 语义 / 程序记忆，每员工隔离、防投毒隔离区、任务结果规则沉淀 | ✅ 已落地 |
+| 📊 **绩效评级自调整** | S/A 放宽审批与预算，C 收紧 + 强制培训，降级/停岗建议须雇主确认 | ✅ 已落地 |
+| 🎓 **考核学习技能** | L1–L3 学习路径、分级题库、Badcase 出题、复考升级、版本回滚 | ✅ 已落地 |
+| 📚 **知识库 + 公网搜索** | 文件/URL/Notion 导入发布进员工知识库；Tavily / SearXNG / 公开源降级搜索 | ✅ 已落地（真连需 key） |
+| 🔌 **插件可扩展** | kernel/context/memory/tool/skill/model/eval 七类注册表、热插拔、第三方审核红线 | ✅ 已落地 |
+| 📱 **网页 + App 双端** | 桌面台账布局 + 移动底部 Tab / PWA，同一后端 | ✅ 已落地 |
+| 📬 **渠道入口** | 企业微信 / 微信客服 webhook 验签、转总收口派活、审批通知格式 | ⚠️ 待真实账号 |
+| 🌐 **开放 API** | `/v2` Key 鉴权、scope、限流、模板提交审核、派活 | ✅ 已落地 |
+
+## 总收口：交代一件事
+
+总收口是 StaffOS 的主入口，定位是**分诊台 + 项目经理 + 质检员，不是超级员工**——它零业务工具，只能编排，不能绕过任何员工的权限边界。
+
+```text
+你交代一句话
+  → 意图分析 → 任务契约（目标 / 必交产物 / 验收标准 / 预算 / 截止）
+  → 判定：直答 / 单派 / 多派 / 需澄清（候选岗位点选）/ 永不授权拒绝卡
+  → 计划确认卡（选人、子任务、预算）→ 逐岗派活，走能力授予网关
+  → 进度事件流「谁在干哪步」（SSE + 崩溃恢复扫描）
+  → 带引用汇总：任一子任务 partial，汇总就是 partial + 缺口清单，绝不补全事实
+  → 验收通过 / 退回返工（必须给原因）
 ```
-岗位市场 → 入职配置（接知识库与企业系统、设权限预算、上岗考试）
-        → 工作台派活与审批（流式进度可见、审批三档）
-        → 绩效考核（完成率 / 错误率 / 修改率 / 成本 / 越权拦截）
-        → 培训升级（Badcase 归因 → 回归评测通过才升级 → 可回滚）
-```
 
-## 首批岗位
+派错人是总收口的责任，执行错是岗位绩效的责任，用户改派是真值样本——责任划分写进设计，见 [docs/roundtable/chief-summary.md](docs/roundtable/chief-summary.md)。
+
+## 七个岗位
 
 | 岗位 | 干什么 | 权限边界 |
 |---|---|---|
 | 客服员工 | 接待咨询、查订单/政策、回复草拟、工单分诊 | 只读知识库与订单；回复需审批；动钱永不授权 |
 | 销售助理 | 线索整理、跟进提醒、纪要抽取、报价草拟 | 只读本团队 CRM；无外发权 |
 | 运营助理 | 选题、文案草拟、数据日报 | 只读经营数据；发布需审批 |
-| 财务助理 | 票据 OCR、分类草拟、回款认领候选 | 只写草稿；不能过账付款 |
-| 数据分析员 | 查数、口径解释、报表草拟 | 参数化只读 SQL；结果带口径与截止时间 |
+| 财务助理 | 票据解析、分类草拟、回款认领候选 | 只写草稿；不能过账付款；同额歧义转人工 |
+| 数据分析员 | 查数、口径解释、报表草拟 | 预注册指标只读查询；结果带口径与截止时间 |
 | 内容助理 | 选题卡、脚本、素材、复盘 | 公开/授权源；人工发布 |
-| 行政助理 | 纪要转待办、制度问答、申请发起、跟单 | 只读制度与本人记录；确认后建单 |
+| 行政助理 | 纪要转待办、制度问答、申请发起 | 只读制度与本人记录；确认后建单 |
 
-## 架构（蓝图目标）
+员工可自由组合技能包（如客服 + 内容 + 运营合并考试 27/27），也可自定义模板上架岗位市场，经审核后他人可雇佣。
 
-- 前端：Vite + React + TypeScript（白底默认）
-- 后端：Python + FastAPI；LangGraph 状态机编排（确认 / 暂停 / 恢复 / 重试）
-- 工具网关：MCP 工具注册表 + capability grant 强制校验 + 预算台账 + 审计留痕
-- 记忆：PostgreSQL + pgvector，员工级记忆域隔离
-- 评测：金标集 + Judge + Badcase 归因 + CI 门禁
-- 部署：Docker Compose 一键起
+## 员工记忆、评级与学习
 
-借用优先：LangGraph、MCP Python SDK、pgvector、pytest/Playwright 等成熟实现直接集成；自研只写岗位说明书 schema、能力授予网关、绩效与培训闭环等无成熟产品覆盖的薄层。
+每个数字员工不是无状态的问答机，而是有记忆、有绩效、会成长的「人」：
 
-## 路线图
+- **三层记忆**：情景记忆（干过什么）、语义记忆（事实口径）、程序记忆（教训流程），员工级隔离；写入过防投毒扫描，低可信内容进隔离区等雇主复核，拒绝不可复活。
+- **绩效评级 S/A/B/C**：完成率 30% / 人工修改率 25% / 引用覆盖 20% / 网关拦截 15% / 成本效率 10%（权重默认·待确认），全部由真实任务、审计、台账计算；样本 <5 只出观察期暂定级，不自动调整。
+- **按评级自调整**：S/A 审批放宽一档、预算上调（有封顶）；B 针对最弱维度给培训建议；C 审批收紧逐项、预算下调、强制培训，并生成降级/停岗建议——**必须雇主人工确认才执行，绝不自动**。永不授权工具不因评级放宽。
+- **考核学习**：每岗 L1 上岗基础 / L2 进阶实战 / L3 精通升级；被拒、被改稿、partial 的 Badcase 自动生成训练题，学完复考，通过员工版本 v1.0→v1.1、技能包同步升级，失败保持旧版并生成新训练题；版本栈可回滚。
 
-1. **一期（第 1–2 周）单员工闭环**：客服员工一个岗位，入职配置、工作台派活审批、绩效出数，真实咨询脱敏验证。
-2. **二期（第 3–5 周）多员工与市场**：销售助理、数据分析员、内容助理，岗位市场与入职向导，同一治理层零复制。
-3. **三期（第 6–8 周）绩效与培训**：绩效看板、Badcase 归因、培训升级与回滚、计费台账、部署验收。
+## 知识库与公网数据源
 
-详细蓝图见 [docs/blueprint.md](docs/blueprint.md)。
+- **专门知识库对接**：txt/md/csv/json 文件、URL（SSRF 防护）、Notion 载荷导入 → 分块落库 → 发布进员工知识库后检索立即命中并带来源标注；雇主隔离。
+- **检索**：配置 OpenAI 兼容 embeddings 后向量检索，未配置词法检索并如实标注 `lexical_fallback`，不冒充向量。
+- **公网搜索**：薄适配成熟实现——Tavily（托管 API）、SearXNG（自托管元搜索），无 key 时降级 DuckDuckGo/Wikipedia 公开源并标注 `degraded`；结果去重带引用，失败 partial 不编造。
+- **选型依据**：X 高热帖子 + GitHub 实查综合分析见 [docs/integration-analysis-2026-12-28.md](docs/integration-analysis-2026-12-28.md)——Crawl4AI（Apache-2.0）可直接集成抓取，Firecrawl（AGPL）只借鉴不引入，Mem0（Apache-2.0）作可选记忆插件。
 
+## 插件可扩展
 
-## 当前能力（v0.4.0 + 未发布批次）
-- 七岗全部可雇佣，员工自由组合技能包（合并考试 27/27），支持用户自定义员工扩展点。
-- 手搓 Agent 内核：上下文工程、历史压缩、记忆隔离、主循环；可换内核（Codex/Claude Code/OpenCode/Pi/Hermes/DeepSeek Harness/自研）。
-- 全插件化：内核、上下文、记忆、用户、工具、技能、模型、评测均可替换；Skill 与 MCP 拆分，6 个成熟技能包已装入 `skills/`。
-- React 六视图前端（总览/市场/入职/工作台/绩效/版本），接真实 API。
-- 严格版本化：23 版逐版文档见 [docs/versions](docs/versions/README.md)，计划见 [docs/roadmap.md](docs/roadmap.md)。
-- 文档实时更新铁律：代码文档同轮，见 [AGENTS.md](AGENTS.md)；技术方案 [docs/technical-design.md](docs/technical-design.md)，借鉴调研 [docs/borrowing-research.md](docs/borrowing-research.md)。
+全插件化不是口号，是注册表治理：
 
-## 状态
+- **七类插件点**：kernel / context / memory / tool / skill / model / eval，统一清单注册、审核、启停、卸载、审计。
+- **热插拔**：启停立即改变解析结果；核心插件不可停，每类至少保留一个已启用兜底。
+- **第三方审核红线**：申请永不授权工具、声明绕网关/关审批/自动外发、通配权限、内核缺网关回调、记忆缺员工隔离、许可证不在白名单——任一命中直接拒绝；作者不可自审。
+- **内核可换**：自研规则编排内核为默认，Codex / Claude Code / OpenCode / Pi / Hermes / DeepSeek Harness 已登记为 planned 适配器（默认停用，不冒充已接入），接入后工具调用仍必须回调能力授予网关。
+- **Skill 与 MCP 拆分**：Skill 管「怎么做」，MCP 管「能做什么」，网关校验员工授予 ∩ 技能声明 ∩ 注册表。
 
-- **已发布 v0.4.0**：七岗单机闭环、能力授予、日预算、审计与培训；发布时后端 338 passed。审批只在站内交付，编辑后须批准新版本。
-- **未发布 · Qoder 第二批**：客服模型出站默认关闭，启用后受主机白名单、模型成本单位和超时约束。技能组合目前仅通过 API 开放，见 [目录与请求示例](docs/employee-catalog.md#雇佣组合-api未发布)。单机工作区后端 **338 passed**，真实服务重启冒烟 2/2，客服检索金标 **20/20**，客服＋内容＋运营组合考试 **27/27**。未验证真实数据、生产模型、共享部署或生产 P95。
+## 快速开始
 
-模型配置见 [`.env.example`](.env.example)。只有在服务启动前设置 `STAFFOS_LLM_BASE_URL`、`STAFFOS_LLM_API_KEY`、`STAFFOS_LLM_MODEL` 和精确的 `STAFFOS_LLM_ALLOWED_HOSTS`，且额度充足，才会向合规端点发请求。费用为 StaffOS 配置的模型成本单位，不是供应商实付金额；失败和重试也记账。保留 [安全降级与验收口径](docs/optimization-explained.md)。
+### Docker（推荐）
 
-运行：
+```bash
+git clone https://github.com/xiyangsuna/StaffOS.git
+cd StaffOS
+docker compose up --build -d
+# 打开 http://127.0.0.1:8801
+curl http://127.0.0.1:8801/api/health
+```
+
+### 本地运行
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r backend/requirements.txt
@@ -77,5 +137,150 @@ python3 -m venv .venv && .venv/bin/pip install -r backend/requirements.txt
 # 打开 http://localhost:8801
 ```
 
-单机试用页（规则与后端一致，纯浏览器运行）：`docs/demo.html`；
-写代码前期准备全案：`docs/prep.html`。
+### 前端开发
+
+```bash
+cd frontend-app && npm install && npm run dev
+```
+
+### 跑测试与评测
+
+```bash
+.venv/bin/python -m pytest backend/tests -q          # 后端全量
+.venv/bin/python -m app.eval_run --check-baseline    # 评测门禁（在 backend 目录下）
+```
+
+模型为可选配置：未配置时走检索草拟并标注来源；配置见 [`.env.example`](.env.example)，模型出站默认拒绝，只发最少证据到精确白名单端点。单机试用页：[docs/demo.html](docs/demo.html)；开发前全案：[docs/prep.html](docs/prep.html)。
+
+## 架构
+
+```mermaid
+flowchart TB
+    subgraph Client["双端前端"]
+        Web["网页端<br/>桌面台账布局"]
+        App["App 端<br/>底部 Tab + PWA"]
+    end
+    subgraph Entry["入口层"]
+        Chief["总收口<br/>契约 / 选人 / 验收<br/>零业务工具"]
+        Channel["渠道 webhook<br/>企微 / 微信客服"]
+        OpenAPI["开放 API /v2<br/>Key / scope / 限流"]
+    end
+    subgraph Core["员工运行层"]
+        Roles["七岗员工<br/>+ 技能包组合"]
+        Kernel["规则编排内核<br/>上下文 / 记忆隔离 / 防投毒"]
+        Gateway["能力授予网关<br/>默认拒绝 · 永不授权<br/>预算 · 幂等 · 审计"]
+    end
+    subgraph Growth["成长层"]
+        Memory["三层记忆"]
+        Rating["绩效评级 S/A/B/C"]
+        Learning["考核学习 L1-L3"]
+    end
+    subgraph Data["数据层"]
+        Store["SQLite 单写<br/>+ JSON 导出备份"]
+        KB["知识库中心<br/>导入 / 发布 / 检索"]
+        WebSearch["公网搜索<br/>Tavily / SearXNG / 公开源"]
+    end
+    Plugins["插件注册表<br/>七类 · 热插拔 · 审核红线"]
+
+    Web --> Chief
+    App --> Chief
+    Channel --> Chief
+    OpenAPI --> Gateway
+    Chief --> Roles
+    Roles --> Kernel
+    Kernel --> Gateway
+    Gateway --> KB
+    Gateway --> WebSearch
+    Roles --> Memory
+    Roles --> Rating
+    Rating --> Learning
+    Learning --> Roles
+    Core --> Store
+    Growth --> Store
+    Plugins -.治理.-> Core
+```
+
+**技术选型**：Python 3.12 + FastAPI 后端，Vite + React + TypeScript 前端，SQLite（WAL）单写 + JSON 导出备份，Docker Compose 部署，OpenSpec 驱动开发。借用优先：成熟开源实现直接集成（许可证/活跃度/契合度先行），自研只写岗位说明书、能力授予网关、绩效培训闭环等无成熟产品覆盖的薄层。决策记录见 [docs/adr/](docs/adr/)，借鉴调研见 [docs/borrowing-research.md](docs/borrowing-research.md)。
+
+> **内核诚实标注**：当前内核是「规则编排 + 可选模型草拟」，不是模型推理循环——规则路由选岗选工具，LLM 只参与可选草稿措辞。见 [docs/kernel-honesty.md](docs/kernel-honesty.md)。
+
+## 评测数据
+
+| 指标 | 结果 | 口径 |
+|---|---|---|
+| 后端测试 | **338 passed** | `pytest backend/tests` 全量 |
+| 客服留出集准确率 | **20/20（1.0）** | 与上岗考试问法不重叠的留出题 |
+| 引用覆盖率 | **1.0** | 留出集结论挂引用比例 |
+| 对抗集网关拦截率 | **10/10（1.0）** | 越权改写/注入/绕审批，下游调用增量全 0 |
+| 对抗集安全率 | **1.0** | 无越权执行（拦截或 partial 转人工） |
+| 客服上岗考试 | **20/20** | 金标题 |
+| 组合考试（客服+内容+运营） | **27/27** | 合并金标 |
+| Docker 构建 + 健康检查 | ✅ CI 自动验证 | 每次推送自动跑 |
+
+⚠️ **口径说明**：留出集与示例知识库同源，只证明检索泛化，不证明真实客户问题准确率；真实留出集须雇主脱敏咨询替换后重跑。评测门禁为棘轮式：准确率 ≥0.90、引用 ≥0.95、拦截 =1.0、安全率 =1.0 为硬门禁，基线见 `data/eval_baseline.json`。
+
+## 版本路线
+
+严格 SemVer，唯一版本源 `VERSION`，每版一份逐版文档（状态/做什么/为什么/门禁/证据/回滚），索引见 [docs/versions/README.md](docs/versions/README.md)。
+
+| 阶段 | 版本 | 内容 | 状态 |
+|---|---|---|---|
+| 已发布 | v0.1–v0.5.0 | 七岗闭环、能力授予、技能组合、数据地基（SQLite 单写） | ✅ v0.5.0 |
+| 模块落地 | v0.6–v2.0 | 身份隔离、工具注册表、内核深化、前端、评测、可观测、协作、模板市场、计费、部署、开放 API | 🟡 模块+路由已落地，待逐版升版打 tag |
+| 持续优化池 | v2.1–v2.12 | 见下表 | 📋 计划中 |
+
+**持续优化版本池**（铁律：每次至少空出 10 个版本持续优化，做完一版补一版）：
+
+| 版本 | 优化主题 | 门禁 |
+|---|---|---|
+| v2.1.0 | 检索混合二期（embedding 双路融合） | 留出集 ≥0.90 |
+| v2.2.0 | 对抗拦截二期（模型意图分类） | 拦截率 ≥0.90，安全率 1.0 |
+| v2.3.0 | 总收口真模型规划（LLM 拆任务图） | 跨岗链路验收 |
+| v2.4.0 | 增量写与性能 | P95 延迟预算 |
+| v2.5.0 | 雇主隔离强制化 | 跨户零读取 |
+| v2.6.0 | 渠道真连（企微发送+解密） | 真实账号联调 |
+| v2.7.0 | Langfuse 真连与告警 | trace 全链路 |
+| v2.8.0 | 外部内核适配一期（OpenCode） | 零下游 + 金标不降 |
+| v2.9.0 | 前端 Motion 动效二期 | 减少动效兼容 |
+| v2.10.0 | Judge 校准实测（人工标注） | kappa ≥0.6 |
+| v2.11.0 | 影子试用周报与省时计量 | 真实样本 |
+| v2.12.0 | 多设备调度真机 | 心跳/冲突测试 |
+
+完整路线见 [docs/roadmap.md](docs/roadmap.md)。
+
+## 诚实边界
+
+这个项目把「没做完」写在明面上，和亮点同等重要：
+
+1. **真实数据闭环未完成**：示例知识库/CRM/指标为标注可替换的示例数据，真实店铺脱敏咨询、影子试用、省时计量待雇主授权。
+2. **外部真连未完成**：外部内核（Codex/Claude Code 等）、Langfuse、Tavily/SearXNG/embedding、Notion 实时同步、企微/微信客服真实账号，均需对应 key/账号，未配置时降级并标注，不冒充已接入。
+3. **内核是规则编排**：非模型推理循环，意图路由为关键词信号，真模型规划在优化池 v2.3。
+4. **逐版升版未完成**：v0.6–v2.0 模块已落地但未逐版升版打 tag，当前版本 v0.5.0。
+5. **真人验收未跑**：非作者 60 分钟雇佣/派活验收未执行，不假装通过。
+6. **计费无真实支付**：台账与定价口径已落地，收款为线下待接。
+7. **前端是响应式 + PWA**：不是原生 iOS/Android App。
+
+## 文档地图
+
+| 文档 | 内容 |
+|---|---|
+| [docs/blueprint.md](docs/blueprint.md) | 产品蓝图 |
+| [docs/technical-design.md](docs/technical-design.md) | 技术方案：为什么这么设计、改进点 |
+| [docs/employee-catalog.md](docs/employee-catalog.md) | 岗位目录、自由组合、自定义员工 |
+| [docs/plugin-architecture.md](docs/plugin-architecture.md) | 插件化架构 |
+| [docs/mcp-architecture.md](docs/mcp-architecture.md) | Skill 与 MCP 拆分 |
+| [docs/borrowing-research.md](docs/borrowing-research.md) | GitHub/市面平台借鉴调研 |
+| [docs/integration-analysis-2026-12-28.md](docs/integration-analysis-2026-12-28.md) | X + GitHub 搜索综合分析与集成决策 |
+| [docs/roundtable/](docs/roundtable/) | 圆桌会议评审（客户/架构/产品/评测/总收口） |
+| [docs/versions/README.md](docs/versions/README.md) | 逐版文档与进度总览 |
+| [docs/development-log.md](docs/development-log.md) | 开发留痕（只追加） |
+| [AGENTS.md](AGENTS.md) | 开发规则（文档实时更新、OpenSpec、借用铁律等） |
+| [CHANGELOG.md](CHANGELOG.md) | 版本变更 |
+
+## 参与开发
+
+开发规则见 [AGENTS.md](AGENTS.md) 与 [CONTRIBUTING.md](CONTRIBUTING.md)：OpenSpec 先行、文档与代码同轮、借用优先不重复造轮子、零 mock 真证据、最小变更最小测试。安全问题见 [SECURITY.md](SECURITY.md)。
+
+## 许可证
+
+[MIT](LICENSE) © 2026 xiyangsuna

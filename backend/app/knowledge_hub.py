@@ -12,6 +12,10 @@
 - Notion 对接为「Notion 式导入接口」：接受 Notion API 的 page/block
   结构载荷落库检索；实时同步需 NOTION_API_KEY + integration 授权，
   未配置时 status 标 not_connected，不假装已同步。
+- URL 抓取可选适配（集成分析 2026-12-28）：Crawl4AI（Apache-2.0，
+  自托管服务 HTTP）→ Jina Reader（Apache-2.0，env 配置才启用）→
+  本地 HTML 转文本；无配置/失败降级并标注 provider/degraded/errors，
+  Firecrawl 为 AGPL 只借鉴接口形态不引入。
 
 边界：
 - URL 导入有 SSRF 防护（私网/回环默认拒绝）、体积与超时上限。
@@ -145,16 +149,18 @@ def _http_get_json(url: str, params: dict[str, Any] | None = None,
         return r.json()
 
 
-def _http_get_text(url: str) -> tuple[str, str]:
+def _http_get_text(url: str,
+                   headers: dict[str, str] | None = None) -> tuple[str, str]:
+    merged = {"User-Agent": "StaffOS-KnowledgeHub/1.0", **(headers or {})}
     with httpx.Client(timeout=15, follow_redirects=True) as client:
-        r = client.get(url, headers={"User-Agent": "StaffOS-KnowledgeHub/1.0"})
+        r = client.get(url, headers=merged)
         r.raise_for_status()
         return r.text[:_MAX_IMPORT_CHARS * 2], r.headers.get("content-type", "")
 
 
 # ---------------------------------------------------------------- 导入
 def _add_source(employer_id: str, kind: str, title: str, text: str,
-                origin: str) -> dict[str, Any]:
+                origin: str, fetch_provider: str | None = None) -> dict[str, Any]:
     text = text.strip()[:_MAX_IMPORT_CHARS]
     if not title.strip() or not text:
         raise HTTPException(400, "标题与正文不能为空")
@@ -165,6 +171,7 @@ def _add_source(employer_id: str, kind: str, title: str, text: str,
               "title": title.strip(), "origin": origin,
               "chars": len(text), "chunk_count": len(chunks),
               "vectorized": bool(vectors), "published": False,
+              "fetch_provider": fetch_provider,
               "created_at": int(time.time()),
               "content_hash": hashlib.sha256(text.encode()).hexdigest()[:16]}
     with _lock:
@@ -227,26 +234,140 @@ def _html_to_text(raw: str) -> str:
     return title, "\n".join(lines)
 
 
+# ---------------------------------------------------------------- URL 抓取适配
+# 借成熟实现（集成分析 2026-12-28）：Crawl4AI/Jina Reader 均 Apache-2.0
+# 薄适配 HTTP 调用，不引入代码依赖；无配置降级本地并标注，不冒充。
+def fetch_config() -> dict[str, Any]:
+    return {
+        "crawl4ai": {"configured": bool(os.getenv("CRAWL4AI_BASE_URL", "").strip()),
+                     "note": "CRAWL4AI_BASE_URL（自托管服务，可选 CRAWL4AI_API_KEY）"},
+        "jina": {"configured": bool(os.getenv("JINA_READER_BASE_URL", "").strip()),
+                 "note": "JINA_READER_BASE_URL（如 https://r.jina.ai，可选 JINA_API_KEY）"},
+        "local": {"configured": True,
+                  "note": "本地 HTML 转文本降级（无 JS 渲染）"},
+    }
+
+
+def _md_title(text: str) -> str:
+    m = re.search(r"(?m)^#\s+(.+)$", text)
+    return m.group(1).strip()[:200] if m else ""
+
+
+def fetch_crawl4ai(url: str) -> tuple[str, str]:
+    """Crawl4AI 自托管服务 POST /md：返回 LLM 就绪 Markdown。"""
+    base = os.getenv("CRAWL4AI_BASE_URL", "").strip().rstrip("/")
+    if not base:
+        raise RuntimeError("CRAWL4AI_BASE_URL 未配置")
+    headers = {"Content-Type": "application/json"}
+    key = os.getenv("CRAWL4AI_API_KEY", "").strip()
+    if key:
+        headers["Authorization"] = f"Bearer {key}"
+    data = _http_post(f"{base}/md", {"url": url}, headers)
+    # 兼容 /md {markdown} 与 /crawl {results:[{markdown|raw_markdown,metadata}]}
+    if isinstance(data, dict) and data.get("results"):
+        row = data["results"][0] or {}
+        md = row.get("markdown") or row.get("raw_markdown") or ""
+        if isinstance(md, dict):
+            md = md.get("raw_markdown") or md.get("markdown") or ""
+        title = (row.get("metadata") or {}).get("title", "")
+    elif isinstance(data, dict):
+        md = data.get("markdown") or data.get("raw_markdown") or ""
+        if isinstance(md, dict):
+            md = md.get("raw_markdown") or ""
+        title = data.get("title", "")
+    else:
+        md, title = "", ""
+    if not str(md).strip():
+        raise RuntimeError("Crawl4AI 返回空 Markdown")
+    return title or _md_title(str(md)), str(md)
+
+
+def fetch_jina(url: str) -> tuple[str, str]:
+    """Jina Reader：GET {JINA_READER_BASE_URL}/{url} 返回文本/Markdown。"""
+    base = os.getenv("JINA_READER_BASE_URL", "").strip().rstrip("/")
+    if not base:
+        raise RuntimeError("JINA_READER_BASE_URL 未配置")
+    headers = {"Accept": "text/plain"}
+    key = os.getenv("JINA_API_KEY", "").strip()
+    if key:
+        headers["Authorization"] = f"Bearer {key}"
+    raw, _ = _http_get_text(f"{base}/{url}", headers)
+    if not raw.strip():
+        raise RuntimeError("Jina Reader 返回空文本")
+    m = re.search(r"(?m)^Title:\s*(.+)$", raw)
+    return (m.group(1).strip()[:200] if m else _md_title(raw)), raw
+
+
+def fetch_local(url: str) -> tuple[str, str]:
+    raw, ctype = _http_get_text(url)
+    if "html" in ctype or raw.lstrip().startswith("<"):
+        return _html_to_text(raw)
+    return "", raw
+
+
+_FETCHERS = {"crawl4ai": fetch_crawl4ai, "jina": fetch_jina, "local": fetch_local}
+
+
+def fetch_url_content(url: str, provider: str = "auto") -> dict[str, Any]:
+    """抓取链：auto 时 Crawl4AI→Jina→本地逐路降级并标注；显式指定不换路。"""
+    if provider not in ("auto", *_FETCHERS):
+        raise HTTPException(400, f"未知抓取 provider：{provider}")
+    if provider != "auto":
+        if provider != "local" and not fetch_config()[provider]["configured"]:
+            raise HTTPException(
+                400, f"抓取 provider {provider} 未配置（见 .env.example），不偷偷换路")
+        try:
+            title, text = _FETCHERS[provider](url)
+        except HTTPException:
+            raise
+        except Exception as exc:
+            raise HTTPException(502, f"{provider} 抓取失败：{exc}")
+        return {"title": title, "text": text, "provider": provider,
+                "degraded": provider == "local", "errors": [],
+                "note": ("本地 HTML 转文本（无 JS 渲染）" if provider == "local"
+                         else f"经 {provider} 适配抓取")}
+    errors: list[str] = []
+    for name in ("crawl4ai", "jina"):
+        if not fetch_config()[name]["configured"]:
+            errors.append(f"{name}: 未配置")
+            continue
+        try:
+            title, text = _FETCHERS[name](url)
+            return {"title": title, "text": text, "provider": name,
+                    "degraded": False, "errors": errors,
+                    "note": f"经 {name} 适配抓取"}
+        except Exception as exc:
+            errors.append(f"{name}: {exc}")
+    try:
+        title, text = fetch_local(url)
+    except Exception as exc:
+        raise HTTPException(502, f"URL 抓取失败（各路：{'; '.join(errors)}；"
+                                 f"local: {type(exc).__name__}）")
+    return {"title": title, "text": text, "provider": "local",
+            "degraded": True, "errors": errors,
+            "note": "降级本地 HTML 转文本（无 JS 渲染）；配 Crawl4AI/Jina 后自动升级抓取"}
+
+
 class UrlImportReq(BaseModel):
     employer_id: str = "default"
     url: str
     title: str | None = None
+    fetch_provider: str = Field(
+        default="auto", pattern="^(auto|crawl4ai|jina|local)$")
 
 
 @router.post("/import/url")
 def import_url(req: UrlImportReq) -> dict[str, Any]:
-    _guard_url(req.url)
-    try:
-        raw, ctype = _http_get_text(req.url)
-    except Exception as exc:
-        raise HTTPException(502, f"URL 抓取失败：{type(exc).__name__}")
-    if "html" in ctype or raw.lstrip().startswith("<"):
-        title, text = _html_to_text(raw)
-    else:
-        title, text = "", raw
-    src = _add_source(req.employer_id, "url", req.title or title or req.url,
-                      text, req.url)
-    return {"source": src, "note": "已抓取落库；publish 后员工知识库才可见"}
+    _guard_url(req.url)  # SSRF 防护在任何抓取（含外部服务代抓）之前
+    got = fetch_url_content(req.url, req.fetch_provider)
+    src = _add_source(req.employer_id, "url",
+                      req.title or got["title"] or req.url,
+                      got["text"], req.url,
+                      fetch_provider=got["provider"])
+    return {"source": src,
+            "fetch": {"provider": got["provider"], "degraded": got["degraded"],
+                      "errors": got["errors"], "note": got["note"]},
+            "note": "已抓取落库；publish 后员工知识库才可见"}
 
 
 class NotionPage(BaseModel):
@@ -499,4 +620,5 @@ def status() -> dict[str, Any]:
                                 "note": "DDG Instant+Wikipedia 免 key 降级"}},
         "notion": {"live_sync_configured": bool(os.getenv("NOTION_API_KEY")),
                    "note": "载荷导入可用；实时同步需 NOTION_API_KEY+授权"},
+        "fetch": fetch_config(),
     }

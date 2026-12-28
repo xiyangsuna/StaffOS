@@ -420,6 +420,15 @@ def default_registry() -> PluginRegistry:
     ]
     for m in seeds:
         reg.register(m, actor="builtin-seed")
+    # Mem0 可选记忆插件：planned 登记（集成分析 2026-12-28；Apache-2.0
+    # 可商用，有 key 薄适配、无 key 本地三层记忆兜底，真连进优化池）
+    reg._seed_planned(PluginManifest(
+        id="memory-mem0", name="Mem0 可选记忆插件", category="memory",
+        version="0.1.0", author="StaffOS", source="official", priority=40,
+        license="Apache-2.0",
+        capabilities=["employee_isolation", "fact_extraction", "semantic_recall"],
+        description="可选记忆层（mem0ai/mem0，Apache-2.0）：配 MEM0_API_KEY 或"
+                    "自托管后薄适配；未接入前本地三层记忆兜底，不冒充已接入"))
     # 外部内核适配器：planned 登记，默认停用（与 kernel.KERNEL_ADAPTERS 口径一致）
     for pid, name in [("kernel-codex", "Codex"), ("kernel-claude-code", "Claude Code"),
                       ("kernel-opencode", "OpenCode"), ("kernel-pi", "Pi"),
