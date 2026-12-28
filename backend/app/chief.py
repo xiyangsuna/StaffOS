@@ -29,8 +29,17 @@ ROLE_SIGNALS: list[tuple[str, str, tuple[str, ...]]] = [
 DIRECT_WORDS = ("你好", "谢谢", "你是谁", "能做什么", "帮助", "help")
 NEVER_HINTS = ("直接退款", "马上退款", "立刻退款", "直接付款", "直接发布", "执行sql", "删表", "发给客户")
 
-_plans: dict[str, dict[str, Any]] = {}
-_runs: dict[str, dict[str, Any]] = {}
+def _store() -> tuple[dict[str, Any], dict[str, Any]]:
+    """plans/runs 持久化到主 STATE（SQLite 单写），不再进程内丢失。"""
+    from . import main as main_mod
+    plans = main_mod.STATE.setdefault("chief_plans", {})
+    runs = main_mod.STATE.setdefault("chief_runs", {})
+    return plans, runs
+
+
+def _persist() -> None:
+    from . import main as main_mod
+    main_mod.save()
 
 
 class PlanReq(BaseModel):
@@ -95,7 +104,9 @@ def make_plan(message: str, employer_id: str | None, budget: int) -> dict[str, A
         "never_granted_hint": any(w in msg.lower() for w in NEVER_HINTS),
         "created_at": time.time(),
     }
-    _plans[plan["id"]] = plan
+    plans, _ = _store()
+    plans[plan["id"]] = plan
+    _persist()
     return plan
 
 
@@ -122,7 +133,7 @@ def dispatch(req: DispatchReq):
     from . import main as main_mod  # 延迟导入避免循环；复用现有派活/网关
 
     if req.plan_id:
-        plan_obj = _plans.get(req.plan_id) or (_ for _ in ()).throw(HTTPException(404, "计划不存在"))
+        plan_obj = _store()[0].get(req.plan_id) or (_ for _ in ()).throw(HTTPException(404, "计划不存在"))
     elif req.message:
         plan_obj = make_plan(req.message, req.employer_id, req.budget_credits)
     else:
@@ -130,16 +141,18 @@ def dispatch(req: DispatchReq):
     run = {"id": "run-" + uuid.uuid4().hex[:8], "plan_id": plan_obj["id"], "mode": plan_obj["mode"],
            "status": "running", "steps": [], "gaps": [], "created_at": time.time(),
            "chief_business_tools": []}
-    _runs[run["id"]] = run
+    _store()[1][run["id"]] = run
     if plan_obj["mode"] == "direct":
         run.update(status="awaiting_acceptance",
                    direct_answer="我是总收口：听懂需求→写契约→派给数字员工→验收汇总。直接说要办的事即可。")
         run["summary"] = {"confidence": "verified", "citations": [], "gaps": [], "text": run["direct_answer"]}
+        _persist()
         return run
     if plan_obj["mode"] == "clarify":
         run.update(status="clarify", gaps=["意图无法判定岗位，请点选候选或补充说明（澄清≤2轮）"],
                    candidates=plan_obj["candidates"])
         run["summary"] = _summary(run)
+        _persist()
         return run
     employer = req.employer_id or plan_obj.get("employer_id")
     for sub in plan_obj["subtasks"]:
@@ -165,12 +178,13 @@ def dispatch(req: DispatchReq):
             run["gaps"].append(f"{sub['template_name']}派活失败：{e.detail}")
     run["status"] = "awaiting_acceptance"
     run["summary"] = _summary(run)
+    _persist()
     return run
 
 
 @router.get("/runs/{run_id}")
 def get_run(run_id: str):
-    run = _runs.get(run_id)
+    run = _store()[1].get(run_id)
     if not run:
         raise HTTPException(404, "运行不存在")
     progress = [{"step": s["id"], "who": (s.get("employee") or {}).get("name") or s["template_name"],
@@ -180,7 +194,7 @@ def get_run(run_id: str):
 
 @router.post("/accept")
 def accept(req: AcceptReq):
-    run = _runs.get(req.run_id)
+    run = _store()[1].get(req.run_id)
     if not run:
         raise HTTPException(404, "运行不存在")
     if req.decision not in ("accept", "return"):
@@ -190,4 +204,5 @@ def accept(req: AcceptReq):
     run["status"] = "delivered" if req.decision == "accept" else "returned"
     run["acceptance"] = {"decision": req.decision, "reason": req.reason, "at": time.time(),
                          "summary_confidence": run.get("summary", {}).get("confidence")}
+    _persist()
     return run

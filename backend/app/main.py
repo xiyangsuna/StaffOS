@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import hmac
 import json
 import logging
@@ -32,7 +33,7 @@ from . import employee_exam, llm, llm_egress, skill_packs
 KERNEL = kernel_mod.AgentKernel()
 from .approvals import DecideReq, new_approval, prepare_decision
 from .job_catalog import JOB_INDEX, JOB_TEMPLATES, NEVER_GRANTED, TOOL_COST
-from .store import Store
+from .store import Store, StoreError
 from .state_support import billing_rows, employee_history, record_model_event, state_lock, write_snapshot
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -46,6 +47,9 @@ from .roundtable import router as _rt_router
 app.include_router(_rt_router)
 from .value_batch import router as _value_router; app.include_router(_value_router)
 from .chief import router as _chief_router; app.include_router(_chief_router)
+from .open_api_routes import OpenApiKeyMiddleware as _OpenApiKeyMiddleware, router as _v2_router
+app.add_middleware(_OpenApiKeyMiddleware); app.include_router(_v2_router)
+from .channel import router as _channel_router; app.include_router(_channel_router)
 
 import os as _os
 from fastapi import Request as _Request
@@ -54,7 +58,7 @@ from fastapi.responses import JSONResponse as _JSONResponse
 @app.middleware("http")
 async def _api_key_guard(request: _Request, call_next):
     key = _os.getenv("STAFFOS_API_KEY", "").strip()
-    if key and request.url.path.startswith("/api/") and request.url.path != "/api/health":
+    if key and request.url.path.startswith("/api/") and request.url.path != "/api/health" and not request.url.path.startswith("/api/channel/"):
         if not hmac.compare_digest(request.headers.get("x-api-key", ""), key):
             return _JSONResponse({"detail": "未授权"}, status_code=401)
     return await call_next(request)
@@ -105,7 +109,8 @@ def extract_note(text: str) -> dict[str, str]:
 # ---------------------------------------------------------------- 状态
 def fresh_state() -> dict[str, Any]:
     return {"employees": {}, "tasks": {}, "approvals": {}, "audit": [],
-            "ledger": [], "downstream_calls": 0, "seq": 0}
+            "ledger": [], "downstream_calls": 0, "seq": 0,
+            "chief_plans": {}, "chief_runs": {}}
 
 class StateCorruptError(RuntimeError):
     """状态文件损坏：显式报错并保留现场，绝不静默清零。"""
@@ -113,27 +118,113 @@ class StateCorruptError(RuntimeError):
 class StatePersistError(RuntimeError):
     """状态落盘失败：显式上抛，不吞错造成双写分叉无感知。"""
 
+def _db_file() -> Path:
+    return STATE_FILE.parent / "staffos.db"
+
+def _json_mode() -> bool:
+    return _os.getenv("STAFFOS_STORE", "sqlite").strip().lower() == "json"
+
+def _normalize(state: dict[str, Any]) -> dict[str, Any]:
+    merged = fresh_state(); merged.update(state)
+    for key in ("chief_plans", "chief_runs"):
+        if not isinstance(merged.get(key), dict):
+            merged[key] = {}
+    return merged
+
+def _read_json_state() -> dict[str, Any]:
+    try:
+        state = json.loads(STATE_FILE.read_text(encoding="utf-8"))
+    except Exception as exc:
+        raise StateCorruptError(f"状态文件损坏，已保留现场待人工恢复：{STATE_FILE}") from exc
+    if not isinstance(state, dict) or not {"employees", "tasks", "approvals", "audit", "ledger"} <= state.keys():
+        raise StateCorruptError(f"状态文件结构异常，已保留现场待人工恢复：{STATE_FILE}")
+    return _normalize(state)
+
+def _export_hash() -> str | None:
+    """上次 JSON 导出备份的内容哈希（存 db meta），用于区分导出备份与外部改动。"""
+    try:
+        import sqlite3 as _sq
+        with _sq.connect(f"file:{_db_file()}?mode=ro", uri=True) as conn:
+            row = conn.execute("SELECT value FROM meta WHERE key='json_export_hash'").fetchone()
+        return row[0] if row else None
+    except Exception:
+        return None
+
+def _record_export_hash() -> None:
+    try:
+        digest = hashlib.sha256(STATE_FILE.read_bytes()).hexdigest()
+        with Store(_db_file(), STATE_FILE) as store, store.transaction() as conn:
+            conn.execute("INSERT INTO meta(key,value) VALUES('json_export_hash',?) "
+                         "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (digest,))
+    except Exception:
+        logging.getLogger(__name__).warning("json_export_hash_record_failed")
+
 def load_state() -> dict[str, Any]:
-    if STATE_FILE.exists():
+    """SQLite 单写收口：启动优先读 SQLite；无库时迁移 JSON；JSON 仅作导出备份。
+
+    例外：JSON 被外部改动（哈希与上次导出不一致，如人工修复/旧版写入）时
+    以 JSON 为准重新导入，避免静默丢弃外部修复。STAFFOS_STORE=json 回滚旧路径。
+    """
+    if _json_mode():
+        return _read_json_state() if STATE_FILE.exists() else fresh_state()
+    db = _db_file()
+    if db.exists():
         try:
-            state = json.loads(STATE_FILE.read_text(encoding="utf-8"))
-        except Exception as exc:
-            raise StateCorruptError(f"状态文件损坏，已保留现场待人工恢复：{STATE_FILE}") from exc
-        if not isinstance(state, dict) or not {"employees", "tasks", "approvals", "audit", "ledger"} <= state.keys():
-            raise StateCorruptError(f"状态文件结构异常，已保留现场待人工恢复：{STATE_FILE}")
+            with Store(db, STATE_FILE) as store:
+                state = _normalize(store.load_state())
+        except StoreError as exc:
+            raise StateCorruptError(str(exc)) from exc
+        if STATE_FILE.exists():
+            digest = hashlib.sha256(STATE_FILE.read_bytes()).hexdigest()
+            recorded = _export_hash()
+            if recorded is not None and digest != recorded:
+                external = _read_json_state()  # 损坏则显式报错保留现场
+                try:
+                    with Store(db, STATE_FILE) as store:
+                        store.save_state(external)
+                except StoreError as exc:
+                    raise StateCorruptError(str(exc)) from exc
+                _record_export_hash()
+                return external
+        return state
+    if STATE_FILE.exists():
+        # 无库有 JSON：Store 初始化即单事务迁移（备份+归档），随后导出备份回原路径
+        try:
+            with Store(db, STATE_FILE) as store:
+                state = _normalize(store.load_state())
+        except StoreError as exc:
+            raise StateCorruptError(str(exc)) from exc
+        write_snapshot(STATE_FILE, state)
+        _record_export_hash()
         return state
     return fresh_state()
 
 STATE = load_state()
 
-def save() -> None:
-    write_snapshot(STATE_FILE, STATE)
+def _persist(state: dict[str, Any], *, json_first: bool = False) -> None:
+    """单写：SQLite 为事实源，JSON 为导出备份。任一失败显式抛 StatePersistError。"""
+    if _json_mode():
+        write_snapshot(STATE_FILE, state)
+        return
+    if json_first:
+        write_snapshot(STATE_FILE, state)  # 审批路径：先写备份，失败则什么都没变
     try:
-        with Store(STATE_FILE.parent / "staffos.db") as _store:
-            _store.save_state(STATE)
+        with Store(_db_file(), STATE_FILE) as store:
+            store.save_state(state)
     except Exception as exc:
-        logging.getLogger(__name__).error("sqlite_persist_failed path=%s", STATE_FILE.parent / "staffos.db")
+        logging.getLogger(__name__).error("sqlite_persist_failed path=%s", _db_file())
+        if json_first:
+            try:
+                write_snapshot(STATE_FILE, STATE)  # 回滚导出备份与内存一致
+            except OSError:
+                pass
         raise StatePersistError("SQLite 落盘失败，状态未确认持久化") from exc
+    if not json_first:
+        write_snapshot(STATE_FILE, state)  # 导出备份
+    _record_export_hash()
+
+def save() -> None:
+    _persist(STATE)
 
 def audit(event: str, **kw: Any) -> None:
     history = employee_history(STATE)
@@ -301,6 +392,20 @@ def _active(emp, composition):
              exam.get("composition_key") == composition.exam_key(emp["grant"]))))
 
 
+def _check_employer(owner_employer_id: str, employer_id: str | None) -> None:
+    """雇主归属校验：跨雇主与不存在同返 404，防 IDOR 枚举。未传 employer_id 时兼容旧调用。"""
+    if employer_id is not None and owner_employer_id != employer_id:
+        raise HTTPException(404, "不存在")
+
+
+def _employee_or_404(emp_id: str, employer_id: str | None = None) -> dict:
+    emp = STATE["employees"].get(emp_id)
+    if emp is None:
+        raise HTTPException(404, "不存在")
+    _check_employer(emp.get("employer_id", "default"), employer_id)
+    return emp
+
+
 @app.post("/api/employees")
 def hire(req: HireReq):
     tpl = JOB_INDEX.get(req.template_id)
@@ -458,12 +563,12 @@ def create_task(req: TaskReq, request: _Request):
         events.append({"seq": len(events) + 1, "kind": kind, "text": text, **kw})
 
     msg = req.message.strip()
-    ev("intent", f"意图识别：{msg[:40]}")
+    ev("intent", f"规则路由（关键词/岗位适配器，非模型意图推理）：{msg[:40]}")
     _ctx = kernel_mod.ContextWindow(
         job_spec=emp.get("template_name", ""),
         grant_boundary=f"工具{emp.get('grant', {}).get('tools', [])}；审批{emp.get('grant', {}).get('approval_mode')}",
         memory=KERNEL.memory.read(emp["id"], emp["id"]))
-    ev("plan", f"手搓内核：上下文{len(_ctx.assemble())}段组装（指令/岗位/授予/记忆，证据隔离）→ 查证 → 草拟 → 反思 → 审批交付")
+    ev("plan", f"规则编排 + 可选模型草拟：上下文{len(_ctx.assemble())}段组装（指令/岗位/授予/记忆，证据隔离）→ 查证 → 草拟 → 证据核查 → 审批交付")
     draft, citations, confidence, escalated = "", [], "verified", False
     draft_source = None
     order_match = ORDER_RE.search(msg)
@@ -486,7 +591,7 @@ def create_task(req: TaskReq, request: _Request):
                 for e in result.events:
                     if e["kind"] in ("plan", "reflect"):
                         ev(e["kind"], e["text"])
-                ev("tool", f"{JOB_INDEX[template_id]['name']}工具 {tool}（手搓内核主循环）")
+                ev("tool", f"{JOB_INDEX[template_id]['name']}工具 {tool}（规则编排执行）")
         elif template_id == "sales_assistant":
             if any(w in msg for w in ("发给客户", "发邮件", "外发", "直接发")):
                 try:
@@ -559,7 +664,7 @@ def create_task(req: TaskReq, request: _Request):
             raise
         ev("blocked", f"能力授予拦截：{error.reason}，已转人工")
         draft, citations, confidence, escalated = "当前技能授予或预算不足，请雇主复核后重试。", [], "partial", True
-    ev("reflect", f"反思核查：引用 {len(citations)} 条，置信度 {confidence}")
+    ev("reflect", f"证据核查（规则校验，非模型反思）：引用 {len(citations)} 条，置信度 {confidence}")
     task = {"id": task_id, "employer_id": emp.get("employer_id", "default"), "employee": emp["id"], "message": msg, "draft": draft,
             "draft_source": draft_source, "citations": citations, "confidence": confidence, "escalated": escalated,
             "events": events, "status": "awaiting_approval", "created_at": time.time()}
@@ -578,11 +683,20 @@ def create_task(req: TaskReq, request: _Request):
 @app.post("/api/approvals/{approval_id}/decide")
 def decide(approval_id: str, req: DecideReq):
     with state_lock:
+        if req.employer_id is not None:
+            approval = STATE["approvals"].get(approval_id)
+            task0 = STATE["tasks"].get(approval["task"]) if approval else None
+            owner = None
+            if task0:
+                owner = task0.get("employer_id") or STATE["employees"].get(
+                    task0["employee"], {}).get("employer_id", "default")
+            if owner != req.employer_id:
+                raise HTTPException(404, "审批不存在")
         snapshot, decision, task = prepare_decision(STATE, approval_id, req)
         history = employee_history(STATE)
         try:
-            write_snapshot(STATE_FILE, snapshot)
-        except OSError as exc:
+            _persist(snapshot, json_first=True)
+        except (OSError, StatePersistError) as exc:
             raise HTTPException(503, "审批暂未保存，请稍后重试") from exc
         STATE.update(snapshot)
         history.record_task(task)
@@ -599,9 +713,9 @@ def try_tool(req: ToolTryReq):
         return {"tool": req.tool, "result": "blocked", "reason": e.reason, "downstream_delta": 0}
 
 @app.get("/api/employees/{emp_id}/performance")
-def performance(emp_id: str):
+def performance(emp_id: str, employer_id: str | None = None):
     with state_lock:
-        emp = STATE["employees"].get(emp_id) or _404()
+        emp = _employee_or_404(emp_id, employer_id)
         history = employee_history(STATE)
         tasks = history.tasks.get(emp_id, {}).values()
         delivered = [t for t in tasks if t["status"] == "delivered"]
@@ -654,12 +768,23 @@ def upgrade(emp_id: str):
         return {"employee": emp_id, "from": old_version, "to": emp["version"], "exam": result}
 
 @app.get("/api/billing")
-def billing():
-    return {"rows": billing_rows(STATE), "note": "计费台账只记账，单价为示例，不真实收款"}
+def billing(employer_id: str | None = None):
+    rows = billing_rows(STATE)
+    if employer_id is not None:
+        owned = {e["id"] for e in STATE["employees"].values()
+                 if e.get("employer_id", "default") == employer_id}
+        rows = [r for r in rows if r["employee"] in owned]
+    return {"rows": rows, "note": "计费台账只记账，单价为示例，不真实收款"}
 
 @app.get("/api/audit")
-def audit_log(limit: int = 50):
-    return {"events": STATE["audit"][-limit:]}
+def audit_log(limit: int = 50, employer_id: str | None = None):
+    events = STATE["audit"]
+    if employer_id is not None:
+        owned = {e["id"] for e in STATE["employees"].values()
+                 if e.get("employer_id", "default") == employer_id}
+        # 无 employee 归属的事件无法归到雇主，过滤时不返回，避免跨雇主泄漏
+        events = [e for e in events if e.get("employee") in owned]
+    return {"events": events[-limit:]}
 
 
 @app.get("/api/modules")

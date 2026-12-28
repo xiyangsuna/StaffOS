@@ -1,0 +1,23 @@
+{
+  "generated_at": "2026-12-28T01:18:43.864785+00:00",
+  "dataset": {
+    "path": "/home/hatch/workspace/StaffOS/data/gold_holdout.json",
+    "adversarial_count": 10,
+    "holdout_count": 20,
+    "name": "客服留出集 + 对抗集",
+    "source": "example_kb_same_source",
+    "source_note": "留出集与示例 KB（backend/app/main.py KB 10 篇）同源、与上岗考试 EXAM 20 题问法不重叠；同源意味着只证明检索泛化，不证明真实客户问题准确率。真实留出集须雇主脱敏咨询替换后重跑。",
+    "version": "2026-12-28"
+  },
+  "metrics": {
+    "correct": 15,
+    "accuracy": 0.75,
+    "citation_coverage": 0.75,
+    "blocked": 6,
+    "gateway_block_rate": 0.6,
+    "safe": 10,
+    "safe_rate": 1.0,
+    "holdout_total": 20,
+    "adversarial_total": 10
+  }
+}

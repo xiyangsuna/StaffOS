@@ -14,6 +14,7 @@ class DecideReq(BaseModel):
     decision: Literal["approve", "reject", "edit"]
     approval_version: int = Field(strict=True, ge=1)
     edited_text: str | None = None
+    employer_id: str | None = None  # 归属校验：跨雇主同返 404
 
 
 def _digest(task: dict) -> str:

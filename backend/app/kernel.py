@@ -1,12 +1,18 @@
-"""StaffOS 手搓 Agent 内核：主循环、上下文工程、记忆隔离。
+"""StaffOS 规则编排 + 可选模型草拟（原称“手搓 Agent 内核”，已诚实改称）。
 
-设计依据（docs/borrowing-research.md 内核调研）：成熟 Agent 产品内核均手搓，
-框架只做原语。本模块自研业务内核，地基后续借 LangGraph/MCP。
+诚实边界（圆桌 RT-05）：本模块不是模型推理循环。意图判定是 main.py 的
+关键词/规则路由，工具由岗位适配器预先选定后经授予网关执行；可选 LLM
+只在知识库命中后参与草稿措辞（llm.py），不决定工具、不做多步推理。
+本模块真实做的事：上下文组装（指令/岗位/授予/记忆/证据隔离）、规则截断
+压缩、员工记忆隔离与防投毒（kernel_deep）、工具选择层硬排除、事件留痕。
+外部内核适配器（Codex 等）未接入时降级本编排并标注，不冒充已接入。
 """
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from typing import Any, Callable
+
+ORCHESTRATION_LABEL = "规则编排 + 可选模型草拟（非模型推理循环）"
 
 SYSTEM_PROMPT = (
     "你是 StaffOS 数字员工。只依据证据作答，引用挂载；无依据时 partial 转人工，"
@@ -32,12 +38,12 @@ class ContextWindow:
     max_history: int = 8
 
     def compact(self) -> str | None:
-        """历史超限时摘要旧轮次（学 Codex compaction），授予边界永不压缩。"""
+        """历史超限时规则截断旧轮次（非模型摘要），授予边界永不压缩。"""
         if len(self.history) <= self.max_history:
             return None
         old, self.history = self.history[:-self.max_history], self.history[-self.max_history:]
         summary = "；".join(f"{t.role}:{t.text[:30]}" for t in old)
-        return f"历史摘要（{len(old)}轮已压缩）：{summary}"
+        return f"历史摘要（{len(old)}轮规则截断，非模型摘要）：{summary}"
 
     def assemble(self) -> list[dict[str, str]]:
         summary = self.compact()
@@ -80,11 +86,22 @@ class KernelResult:
     events: list[dict[str, Any]]
 
 
-class AgentKernel:
-    """主循环：意图 → 拆解 → 选工具 → 执行（经网关回调）→ 反思 → 结论。"""
+# 工具风险档（选择层用）：写草稿类高于只读；永不授权由 kernel_deep 硬排除。
+_TOOL_RISK = {"draft_write": "draft", "reminder_create": "draft",
+              "ticket_create": "draft", "note_extract": "read"}
 
-    def __init__(self, memory: MemoryStore | None = None) -> None:
-        self.memory = memory or MemoryStore()
+
+class AgentKernel:
+    """规则编排：规则路由结果 → 上下文组装 → 工具选择层校验 → 网关执行
+    → 证据核查（规则校验，非模型反思）→ 草稿待审批。"""
+
+    def __init__(self, memory: Any | None = None) -> None:
+        if memory is None:
+            # kernel_deep 记忆防投毒接入：默认带来源可信度与隔离区。
+            # 延迟导入避免 kernel_deep -> kernel 的循环依赖。
+            from .kernel_deep import GuardedMemoryStore
+            memory = GuardedMemoryStore()
+        self.memory = memory
 
     def run(
         self,
@@ -107,20 +124,47 @@ class AgentKernel:
             history=history or [],
         )
         assembled = ctx.assemble()
-        ev("intent", f"意图识别：{message[:40]}")
-        ev("plan", f"拆解：上下文{len(assembled)}段（指令/岗位/授予/记忆/证据隔离）→ 选工具 {tool_name} → 反思校验")
-        draft, citations, confidence = execute()
-        ev("tool", f"工具 {tool_name} 经授予网关执行")
-        escalated = confidence == "partial"
-        ev("reflect", "反思：无依据转人工，不编造" if escalated else f"反思：引用{len(citations)}条，证据支撑结论")
-        ev("conclusion", "结论已生成，待审批交付" if not escalated else "部分结论，已转人工")
-        self.memory.write(employee["id"], f"任务：{message[:40]}→{confidence}", source="kernel")
+        from .kernel_deep import ToolCandidate, scan_poison, select_tools
+        ev("intent", f"规则路由（关键词/岗位适配器，非模型意图推理）：{message[:40]}")
+        # 记忆防投毒：用户消息含投毒信号时写入尝试会被隔离/拒绝并留痕，
+        # 不进上下文；任务本身仍走网关与审批，不因扫描静默吞掉。
+        hits = scan_poison(message)
+        if hits:
+            rec = self.memory.write(employee["id"], message[:200], source="user")
+            status = getattr(rec, "status", "recorded")
+            ev("guard", f"记忆防投毒：检出{','.join(hits)}，该内容入记忆处置={status}，不进上下文")
+        # 工具选择层：永不授权/未授予/超预算/超风险在执行前硬排除，
+        # 被排除则不调用 execute（下游零调用），网关仍是最终执行入口。
+        granted = list(grant.get("tools", []))
+        candidates = [ToolCandidate(
+            name=t, cost=1.0, risk=_TOOL_RISK.get(t, "read"),
+            requires_approval=grant.get("approval_mode") == "per_item"
+            and _TOOL_RISK.get(t) == "draft")
+            for t in dict.fromkeys([*granted, tool_name])]
+        budget = float(grant.get("daily_budget") or 0)
+        selection = select_tools(candidates, granted, budget=budget)
+        excluded = {e["tool"]: e["reason"] for e in selection.excluded}
+        ev("plan", f"{ORCHESTRATION_LABEL}：上下文{len(assembled)}段"
+                   f"（指令/岗位/授予/记忆/证据隔离）→ 工具选择层校验 {tool_name}")
+        if tool_name in excluded:
+            ev("tool", f"工具 {tool_name} 被选择层排除（{excluded[tool_name]}），未执行，下游零调用")
+            draft = "该工具不在当前授予范围内，已拦截并转人工；我只能在授权内草拟待审批。"
+            citations, confidence, escalated = [], "partial", True
+        else:
+            draft, citations, confidence = execute()
+            ev("tool", f"工具 {tool_name} 经授予网关执行")
+            escalated = confidence == "partial"
+        ev("reflect", "证据核查（规则校验，非模型反思）：无依据转人工，不编造" if escalated
+           else f"证据核查（规则校验，非模型反思）：引用{len(citations)}条，证据支撑草稿")
+        ev("conclusion", "草稿已生成，待审批交付" if not escalated else "部分结论，已转人工")
+        safe_msg = "[含投毒信号已隔离]" if hits else message[:40]
+        self.memory.write(employee["id"], f"任务：{safe_msg}→{confidence}", source="kernel")
         return KernelResult(draft, citations, confidence, escalated, events)
 
 
 # ---- 内核插件化：可换内核，治理不变 ----
 KERNEL_ADAPTERS: dict[str, dict[str, Any]] = {
-    "self": {"name": "StaffOS 自研内核", "status": "built-in"},
+    "self": {"name": "StaffOS 规则编排 + 可选模型草拟", "status": "built-in"},
     "codex": {"name": "Codex", "status": "adapter-planned"},
     "claude-code": {"name": "Claude Code", "status": "adapter-planned"},
     "opencode": {"name": "OpenCode", "status": "adapter-planned"},
