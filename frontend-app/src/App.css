@@ -392,3 +392,21 @@ textarea:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px var(
   *,*::before,*::after{animation:none!important;transition:none!important}
   .btn:active:not(:disabled),.chip:active,.pack.on input,.job:hover{transform:none}
 }
+
+/* 首屏填满：KPI 台账 + 双栏卡（计划/审批、员工/绩效），按交互图 */
+.home-kpis{margin-top:var(--s4)}
+.home-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--s4);align-items:start}
+.home-card{margin-bottom:var(--s4)}
+.home-emps{display:grid;gap:10px}
+.home-emp{display:flex;align-items:center;gap:var(--s3);width:100%;text-align:left;background:var(--paper);
+  border:1px solid var(--line-2);border-radius:var(--r);padding:var(--s3) var(--s4);min-height:64px;transition:border-color .15s,background .15s}
+.home-emp:hover{border-color:#d6d3cd;background:var(--panel)}
+.home-row{display:flex;justify-content:space-between;align-items:center;gap:var(--s3);
+  padding:11px 0;border-bottom:1px solid var(--line-2)}
+.home-row:last-of-type{border-bottom:0}
+.home-row b{display:block;font-size:13.5px}
+.home-row small{display:block;color:var(--muted);font-size:var(--fs-sub);margin-top:2px}
+.home-flow{grid-template-columns:repeat(5,1fr)}
+.home-flow .step{padding:0 10px}.home-flow .step:first-child{padding-left:0}
+@media(max-width:1024px){.home-grid{grid-template-columns:1fr}.home-flow{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:860px){.home-grid{gap:var(--s3)}.home-emp{min-height:68px}.home-flow{grid-template-columns:1fr}}

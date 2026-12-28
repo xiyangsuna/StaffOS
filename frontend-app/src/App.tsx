@@ -45,13 +45,13 @@ export default function App(){
  const[current,setCurrent]=useState<Employee|null>(null);const[msg,setMsg]=useState('');const[task,setTask]=useState<Task|null>(null)
  const[perf,setPerf]=useState<Record<string,unknown>|null>(null);const[billing,setBilling]=useState<{rows:{name:string;credits:number;tasks:number}[]}|null>(null)
  const[modules,setModules]=useState<ModuleInfo[]>([]);const[tools,setTools]=useState<ToolInfo[]>([]);const[plans,setPlans]=useState<Plan[]>([]);const[market,setMarket]=useState<MarketTemplate[]>([]);const[obs,setObs]=useState<{metrics:ObsMetrics;alerts:unknown[]}|null>(null);const[busy,setBusy]=useState(false);const[loading,setLoading]=useState(true);const[error,setError]=useState('');const[chiefMsg,setChiefMsg]=useState('');const[chiefPlan,setChiefPlan]=useState<ChiefPlan|null>(null);const[chiefRun,setChiefRun]=useState<ChiefRun|null>(null);const[chiefNote,setChiefNote]=useState('');const[packs,setPacks]=useState<SkillPack[]>([]);const[selectedPacks,setSelectedPacks]=useState<string[]>([])
- const[inbox,setInbox]=useState<Task[]>([]);const[editTexts,setEditTexts]=useState<Record<string,string>>({})
+ const[inbox,setInbox]=useState<Task[]>([]);const[tasksAll,setTasksAll]=useState<Task[]>([]);const[editTexts,setEditTexts]=useState<Record<string,string>>({})
  const[channels,setChannels]=useState<Record<string,{connected:boolean;mode:string;note:string;outbound_send:boolean}>|null>(null)
  const[apiKey,setApiKey]=useState('');const[v2Note,setV2Note]=useState('');const[subName,setSubName]=useState('');const[subDesc,setSubDesc]=useState('');const[subResult,setSubResult]=useState('')
  const[evalGate,setEvalGate]=useState<{passed?:boolean;failures?:string[]}|null>(null)
  const[industries,setIndustries]=useState<Industry[]>([]);const[connectors,setConnectors]=useState<Connector[]>([]);const[platforms,setPlatforms]=useState<Platform[]>([]);const[formats,setFormats]=useState<ModelFormat[]>([]);const[customDefs,setCustomDefs]=useState<CustomDef[]>([]);const[customName,setCustomName]=useState('');const[customRole,setCustomRole]=useState('');const[customNote,setCustomNote]=useState('')
  const[installEvt,setInstallEvt]=useState<{prompt:()=>Promise<void>}|null>(null);const[installed,setInstalled]=useState(false)
- const load=useCallback(async()=>{const[t,e,sp]=await Promise.all([api<{templates:Template[]}>('/api/job-templates'),api<{employees:Employee[]}>('/api/employees'),api<{skill_packs:SkillPack[]}>('/api/skill-packs')]);setTemplates(t.templates);setEmployees(e.employees);setPacks(sp.skill_packs);if(e.employees.length)setCurrent(p=>e.employees.find(x=>x.id===p?.id)||e.employees[e.employees.length-1])},[])
+ const load=useCallback(async()=>{const[t,e,sp]=await Promise.all([api<{templates:Template[]}>('/api/job-templates'),api<{employees:Employee[]}>('/api/employees'),api<{skill_packs:SkillPack[]}>('/api/skill-packs')]);setTemplates(t.templates);setEmployees(e.employees);setPacks(sp.skill_packs);api<{tasks:Task[]}>('/api/tasks').then(r=>{setTasksAll(r.tasks);setInbox(r.tasks.filter(x=>x.status==='awaiting_approval'))}).catch(()=>{});if(e.employees.length)setCurrent(p=>e.employees.find(x=>x.id===p?.id)||e.employees[e.employees.length-1])},[])
  useEffect(()=>{load().catch(e=>setError(e.message)).finally(()=>setLoading(false))},[load])
  useEffect(()=>{const h=(e:Event)=>{e.preventDefault();setInstallEvt(e as unknown as {prompt:()=>Promise<void>})};window.addEventListener('beforeinstallprompt',h);if(window.matchMedia('(display-mode: standalone)').matches)setInstalled(true);return()=>window.removeEventListener('beforeinstallprompt',h)},[])
  async function act(fn:()=>Promise<void>){if(busy)return;setBusy(true);setError('');try{await fn()}catch(e){setError(e instanceof Error?e.message:'出错了')}finally{setBusy(false)}}
@@ -77,6 +77,7 @@ export default function App(){
  const go=(v:string)=>{setView(v);window.scrollTo({top:0});if(['行业目录','自定义员工','连接器','Agent平台','模型格式'].includes(v))loadCatalog();if(v==='绩效考核')showPerf();if(v==='审批收件箱')loadInbox();if(v==='模块')showModules();if(v==='渠道与开放API')loadChannels()}
  useEffect(()=>{const rid=chiefRun?.id||chiefRun?.run_id;if(!rid||!['running','awaiting_acceptance'].includes(chiefRun?.status||''))return;const iv=setInterval(()=>{api<ChiefRun>(`/api/chief/runs/${rid}`).then(r=>setChiefRun(prev=>JSON.stringify(prev)===JSON.stringify(r)?prev:r)).catch(()=>{})},2000);return()=>clearInterval(iv)},[chiefRun?.id,chiefRun?.run_id,chiefRun?.status])
  const hireable=templates.filter(t=>t.hireable).length,active=employees.filter(e=>e.status==='active').length
+ const delivered=tasksAll.filter(t=>t.status==='delivered').length,pending=tasksAll.filter(t=>t.status==='awaiting_approval').length,rejected=tasksAll.filter(t=>t.status==='rejected').length
  const rate=(k:string)=>{const v=perf?.[k];if(typeof v!=='string')return null;const[a,b]=v.split('/').map(Number);return isNaN(a)||isNaN(b)?null:{a,b,p:b?Math.round(a/b*100):0}}
  const completion=rate('completion_rate'),editRate=rate('human_edit_rate')
  const perfRows:([string,number,string])[]=perf?[
@@ -109,6 +110,39 @@ export default function App(){
      <button className="btn primary" disabled={busy||!chiefMsg.trim()} onClick={chiefPlanFn}>{busy?'拟计划中…':'生成计划'}</button></div>
     {chiefNote&&<div className="error" role="alert"><b>提示：</b><span>{chiefNote}</span></div>}
    </section>
+   <section className="ledger home-kpis" aria-label="今日台账">
+    <div className="kpi"><div className="label">在岗数字员工</div><div className="value">{loading?<span className="skel"/>:<AnimatedNumber value={active}/>}</div><div className="note">已雇 {employees.length} 人 · 可雇岗位 {hireable} 个</div></div>
+    <div className="kpi"><div className="label">待我审批</div><div className="value"><AnimatedNumber value={pending}/></div><div className="note">草稿不外发，批准才交付</div></div>
+    <div className="kpi"><div className="label">已交付任务</div><div className="value"><AnimatedNumber value={delivered}/></div><div className="note">任务共 {tasksAll.length} 件 · 已驳回 {rejected} 件</div></div>
+    <div className="kpi"><div className="label">交付完成率</div><div className="value">{tasksAll.length?`${Math.round(delivered/tasksAll.length*100)}%`:'—'}</div><div className="note">{tasksAll.length?`${delivered}/${tasksAll.length} 件已交付`:'暂无任务样本，不编造'}</div></div>
+   </section>
+   {!chiefPlan&&!chiefRun&&<div className="home-grid">
+    <section className="wide home-card"><div className="section-head"><h3>计划卡 · 交代后生成</h3><span className="pill info">契约先行</span></div>
+     <div className="chief-subs">
+      <div className="chief-sub"><span className="no">01</span><div><b>定契约</b><small>目标 / 必交产物 / 验收标准 / 预算封顶</small></div></div>
+      <div className="chief-sub"><span className="no">02</span><div><b>选员工派活</b><small>每步唯一 owner，工具经能力授予网关</small></div></div>
+      <div className="chief-sub"><span className="no">03</span><div><b>带引用汇总验收</b><small>缺口如实标注，不补全事实，你签字拍板</small></div></div>
+     </div>
+     <p className="pack-meta">在上方交代一件事，计划确认卡会出现在这里；高风险开关默认关，动钱/外发不自动执行。</p></section>
+    <section className="wide home-card"><div className="section-head"><h3>待审批预览</h3><button className="btn ghost sm" onClick={()=>go('审批收件箱')}>进收件箱</button></div>
+     {inbox.length?inbox.slice(0,3).map(t=><div className="home-row" key={t.id}><div><b>{employees.find(e=>e.id===t.employee)?.template_name||'员工'}草稿</b><small>{t.message||t.draft.slice(0,42)}</small></div><span className="pill warn"><span className="dot"/>待审批</span></div>)
+     :<div className="empty"><b>暂无待审批</b>新草稿会先到收件箱，不会直接外发。</div>}</section>
+   </div>}
+   <div className="home-grid">
+    <section className="wide home-card"><div className="section-head"><h3>我的数字员工</h3><button className="btn ghost sm" onClick={()=>go('员工')}>全部员工</button></div>
+     {employees.length?<div className="home-emps">{employees.slice(0,6).map(e=><button key={e.id} className="home-emp" onClick={()=>{setCurrent(e);go('入职配置')}}>
+       <span className="avatar">{e.name.slice(0,1)}</span><span className="emp-main"><b>{e.template_name} · {e.name}</b>
+       <small>{e.exam?`考试 ${e.exam.correct}/${e.exam.total}`:'未考试'} · {e.grant.tools.length} 工具 · 日预算 {e.grant.daily_budget}</small></span>
+       <span className={e.status==='active'?'pill ok':'pill warn'}><span className="dot"/>{e.status==='active'?'在岗':'入职中'}</span></button>)}</div>
+     :<div className="empty"><b>还没有员工</b>去岗位市场雇佣第一位。</div>}
+     <div className="row"><button className="btn primary sm" onClick={()=>go('岗位市场')}>招新员工</button><button className="btn ghost sm" onClick={()=>go('行业目录')}>17 行业 51 岗</button><button className="btn ghost sm" onClick={()=>go('自定义员工')}>自定义员工</button></div></section>
+    <section className="wide home-card"><div className="section-head"><h3>绩效速览</h3><button className="btn ghost sm" onClick={()=>go('绩效考核')}>完整绩效</button></div>
+     <div className="perf-row"><span className="name">交付完成率</span><div className="bar"><i className="ok" style={{width:`${tasksAll.length?Math.round(delivered/tasksAll.length*100):0}%`}}/></div><span className="val">{tasksAll.length?`${delivered}/${tasksAll.length}`:'—'}</span></div>
+     <div className="perf-row"><span className="name">待审批负担</span><div className="bar"><i className="warn" style={{width:`${tasksAll.length?Math.round(pending/tasksAll.length*100):0}%`}}/></div><span className="val">{pending} 件</span></div>
+     <div className="perf-row"><span className="name">在岗覆盖</span><div className="bar"><i className="ok" style={{width:`${employees.length?Math.round(active/employees.length*100):0}%`}}/></div><span className="val">{active}/{employees.length} 人</span></div>
+     <p className="pack-meta">口径：真实任务与员工数据；采纳率、净省时在完整绩效页按样本计算，无样本不编造。</p>
+     <div className="flow home-flow">{FLOW.map(([t,d],i)=><div className="step" key={t}><span className="no">0{i+1}</span><b>{t}</b><span>{d}</span></div>)}</div></section>
+   </div>
    {chiefPlan&&<section className="wide chief-plan"><div className="section-head"><h3>计划确认卡</h3>
      <span className="pill info">{chiefPlan.mode==='direct'?'直答':chiefPlan.mode==='single'?'单派':chiefPlan.mode==='clarify'?'需澄清点选':'多派协同'}</span></div>
     <dl className="defs">
