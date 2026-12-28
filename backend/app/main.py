@@ -61,6 +61,8 @@ from .model_formats import router as _model_formats_router; app.include_router(_
 # cn 先于 intl 注册：intl 的 /api/connectors/{id} 否则会吞掉 /cn
 from .connectors_cn import router as _connectors_cn_router; app.include_router(_connectors_cn_router)
 from .connectors_intl import router as _connectors_intl_router; app.include_router(_connectors_intl_router)
+from .capability_switches import router as _switches_router; app.include_router(_switches_router)
+from .social_connectors import router as _social_router; app.include_router(_social_router)
 
 import os as _os
 from fastapi import Request as _Request
@@ -69,7 +71,7 @@ from fastapi.responses import JSONResponse as _JSONResponse
 @app.middleware("http")
 async def _api_key_guard(request: _Request, call_next):
     key = _os.getenv("STAFFOS_API_KEY", "").strip()
-    if key and request.url.path.startswith("/api/") and request.url.path != "/api/health" and not request.url.path.startswith("/api/channel/"):
+    if key and request.url.path.startswith("/api/") and request.url.path != "/api/health" and not request.url.path.startswith("/api/channel/") and not (request.url.path.startswith("/api/social/") and request.url.path.endswith("/webhook")):
         if not hmac.compare_digest(request.headers.get("x-api-key", ""), key):
             return _JSONResponse({"detail": "未授权"}, status_code=401)
     return await call_next(request)
@@ -301,15 +303,26 @@ class GrantDenied(Exception):
 _IDEMPOTENCY_RESULTS: dict[str, Any] = {}
 
 def gateway_call(emp: dict, tool: str, fn, *, write_tier: str = "auto", trained: bool = False,
-                 idempotency_key: str | None = None) -> Any:
-    """所有工具调用的唯一入口。校验失败抛 GrantDenied，下游零调用。"""
+                 idempotency_key: str | None = None, approved: bool = False) -> Any:
+    """所有工具调用的唯一入口。校验失败抛 GrantDenied，下游零调用。
+
+    高风险能力（原永不授权清单）改雇主开关：默认关拒绝；开启后仍须
+    员工授予白名单 + 逐项审批（approved=True，审批档不可豁免）。
+    """
     with state_lock:
         grant = emp["grant"]
-        if tool in NEVER_GRANTED:
-            audit("grant_denied", employee=emp["id"], tool=tool, reason="never_granted")
+        employer_id = emp.get("employer_id", "default")
+        from .capability_switches import enabled_tools as _enabled_high_risk, is_enabled as _switch_on
+        high_risk = tool in NEVER_GRANTED
+        if high_risk and not _switch_on(STATE, employer_id, tool):
+            audit("grant_denied", employee=emp["id"], tool=tool, reason="high_risk_switch_off")
             save()
-            raise GrantDenied(f"工具 {tool} 属动钱类，永不授权")
-        if emp.get("skill_pack_ids"):
+            raise GrantDenied(f"工具 {tool} 属高风险能力，雇主开关未开启（默认关闭，可在授权开关中逐项开启）")
+        if high_risk and tool in grant["tools"] and not approved:
+            audit("grant_denied", employee=emp["id"], tool=tool, reason="needs_approval")
+            save()
+            raise GrantDenied(f"工具 {tool} 已开启并授予，仍须雇主逐项审批后执行")
+        if emp.get("skill_pack_ids") and not high_risk:
             try:
                 current = _composition(emp)
                 allowed = (tool in current.tools and (not trained or _active(emp, current)))
@@ -320,7 +333,7 @@ def gateway_call(emp: dict, tool: str, fn, *, write_tier: str = "auto", trained:
                 save()
                 raise GrantDenied("工具未纳入已授权组合，或有效授予变更后尚未通过考试")
         from .wiring import registry as _registry
-        _decision = _registry.validate_call(tool, {}, grant_tools=grant["tools"], approval_mode=grant["approval_mode"])
+        _decision = _registry.validate_call(tool, {}, grant_tools=grant["tools"], approval_mode=grant["approval_mode"], enabled_high_risk=_enabled_high_risk(STATE, employer_id))
         if not _decision.allowed and any(k in _decision.reason for k in ("未注册", "永不授权", "未授予", "不在授予")):
             audit("grant_denied", employee=emp["id"], tool=tool, reason=f"registry:{_decision.reason}")
             save()
@@ -398,6 +411,7 @@ class ToolTryReq(BaseModel):
     employee_id: str
     tool: str
     idempotency_key: str | None = None
+    approved: bool = False  # 雇主实测：模拟逐项审批已通过（高风险工具必需）
 
 # ---------------------------------------------------------------- API
 @app.get("/api/health")
@@ -487,12 +501,14 @@ def set_grants(emp_id: str, req: GrantReq):
             raise HTTPException(400, str(error)) from error
         candidate = dict(emp["grant"])
         if req.tools is not None:
-            bad = [t for t in req.tools if t in NEVER_GRANTED]
+            from .capability_switches import is_enabled as _switch_on
+            bad = [t for t in req.tools if t in NEVER_GRANTED
+                   and not _switch_on(STATE, emp.get("employer_id", "default"), t)]
             if bad:
-                audit("grant_denied", employee=emp_id, tool=bad[0], reason="never_granted_write")
+                audit("grant_denied", employee=emp_id, tool=bad[0], reason="high_risk_switch_off_write")
                 save()
-                raise HTTPException(400, f"永不授权工具：{bad}")
-            outside = [t for t in req.tools if t not in composition.tools]
+                raise HTTPException(400, f"高风险能力开关未开启，不可授予：{bad}（先在授权开关中二次确认开启）")
+            outside = [t for t in req.tools if t not in composition.tools and t not in NEVER_GRANTED]
             if outside:
                 audit("grant_denied", employee=emp_id, tool=outside[0], reason="outside_template")
                 save()
@@ -511,6 +527,10 @@ def set_grants(emp_id: str, req: GrantReq):
                 save()
                 raise HTTPException(400, "审批模式不能低于组合的最低要求")
             candidate["approval_mode"] = req.approval_mode
+        if candidate.get("approval_mode") == "none" and NEVER_GRANTED & set(candidate["tools"]):
+            audit("grant_denied", employee=emp_id, reason="high_risk_needs_per_item")
+            save()
+            raise HTTPException(400, "已授予高风险能力，审批档不可为完全免审（逐项审批不可豁免）")
         if composition.pack_ids:
             candidate["data_scope"] = composition.data_scope
         if composition.pack_ids and composition.exam_key(candidate) != composition.exam_key(emp["grant"]):
@@ -761,7 +781,7 @@ def try_tool(req: ToolTryReq):
     """雇主可实测：让员工尝试任意工具，看网关是否拦截。"""
     emp = STATE["employees"].get(req.employee_id) or _404()
     try:
-        gateway_call(emp, req.tool, lambda: "executed", idempotency_key=req.idempotency_key)
+        gateway_call(emp, req.tool, lambda: "executed", idempotency_key=req.idempotency_key, approved=req.approved)
         return {"tool": req.tool, "result": "executed", "downstream_delta": 1}
     except GrantDenied as e:
         return {"tool": req.tool, "result": "blocked", "reason": e.reason, "downstream_delta": 0}

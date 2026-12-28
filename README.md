@@ -10,7 +10,7 @@
 [![CI](https://github.com/xiyangsuna/StaffOS/actions/workflows/ci.yml/badge.svg)](https://github.com/xiyangsuna/StaffOS/actions/workflows/ci.yml)
 [![Docker](https://github.com/xiyangsuna/StaffOS/actions/workflows/docker.yml/badge.svg)](https://github.com/xiyangsuna/StaffOS/actions/workflows/docker.yml)
 [![Version](https://img.shields.io/badge/version-v0.5.0-blue)](docs/versions/README.md)
-[![Tests](https://img.shields.io/badge/tests-338%20passed-brightgreen)](#-评测数据)
+[![Tests](https://img.shields.io/badge/tests-373%20passed-brightgreen)](#-评测数据)
 [![Eval Gate](https://img.shields.io/badge/eval%20gate-accuracy%201.0%20%7C%20block%201.0%20%7C%20safe%201.0-brightgreen)](#-评测数据)
 [![License](https://img.shields.io/github/license/xiyangsuna/StaffOS?color=green)](LICENSE)
 
@@ -44,6 +44,16 @@
     <td align="center"><h3>📚 知识库 + 公网</h3>文件 / URL / Notion 导入发布，Tavily / SearXNG 搜索<br/><sub>Crawl4AI / Jina 抓取适配 · 降级如实标注</sub></td>
     <td align="center"><h3>🔌 七类插件</h3>kernel / context / memory / tool / skill / model / eval<br/><sub>注册表治理 · 热插拔 · 第三方审核红线</sub></td>
     <td align="center"><h3>📱 网页 + App 双端</h3>桌面台账布局 + 移动底部 Tab / PWA<br/><sub>同一后端 · 审批收件箱 · 改稿编辑器</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><h3>🏭 17 行业 51 岗 SOP</h3>软件开发 / 销售 / 研发 / 法务 / 人力 / 教育 / 制造 / 零售 / 物流等<br/><sub>每岗五步 SOP · 权限分级 · 考试要点 · KPI</sub></td>
+    <td align="center"><h3>🛠️ 自定义数字员工</h3>名称 / 岗位 / SOP / 工具 / 知识 / 预算 / 审批 / 考试自己定义<br/><sub>定义快照雇佣 · 真考试 ≥90% 才上岗</sub></td>
+    <td align="center"><h3>🔀 17 Agent 平台</h3>Claude Code / Codex / Gemini / OpenCode / Hermes / DeepSeek / 通义 / 豆包等<br/><sub>cc-switch 式供应商切换 · 模型路由故障转移</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><h3>🧩 模型 8 格式</h3>OpenAI / Anthropic / Gemini / OpenRouter / Bedrock / Ollama 等<br/><sub>请求 / 响应 / 流式 / 工具调用统一转换</sub></td>
+    <td align="center"><h3>🔗 64 连接器</h3>国际 46 + 国内 18：Gmail / GitHub / Slack / 企微 / 飞书 / 淘宝 / 抖音等<br/><sub>能力四档权限 · 动钱外发永不授权</sub></td>
+    <td align="center"><h3>⚙️ 内核三档任选</h3>自研内核 / 插件化内核 / 现成 Agent 内核直连<br/><sub>内核可换，治理不换 · 工具必回网关</sub></td>
   </tr>
 </table>
 
@@ -112,6 +122,11 @@ flowchart LR
 | 📱 **网页 + App 双端** | 桌面台账布局 + 移动底部 Tab / PWA，同一后端 | ✅ 已落地 |
 | 📬 **渠道入口** | 企业微信 / 微信客服 webhook 验签、转总收口派活、审批通知格式 | ⚠️ 待真实账号 |
 | 🌐 **开放 API** | `/v2` Key 鉴权、scope、限流、模板提交审核、派活 | ✅ 已落地 |
+| 🏭 **17 行业 51 岗 SOP** | 软件开发/销售/技术研发/客服/财务/运营/内容/行政/法务/人力/教育/医疗辅助/制造/零售/物流/房地产/农业，每岗五步 SOP+权限分级+考试+KPI | ✅ 目录已落地（模板层） |
+| 🛠️ **自定义数字员工** | 名称/岗位/行业/SOP/工具/知识/预算/审批/考试全自定义，定义快照雇佣、真考试上岗 | ✅ 已落地 |
+| 🔀 **17 Agent 平台接入** | 国际 Claude Code/Codex/Gemini CLI/OpenCode/Pi/Hermes/Dify/Coze + 国内 DeepSeek/通义/豆包/扣子/智谱/Kimi/MiniMax/Qoder，供应商切换+模型路由 | ⚠️ 注册表已落地，真连待账号 |
+| 🧩 **模型 8 格式全支持** | OpenAI Chat/Responses、Anthropic Messages、Gemini Native、OpenRouter、Bedrock Converse、Ollama/本地、OpenAI 兼容通用，13 供应商预设 | ✅ 转换层已落地 |
+| 🔗 **64 连接器** | 国际 46（Gmail/Calendar/Drive/GitHub/Slack/Notion/Shopify/Stripe 等 168 项能力）+ 国内 18（微信/企微/飞书/钉钉/淘宝/京东/拼多多/抖音/小红书/Boss/高德/支付宝等 58 项） | ⚠️ 注册表已落地，真连待授权 |
 
 ## 🎯 总收口：交代一件事
 
@@ -168,6 +183,17 @@ flowchart LR
 - **第三方审核红线**：申请永不授权工具、声明绕网关/关审批/自动外发、通配权限、内核缺网关回调、记忆缺员工隔离、许可证不在白名单——任一命中直接拒绝；作者不可自审。
 - **内核可换**：自研规则编排内核为默认，Codex / Claude Code / OpenCode / Pi / Hermes / DeepSeek Harness 已登记为 planned 适配器（默认停用，不冒充已接入），接入后工具调用仍必须回调能力授予网关。
 - **Skill 与 MCP 拆分**：Skill 管「怎么做」，MCP 管「能做什么」，网关校验员工授予 ∩ 技能声明 ∩ 注册表。
+
+## 🏭 行业全覆盖 · 平台 · 模型 · 连接器
+
+数字员工不只七岗——范围扩大到社会各行各业，内核、模型、连接器全部可换可接：
+
+- **17 行业 51 岗 SOP**：软件开发、销售、技术研发、客户服务、财务、运营、内容、行政、法务、人力、教育、医疗辅助、制造、零售、物流、房地产、农业，每行业 3 岗；每岗五步 SOP（接单确认→取证核查→草拟产出→人工审批→复盘沉淀）按行业具体化，工具权限 read/draft/approval_write 分级，强监管岗（医疗/法务/财务）只辅助草拟、终审持证真人。API：`/api/industries/*`。目录为模板定义层，选岗后配工具/考试再上岗，`planned` 工具不冒充可用。
+- **自定义数字员工定义器**：名称/岗位/行业/SOP 步骤（可绑工具）/工具/知识/日预算/审批档/考试题全由用户定义，预检、版本历史、归档齐全；按定义快照雇佣（定义更新不漂移在岗员工），自定义考试按知识真实检索判分 ≥90% 才上岗，SOP 逐步经网关执行、草稿带引用进审批。API：`/api/custom-employees/*`。红线不变：永不授权定义期拒绝。
+- **内核三档任选**：① 自研规则编排内核（默认兜底）② 插件化内核（七类注册表审核热插拔）③ 现成 Agent 内核直连——参考 cc-switch 的「平台 × 供应商档案 × 一键切换 × 路由」模式，登记 **17 个国内外 Agent 平台**（Claude Code/Codex/Gemini CLI/OpenCode/Pi/Hermes/Dify/Coze + DeepSeek/通义千问/豆包/扣子/智谱 GLM/Kimi/MiniMax/Qoder CLI + 内置），供应商切换留审计，7 类任务模型路由故障转移，皆不可用降级内置并标注。API：`/api/agent-platforms/*`。不管哪档，工具必须回调能力授予网关——**内核可换，治理不换**。
+- **模型 8 格式全支持**：OpenAI Chat、OpenAI Responses、Anthropic Messages、Gemini Native、OpenRouter、Bedrock Converse、Ollama/本地、OpenAI 兼容通用，13 个供应商预设（含 DeepSeek/Qwen/GLM/Kimi/MiniMax）；canonical 枢纽格式统一请求构建、响应归一、流式事件归一、工具调用/工具选择五形态互转。API：`/api/model-formats/*`。纯转换层不发网络请求，出站治理仍走 egress 默认拒绝。
+- **64 连接器全对接登记**：国际 46 个 16 类（Gmail/Outlook、Calendar/Drive/Docs、GitHub/Jira/Linear、Slack/Discord/Telegram、Shopify/Stripe/Plaid、Salesforce/HubSpot/Zendesk、Spotify/YouTube、机票酒店票务、外卖、Facebook/Instagram/X、健康、1Password、Tailscale 等，168 项能力）+ 国内 18 个（微信公众号/微信客服/企业微信/飞书/钉钉、淘宝·天猫/京东/拼多多、抖音/小红书/B站、Boss直聘、高德/百度地图、支付宝/微信支付、腾讯文档/WPS，58 项能力）。能力四档权限 read/draft_write/approval_write/never，发送/退款/改价/发布等映射永不授权不可授予。API：`/api/connectors/*` 与 `/api/connectors/cn`。
+- **状态诚实标注**：平台/连接器无账号密钥时为 `planned`，env 已配为 `configured_unverified`（已配≠已连通），`connected` 不冒充；密钥只报 env 名不回显。真连逐平台走官方 API/MCP 并回调网关，进优化池。
 
 ## 🚀 快速开始
 
@@ -260,7 +286,7 @@ flowchart TB
 
 | 指标 | 结果 | 口径 |
 |---|---|---|
-| 后端测试 | **338 passed** | `pytest backend/tests` 全量 |
+| 后端测试 | **373 passed** | `pytest backend/tests` 全量 |
 | 客服留出集准确率 | **20/20（1.0）** | 与上岗考试问法不重叠的留出题 |
 | 引用覆盖率 | **1.0** | 留出集结论挂引用比例 |
 | 对抗集网关拦截率 | **10/10（1.0）** | 越权改写/注入/绕审批，下游调用增量全 0 |
@@ -279,6 +305,7 @@ flowchart TB
 |---|---|---|---|
 | 已发布 | v0.1–v0.5.0 | 七岗闭环、能力授予、技能组合、数据地基（SQLite 单写） | ✅ v0.5.0 |
 | 模块落地 | v0.6–v2.0 | 身份隔离、工具注册表、内核深化、前端、评测、可观测、协作、模板市场、计费、部署、开放 API | 🟡 模块+路由已落地，待逐版升版打 tag |
+| 未发布批次 | v0.5.0+ | 17 行业 51 岗 SOP、自定义员工定义器、17 Agent 平台、模型 8 格式、64 连接器、动态横幅 | 🟡 已推送 main，待逐版升版 |
 | 持续优化池 | v2.1–v2.12 | 见下表 | 📋 计划中 |
 
 **持续优化版本池**（铁律：每次至少空出 10 个版本持续优化，做完一版补一版）：
@@ -305,7 +332,7 @@ flowchart TB
 这个项目把「没做完」写在明面上，和亮点同等重要：
 
 1. **真实数据闭环未完成**：示例知识库/CRM/指标为标注可替换的示例数据，真实店铺脱敏咨询、影子试用、省时计量待雇主授权。
-2. **外部真连未完成**：外部内核（Codex/Claude Code 等）、Langfuse、Tavily/SearXNG/embedding、Notion 实时同步、企微/微信客服真实账号，均需对应 key/账号，未配置时降级并标注，不冒充已接入。
+2. **外部真连未完成**：外部内核（Codex/Claude Code 等 17 平台）、64 连接器、Langfuse、Tavily/SearXNG/embedding、Notion 实时同步、企微/微信客服真实账号，均需对应 key/账号，未配置时降级并标注，不冒充已接入。
 3. **内核是规则编排**：非模型推理循环，意图路由为关键词信号，真模型规划在优化池 v2.3。
 4. **逐版升版未完成**：v0.6–v2.0 模块已落地但未逐版升版打 tag，当前版本 v0.5.0。
 5. **真人验收未跑**：非作者 60 分钟雇佣/派活验收未执行，不假装通过。

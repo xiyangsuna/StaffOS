@@ -164,13 +164,15 @@ class ToolRegistry:
     def validate_call(self, name: str, args: Mapping[str, Any] | None = None,
                       *, grant_tools: Iterable[str],
                       skill_declared: Iterable[str] | None = None,
-                      approval_mode: str = "per_item") -> CallDecision:
-        if name in NEVER_GRANTED:
-            return CallDecision(False, f"{name} 在永不授权清单，系统级拒绝")
+                      approval_mode: str = "per_item",
+                      enabled_high_risk: Iterable[str] = ()) -> CallDecision:
+        # 高风险开关由雇主开启的工具放行到后续授予校验；默认空集=旧语义全拒
+        if name in NEVER_GRANTED and name not in set(enabled_high_risk):
+            return CallDecision(False, f"{name} 在高风险清单且雇主开关未开启，系统级拒绝")
         spec = self.get(name)
         if spec is None:
             return CallDecision(False, f"工具未注册：{name}")
-        if not spec.grantable:
+        if not spec.grantable and name not in set(enabled_high_risk):
             return CallDecision(False, f"工具不可授予：{name}")
         if name not in set(grant_tools):
             return CallDecision(False, f"员工未被授予工具：{name}")

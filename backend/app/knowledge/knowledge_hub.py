@@ -7,7 +7,9 @@
 - 无 key/无自托管实例时降级到公开源 DuckDuckGo Instant Answer +
   Wikipedia OpenSearch（免 key），结果如实标 degraded，不冒充全网搜索。
 - 向量检索走 OpenAI 兼容 embeddings 接口（与 llm.py 同口径 env 配置）；
-  未配置时词法检索（分词 TF + 标题加权），status 如实标 lexical_fallback，
+  检索默认双路融合（优化池 v2.1）：词法（分词 TF + 标题加权）与向量
+  各出排名，RRF 按名次融合（词法分与余弦分量纲不可比，只融名次）；
+  未配置 embeddings 时降级词法，status 如实标 lexical_fallback，
   不假装向量已接通。
 - Notion 对接为「Notion 式导入接口」：接受 Notion API 的 page/block
   结构载荷落库检索；实时同步需 NOTION_API_KEY + integration 授权，
@@ -29,7 +31,6 @@ import hashlib
 import html
 import ipaddress
 import json
-import math
 import os
 import re
 import socket
@@ -42,6 +43,12 @@ from urllib.parse import urlparse
 import httpx
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
+
+from app.knowledge.retrieval import RRF_K_DEFAULT, rrf_fuse  # noqa: F401
+from app.knowledge.retrieval import cosine as _cosine
+from app.knowledge.retrieval import lexical_score as _lexical_score
+from app.knowledge.retrieval import ranked as _ranked
+from app.knowledge.retrieval import tokens as _tokens
 
 router = APIRouter(prefix="/api/knowledge", tags=["knowledge-hub"])
 _lock = threading.Lock()
@@ -78,26 +85,6 @@ def chunk_text(text: str) -> list[str]:
     return out
 
 
-def _tokens(text: str) -> list[str]:
-    text = text.lower()
-    words = re.findall(r"[a-z0-9]+", text)
-    cjk = re.findall(r"[\u4e00-\u9fff]", text)
-    grams = ["".join(cjk[i:i + 2]) for i in range(len(cjk) - 1)]
-    return words + cjk + grams
-
-
-def _lexical_score(query_tokens: list[str], title: str, body: str) -> float:
-    if not query_tokens:
-        return 0.0
-    body_tokens, title_tokens = _tokens(body), set(_tokens(title))
-    tf: dict[str, int] = {}
-    for t in body_tokens:
-        tf[t] = tf.get(t, 0) + 1
-    score = sum(1 + math.log(tf[t]) for t in set(query_tokens) if t in tf)
-    score += 2.0 * sum(1 for t in set(query_tokens) if t in title_tokens)
-    return round(score, 4)
-
-
 # ---------------------------------------------------------------- 向量适配
 def embedding_config() -> dict[str, Any]:
     base = os.getenv("STAFFOS_EMBEDDING_BASE_URL", "").strip()
@@ -123,13 +110,6 @@ def embed_texts(texts: list[str]) -> list[list[float]] | None:
         return [row["embedding"] for row in sorted(data, key=lambda d: d["index"])]
     except Exception:
         return None
-
-
-def _cosine(a: list[float], b: list[float]) -> float:
-    dot = sum(x * y for x, y in zip(a, b))
-    na = math.sqrt(sum(x * x for x in a)) or 1.0
-    nb = math.sqrt(sum(y * y for y in b)) or 1.0
-    return dot / (na * nb)
 
 
 # ---------------------------------------------------------------- HTTP 薄层（可注入测试）
@@ -565,35 +545,82 @@ class SearchReq(BaseModel):
     employer_id: str = "default"
     top: int = Field(default=5, ge=1, le=20)
     include_web: bool = False
+    # auto=双路齐备走 RRF 融合、缺向量诚实降级；lexical 强制单路省成本
+    retrieval: str = Field(default="auto",
+                           pattern="^(auto|hybrid|lexical|vector)$")
+    lexical_weight: float = Field(default=1.0, ge=0, le=10)
+    vector_weight: float = Field(default=1.0, ge=0, le=10)
+    rrf_k: int = Field(default=RRF_K_DEFAULT, ge=1, le=1000)
 
 
 @router.post("/search")
 def search(req: SearchReq) -> dict[str, Any]:
     if not req.query.strip():
         raise HTTPException(400, "query 不能为空")
+    if req.lexical_weight == 0 and req.vector_weight == 0:
+        raise HTTPException(400, "lexical_weight 与 vector_weight 不能同时为 0")
     hub = _store()
     chunks = [c for c in hub["chunks"] if c["employer_id"] == req.employer_id]
-    qvec = embed_texts([req.query]) if any(c.get("vector") for c in chunks) else None
-    mode = "vector" if qvec else "lexical_fallback"
+    by_id = {c["id"]: c for c in chunks}
+
+    # 词法路：专名/编号精确命中强；向量路：同义改写召回强。两路独立打分。
     qtokens = _tokens(req.query)
+    lexical = {c["id"]: s for c in chunks
+               if (s := _lexical_score(qtokens, c["title"], c["body"])) > 0}
+    want_vector = req.retrieval != "lexical" and req.vector_weight > 0
+    qvec = (embed_texts([req.query])
+            if want_vector and any(c.get("vector") for c in chunks) else None)
+    vector = ({c["id"]: round(_cosine(qvec[0], c["vector"]), 4)
+               for c in chunks if c.get("vector")}
+              if qvec else {})
+    vector = {cid: s for cid, s in vector.items() if s > 0}
+
+    lexical_ranking = (_ranked(lexical)
+                       if req.retrieval != "vector" and req.lexical_weight > 0
+                       else [])
+    vector_ranking = _ranked(vector) if req.vector_weight > 0 else []
+    fused = rrf_fuse([lexical_ranking, vector_ranking],
+                     [req.lexical_weight, req.vector_weight], req.rrf_k)
+    lexical_rank = {cid: i + 1 for i, cid in enumerate(lexical_ranking)}
+    vector_rank = {cid: i + 1 for i, cid in enumerate(vector_ranking)}
+
+    degraded = False
+    if lexical_ranking and vector_ranking:
+        mode, note = "hybrid_rrf", "词法+向量双路 RRF 融合（只融名次）"
+    elif vector_ranking:
+        mode, note = "vector", "向量检索（词法无命中）"
+    elif req.retrieval == "lexical" or req.vector_weight == 0:
+        mode, note = "lexical", "词法单路（调用方指定，不调 embeddings）"
+    else:
+        mode = "lexical_fallback"
+        degraded = req.retrieval in ("hybrid", "vector")
+        note = ("词法检索降级：未配置 embeddings 或查询向量失败，不冒充双路检索"
+                if degraded else
+                "词法检索降级：未配置 embeddings，不冒充向量检索")
+
     scored = []
-    for c in chunks:
-        if qvec and c.get("vector"):
-            score = round(_cosine(qvec[0], c["vector"]), 4)
-        else:
-            score = _lexical_score(qtokens, c["title"], c["body"])
-        if score > 0:
-            scored.append({"chunk_id": c["id"], "source_id": c["source_id"],
-                           "title": c["title"], "body": c["body"],
-                           "origin": c["origin"], "score": score,
-                           "citation": {"id": c["id"], "title": c["title"]}})
-    scored.sort(key=lambda r: -r["score"])
+    for cid, score in sorted(fused.items(), key=lambda kv: (-kv[1], kv[0])):
+        c = by_id[cid]
+        matched = (["lexical"] if cid in lexical_rank else []) + \
+                  (["vector"] if cid in vector_rank else [])
+        scored.append({
+            "chunk_id": cid, "source_id": c["source_id"],
+            "title": c["title"], "body": c["body"], "origin": c["origin"],
+            "score": round(score, 6), "matched_by": matched,
+            "lexical_score": lexical.get(cid),
+            "lexical_rank": lexical_rank.get(cid),
+            "vector_score": vector.get(cid),
+            "vector_rank": vector_rank.get(cid),
+            "citation": {"id": cid, "title": c["title"]}})
     out: dict[str, Any] = {
-        "query": req.query, "mode": mode,
+        "query": req.query, "mode": mode, "degraded": degraded,
         "status": "verified" if scored else "partial",
-        "results": scored[:req.top],
-        "note": ("向量检索" if mode == "vector"
-                 else "词法检索降级：未配置 embeddings，不冒充向量检索")}
+        "results": scored[:req.top], "note": note,
+        "fusion": {"strategy": "rrf", "k": req.rrf_k,
+                   "lexical_weight": req.lexical_weight,
+                   "vector_weight": req.vector_weight,
+                   "lexical_candidates": len(lexical_ranking),
+                   "vector_candidates": len(vector_ranking)}}
     if req.include_web:
         out["web"] = web_search(req.query, req.top)
     return out
@@ -608,9 +635,15 @@ def status() -> dict[str, Any]:
                       "chunks": len(hub["chunks"]),
                       "vectorized_chunks": sum(1 for c in hub["chunks"]
                                                if c.get("vector"))},
-        "embedding": {**emb, "mode": "vector" if emb["configured"]
+        "embedding": {**emb, "mode": "hybrid_rrf" if emb["configured"]
                       else "lexical_fallback",
-                      "note": "配置 STAFFOS_EMBEDDING_BASE_URL/MODEL 后启用向量"},
+                      "note": "配置 STAFFOS_EMBEDDING_BASE_URL/MODEL 后启用向量路"},
+        "retrieval": {"strategy": "hybrid_rrf", "rrf_k": RRF_K_DEFAULT,
+                      "lexical": "分词 TF + 标题加权（恒可用）",
+                      "vector": ("embeddings 已配置（未实连验证）"
+                                 if emb["configured"]
+                                 else "未配置，降级词法单路并标注"),
+                      "note": "双路各出排名、RRF 只融名次；retrieval=lexical 可强制单路"},
         "web_search": {
             "tavily": {"configured": bool(os.getenv("TAVILY_API_KEY")),
                        "note": "TAVILY_API_KEY"},
