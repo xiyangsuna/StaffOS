@@ -13,6 +13,11 @@ ROLES = [("customer_service", "客服员工"), ("finance_assistant", "财务助�
          ("operations_assistant", "运营助理")]
 
 
+def _fake_qoder_bin(monkeypatch):
+    # CI 无 qodercli：指向现存可执行文件，只验规划逻辑不依赖本机安装
+    monkeypatch.setenv("STAFFOS_QODER_BIN", sys.executable)
+
+
 def _fake_runner(stdout, returncode=0):
     def run(cmd, **kw):
         run.cmd = cmd
@@ -21,6 +26,7 @@ def _fake_runner(stdout, returncode=0):
 
 
 def test_qoder_success_adopted(monkeypatch):
+    _fake_qoder_bin(monkeypatch)
     monkeypatch.setenv("QODER_PERSONAL_ACCESS_TOKEN", "test-pat-not-real")
     envelope = json.dumps({"type": "result", "result": json.dumps({
         "mode": "multi", "subtasks": [
@@ -36,6 +42,7 @@ def test_qoder_success_adopted(monkeypatch):
 
 
 def test_qoder_invalid_plan_rejected(monkeypatch):
+    _fake_qoder_bin(monkeypatch)
     monkeypatch.setenv("QODER_PERSONAL_ACCESS_TOKEN", "test-pat-not-real")
     bad = json.dumps({"result": json.dumps({"mode": "single", "subtasks": [
         {"template_id": "hacker_role", "instruction": "x"}]})})
@@ -44,6 +51,7 @@ def test_qoder_invalid_plan_rejected(monkeypatch):
 
 
 def test_no_auth_fast_fallback_label(monkeypatch):
+    _fake_qoder_bin(monkeypatch)
     monkeypatch.delenv("QODER_PERSONAL_ACCESS_TOKEN", raising=False)
     monkeypatch.delenv("STAFFOS_CHIEF_PLANNER", raising=False)
     plan = c.post("/api/chief/plan", json={"message": "退货政策是什么"}).json()
@@ -58,6 +66,7 @@ def test_explicit_rule_not_degraded():
 
 
 def test_planners_registry_honest(monkeypatch):
+    _fake_qoder_bin(monkeypatch)
     monkeypatch.setenv("QODER_PERSONAL_ACCESS_TOKEN", "test-pat-not-real")
     body = c.get("/api/chief/planners").json()
     by_id = {p["id"]: p for p in body["planners"]}

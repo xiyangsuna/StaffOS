@@ -142,3 +142,5 @@
 - 2026-12-28 v0.9.0 升版+前端消费 runs 接口：31 passed，build 通过，未推送。
 
 - 2026-12-28 · README 评测 100/100 同步+全量测试：对抗拦截 10/10→100/100（README+github-about），测试数 433→436（README/github-about/versions/roadmap）；全量首跑 435 passed/1 failed（runs_list 隔离，同期固定雇主 id 污染修复中），复跑全量 436 passed/1 warning/229.87s。未推送。
+
+- 2026-12-28 · CI 修复 test_chief_cli_planner：根因 CI 无 qodercli 二进制，4 测试依赖本机 ~/.local/bin/qodercli（本地过、CI 挂）。改法测试内 STAFFOS_QODER_BIN 指向 sys.executable 只验规划逻辑，生产代码不变。CI 模拟（HOME 无 qodercli）5 passed，本机相关 10 passed。未推送。
