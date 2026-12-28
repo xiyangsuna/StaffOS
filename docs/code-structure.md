@@ -60,6 +60,7 @@ backend/app/
 ├── collab/            # 协作与市场
 │   ├── chief.py           总收口 Agent
 │   ├── chief_planner.py   总收口计划 CLI 接入（Qoder 优先/规则降级）
+│   ├── chief_thinking.py  总收口思考过程事件（流式/回放）
 │   ├── collaboration.py   多员工结构化交接
 │   ├── device_scheduler.py 多设备调度
 │   ├── template_market.py 模板市场

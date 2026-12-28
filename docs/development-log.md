@@ -121,3 +121,5 @@
 - 2026-12-28 逐版升版 v0.7.0（并行A）：VERSION 0.6.0→0.7.0，依据工具注册表落地（ToolSpec 绑实现/schema/成本/风险/读写分级、validate_grant 未注册不可授予、intersect 求交、validate_call 调用前校验只校验不执行、13 内置种子同名同价、7 高风险 grantable=False+雇主开关语义、/api/ext/tools 接线+网关主链路调用）；CHANGELOG 发布段、v0.7.0 版本文档、versions 索引、roadmap、README 版本徽章/路线表/诚实边界、github-about 同步。本批最小测试 test_tool_registry+test_capability_switches 11 passed；全量 373 passed 为同日 v0.6.0 门禁证据，本批未重跑全量，推送门禁须复跑；标签 v0.7.0 待推送批次，未发布能力不冒充。未推送。
 
 - 2026-12-28 前端入口统一（OpenSpec `staffos-frontend-unified-entry`，CLI 不在 PATH 未 validate）：为什么——双入口（5173 新 React / 8801 旧单页）让雇主打开 8801 以为新版实为旧页。做法——`platform/frontend_serving.py` 8801 同源托管 dist（SPA 回退/assets/根文件/no-cache/穿越防护/api 不吞），未构建 503 诚实页不回退旧页；Docker 多阶段构建前端；旧页退役说明、5173 纯开发。实测 test_frontend_serving 6 + code_structure 合跑 7 passed，本地 build+uvicorn 同源冒烟通过；本机无 Docker，镜像待 CI 验证。未推送。
+
+- 2026-12-28 · 总收口思考流式（并行B，OpenSpec `staffos-chief-thinking-events`）：为什么——雇主要求思考过程展示，Qoder 规划 30s 同步等待违反最大静默≤6s。做法——chief_thinking 纯函数构建七阶段思考事件落盘，plan/stream SSE 线程执行 make_plan+2s heartbeat，plans/runs thinking 回放，dispatch/reflection 进 run events；只展示编排决策依据不冒充 CoT。实测新增 5 测试，相关 19 passed。边界：前端思考时间线渲染待前端批次。未推送。

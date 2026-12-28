@@ -4,6 +4,7 @@
 
 ## 未发布
 
+- 2026-12-28 · 总收口思考过程流式展示（并行B，OpenSpec `staffos-chief-thinking-events`，openspec CLI 不在 PATH 未能 validate）：依据雇主「思考过程要展示出来」与 Agent UX 最大静默≤6s（Qoder 规划约 30s 同步接口无声卡死）。新增 `collab/chief_thinking.py`+shim 结构化思考事件（意图/风险/规划器/拆解/选人/预算/契约/派活/反思，含依据与来源）；`POST /api/chief/plan/stream` SSE 先发意图/风险、等待期 2s heartbeat、后发拆解等思考+plan+done；thinking_events 随计划落盘，`GET /api/chief/plans/{id}/thinking` 与 `runs/{id}/thinking` 回放，dispatch 思考进 run events。诚实边界：编排思考轨迹非模型原始思维链。新增 test_chief_thinking 5 测试，相关模块（thinking/chief/recovery_sse/cli_planner）19 passed。未推送。
 - 2026-12-28 · 前端入口统一（OpenSpec `staffos-frontend-unified-entry`，openspec CLI 不在 PATH 未能 validate）：依据雇主「为什么有两个前端入口」——8801 此前托管旧单页、5173 才是新 React。新增 `platform/frontend_serving.py`+shim，后端 8801 同源托管 `frontend-app/dist` 为唯一正式入口（SPA 深链回退、/assets 与 manifest/sw/图标直达、index/sw/manifest no-cache、未知 /api|/v2 JSON 404 不被回退吞、目录穿越防护）；dist 未构建时 503 诚实页写明构建命令、API 不受影响，绝不回退旧页；`STAFFOS_FRONTEND_DIST` 可覆盖产物目录。Dockerfile 改多阶段构建（node:22 `npm ci`+build → python 镜像只拷 dist，不含 node_modules 与旧 frontend/），`docker compose up --build` 后开 8801 即新版；本机无 Docker，镜像构建待 CI Docker workflow 验证。旧 `frontend/index.html` 退役（frontend/README.md 说明+文件头注释，保留仅历史参考），5173 定位纯开发入口。新增 test_frontend_serving 6 测试，与 code_structure 合跑 7 passed；本地实测 npm build 后 uvicorn 同源 / 200 React 壳、asset 200、SPA 200、/api/nope 404、health 正常。未推送。
 
 - 2026-12-28 · 前端首屏填满：按 docs/frontend-interaction.html 总收口首屏补 KPI 台账（在岗/待审批/已交付/完成率，真实 /api/tasks+员工数据，无样本不编造）、计划卡流程预览+待审批预览双栏、员工卡（前6名真实名册）+绩效速览双栏，移动端单列堆叠；构建通过 JS 278.36 kB/gzip 84.15、CSS 24.62 kB/gzip 5.61。未推送。
