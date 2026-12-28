@@ -29,7 +29,8 @@ backend/app/
 │   ├── identity.py        身份/团队/授予
 │   ├── approvals.py       审批版本绑定
 │   ├── billing_engine.py  计费引擎（无真实支付）
-│   └── extensibility.py   七类插件注册表/审核红线
+│   ├── extensibility.py   七类插件注册表/审核红线
+│   └── capability_switches.py 高风险能力授权开关（默认关/二次确认/审计）
 ├── platform/          # 平台地基
 │   ├── store.py           SQLite 单写/迁移/回滚
 │   ├── persistence_ext.py Key/审核/信任持久化

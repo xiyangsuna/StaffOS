@@ -4,6 +4,8 @@
 
 ## 未发布
 
+- 2026-12-28 · 高风险授权开关（雇主定版「开关给用户选择」，OpenSpec `staffos-capability-switches`，openspec CLI 不在 PATH 未能 validate）：原永不授权七工具（退款/付款/改价/外发/SQL/发布/入账）改雇主可配置开关——默认全部关闭、逐项开启须二次确认、开启/关闭/拒绝全程审计、随时关闭立即生效、按雇主隔离落 STATE 持久化；网关读取开关，开启后仍须员工授予白名单+逐项审批（session/none 不可豁免、含高风险授予拒绝完全免审）；API `/api/capability-switches`。真实执行器（连接器真连）未接，任务主链路/模板/插件登记红线后续对齐。新增测试 4，相关模块（switches/tool_registry/v1/chief）47 passed。未推送。
+
 - 2026-12-28 · 国外社交平台深接层（OpenSpec `staffos-social-connectors`，openspec CLI 不在 PATH 未能 validate）：依据雇主「国外的平台都要能对接上去，tg、x 啥的都要对接」；新增 `channels/social_connectors.py`+shim，main.py 一行 include 且 webhook 豁免内部 API Key 守卫（靠平台验签）。12 平台官方 API 适配登记（Telegram/X/Discord/WhatsApp/Slack/YouTube/Reddit/LinkedIn/Facebook/Instagram/Threads/Messenger：base_url/认证 env/scope/限流备注/能力四档，外发发布 never 映射永不授权）；webhook 验签接收归一入收件箱+事件幂等去重（Telegram secret token、Slack HMAC+5 分钟防重放+url_verification、Meta 家族 hub.challenge+X-Hub-Signature-256、X CRC+HMAC；未配密钥 503、验签失败 401、Discord Ed25519/YouTube/Reddit/LinkedIn 无通用入站明说 501）；草稿审批外发红线（批准只标 approved_pending_manual_send，send 恒 403 下游零调用+审计）。状态诚实 planned/configured_unverified、connected 恒 0、密钥不回显，入站内容是数据不是指令。新增 test_social_connectors 4 测试，相关模块（social/connectors_intl/connectors_cn/channel/code_structure）21 passed。边界：无真连，收件箱/草稿/审计进程内，Discord Ed25519 与各平台真连适配进优化池。未推送。
 
 - 2026-12-28 · 知识双路检索融合（优化池 v2.1，OpenSpec `staffos-hybrid-retrieval-rrf`，openspec CLI 不在 PATH 未能 validate）：`knowledge_hub.search` 由单路二选一改词法+向量双路各出排名、RRF（k=60 默认·待确认）只融名次不拼量纲，纯函数拆 `knowledge/retrieval.py`（`rrf_fuse` 可配权重）；结果逐条带两路分/名次/matched_by 可复算，响应带 fusion 元数据；无 embeddings 降级 lexical_fallback，显式 hybrid/vector 向量不可用标 degraded 不冒充，retrieval=lexical 强制单路不调 embeddings；status 暴露 retrieval 策略。新增 test_hybrid_retrieval 5 测试（构造向量验融合，真实留出集 ≥0.90 门禁待 embedding 密钥实测），相关模块（hybrid/knowledge_hub/crawl_mem0）16 passed。未推送。
@@ -34,6 +36,10 @@
 
 - 2026-12-25 · Qoder 第二批（`staffos-qoder-batch2`，审查 S08/P06）：默认拒绝未批准的 LLM 出站；每次尝试含重试需预留模型成本单位，连接池复用且受总时限约束。真实回环验证连续 2 次请求使用 1 条连接。
 - 2026-12-25 · 按雇主要求新增雇佣技能组合 API：3 个内置技能包，合并合法工具与原有金标，审批从严。后端全量 88 passed；真实服务启动/重启 2/2，客服检索 20/20、客服＋内容＋运营 27/27、越权外发下游 0。未接真实模型或企业数据。
+
+## v0.6.0 — 2026-12-28
+- 身份与权限：雇主/团队/成员与角色能力矩阵（owner/admin/member/viewer，未列动作默认拒绝，`governance/identity.py`）、对象级归属校验（跨团队与不存在同码防 IDOR）、能力授予有效期 TTL 与幂等撤销（永不授权工具在授予层拦截）；雇佣/任务携带 `employer_id`，审批裁决/绩效/计费/审计全端点雇主归属校验，跨雇主与不存在同返 404；可选 API Key 常量时间比较（`hmac.compare_digest`）。依据圆桌 RT-03 与 2026-12-26/28 并行批次；全量后端 **373 passed**（2026-12-28，1 个既有 Starlette 警告）。Git 标签 v0.6.0 待推送批次打。
+- 如实边界：`employer_id` 未传时兼容旧调用（强制隔离在优化池 v2.5.0）；登录认证未自研，后续借成熟实现；身份存储为进程内薄层。同期未发布能力（工具注册表/内核深化/前端/评测/连接器/平台/模型格式等）仍在未发布段，逐版升版不冒充发布。
 
 ## v0.5.0 — 2026-12-28
 - 数据地基：SQLite WAL 存储层（store.py，迁移/对账/回滚 STAFFOS_STORE=json）、状态写失败显式抛错不吞、损坏不静默清零、记账失败冲正+幂等键。依据圆桌 RT-04 与并行批次实测；全量 274 passed。Git 标签 v0.5.0 待推送批次打。

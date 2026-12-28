@@ -32,7 +32,7 @@ StaffOS：企业像招人一样雇 AI 员工的数字员工平台。每个数字
 ## 5. 产品红线（不可违反）
 
 - **能力授予网关是唯一工具入口**：模型/执行器只能提议动作，`gateway_call` 校验白名单、数据范围、写分档、预算后才执行；默认拒绝，越权零下游调用并留审计。
-- **永不授权**：`refund_execute`、`payment_execute`、`price_change`、`external_send`、`sql_execute`、`publish_execute`、`post_payment`。新增动钱/外发类工具必须先进 `NEVER_GRANTED` 并写规格。
+- **高风险能力开关（2026-12-28 雇主定版，取代永不授权）**：`refund_execute`、`payment_execute`、`price_change`、`external_send`、`sql_execute`、`publish_execute`、`post_payment` 默认全部关闭，由雇主逐项选择开启；开启须二次确认+审计、可随时关闭立即生效；开启后仍须员工授予白名单+逐项审批（session/none/信任阶梯不可豁免）。新增动钱/外发类工具必须先进 `NEVER_GRANTED`（高风险清单）并写规格。
 - **零 mock、真证据**：产品路径不放假数据冒充能力；示例数据必须标注「示例，可整体替换」。结论挂引用来源；无依据走 partial 转人工，不编造。
 - **终态只有 verified / partial**，不出现「证据不足」死胡同；失败先自动修复，穷尽才降级+缺口清单。
 - **审批绑定内容**：草稿改动后重新审批；审批记录 decided_by 与时间。
@@ -105,7 +105,7 @@ make test && make run                                          # 快捷方式
 3. 文档实时更新：`docs/technical-design.md` 写为什么设计与改进点，过期数字视为缺陷，README/蓝图/prep/demo 同轮同步。
 4. 开发留痕：每批在 `docs/development-log.md` 追加一条（时间/谁/依据/为什么/范围/实测数字/提交），只追加不改写；CHANGELOG 同轮更新。
 5. 优化有依据：每个优化点说明问题证据、为什么这么优化、收益、风险、回滚，落 `docs/optimization-explained.md` 并记入开发日志。
-6. 零 mock、引用挂载、partial 不编造；动钱/外发/发布/付款/自由 SQL 永不授权。
+6. 零 mock、引用挂载、partial 不编造；动钱/外发/发布/付款/自由 SQL 属高风险开关（默认关、雇主逐项开启、二次确认+审计+逐项审批）。
 7. 最小变更最小测试：改哪测哪 + 冒烟，全量只在批次门禁或核心共享变更，报告写明测试范围与原因。
 8. 前端精品、白底默认、成熟组件思路，先给雇主看再集成/推送。
 
@@ -129,7 +129,7 @@ make test && make run                                          # 快捷方式
 25. 复盘机制：每期结束写一页复盘（做对/做错/下期改），沉淀进 development-log。
 - 严格版本化：SemVer，唯一版本源 VERSION 文件，health/README/CHANGELOG 一致；每版必备 CHANGELOG（依据+数字）、开发日志、测试全绿、Git 标签；计划见 docs/roadmap.md，规范见 docs/versioning.md。
 - 版本拆细：每版一份 docs/versions/vX.Y.Z.md（状态/做什么/为什么/门禁/证据/回滚），索引 docs/versions/README.md 为进度总览，状态变化同轮更新。
-- 员工自由组合：员工=岗位模板+技能包+工具授予+数据范围+预算+审批；组合后重跑合并金标考试，永不授权任何组合不可授予，技能冲突取更严审批。岗位目录见 docs/employee-catalog.md。
+- 员工自由组合：员工=岗位模板+技能包+工具授予+数据范围+预算+审批；组合后重跑合并金标考试，高风险能力须雇主开关开启才可授予，技能冲突取更严审批。岗位目录见 docs/employee-catalog.md。
 - 频繁推送小步提交：每个可独立验收的模块/文档批次立即推送，一个提交一件事，提交信息写清依据；禁止攒大批，方便回滚与二分定位。推送后回读 SHA 验证。
 - GitHub 简介实时更新：仓库 About 描述、Topics、README 展示页与代码同轮同步，版本/能力/实测数字变化时立即更新，不留过期简介。
 ## 圆桌会议评审（2026-12-26 sang 定版）

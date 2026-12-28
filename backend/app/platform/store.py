@@ -7,6 +7,8 @@
   未知字段进 extra_json，迁移与回滚都不丢数据。
 - JSON 迁移单事务 + 计数校验；损坏报错保留现场，禁止静默清零（审查 S05）。
 - STAFFOS_STORE=json 回滚开关：open_store 按环境变量选 JsonStore/SQLite Store。
+- v2.4 增量写：content_hash 比对 DB 现值，只 upsert 变化行/删移除行（audit 按
+  seq、ledger 按公共前缀），语义仍为全量快照单事务；stats 供写放大观测。
 """
 from __future__ import annotations
 
@@ -31,7 +33,8 @@ CREATE TABLE IF NOT EXISTS employees(
   id TEXT PRIMARY KEY, name TEXT NOT NULL, template_id TEXT NOT NULL,
   template_name TEXT NOT NULL, status TEXT NOT NULL, version TEXT NOT NULL,
   created_at REAL NOT NULL, grant_json TEXT NOT NULL, exam_json TEXT,
-  badcases_json TEXT, version_history_json TEXT, extra_json TEXT NOT NULL DEFAULT '{}');
+  badcases_json TEXT, version_history_json TEXT, extra_json TEXT NOT NULL DEFAULT '{}',
+  content_hash TEXT);
 CREATE INDEX IF NOT EXISTS idx_employees_status ON employees(status);
 CREATE TABLE IF NOT EXISTS tasks(
   id TEXT PRIMARY KEY, employee TEXT NOT NULL REFERENCES employees(id),
@@ -39,23 +42,23 @@ CREATE TABLE IF NOT EXISTS tasks(
   citations_json TEXT NOT NULL, confidence TEXT NOT NULL, escalated INTEGER NOT NULL,
   events_json TEXT NOT NULL, status TEXT NOT NULL, created_at REAL NOT NULL,
   approval_id TEXT, approval_version INTEGER, human_edited INTEGER NOT NULL DEFAULT 0,
-  extra_json TEXT NOT NULL DEFAULT '{}');
+  extra_json TEXT NOT NULL DEFAULT '{}', content_hash TEXT);
 CREATE INDEX IF NOT EXISTS idx_tasks_employee ON tasks(employee, created_at);
 CREATE INDEX IF NOT EXISTS idx_tasks_status ON tasks(status);
 CREATE TABLE IF NOT EXISTS approvals(
   id TEXT PRIMARY KEY, task TEXT NOT NULL REFERENCES tasks(id),
   status TEXT NOT NULL, draft TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1,
   action TEXT NOT NULL DEFAULT 'deliver_in_workbench', content_digest TEXT,
-  decided_by TEXT, decided_at REAL, extra_json TEXT NOT NULL DEFAULT '{}');
+  decided_by TEXT, decided_at REAL, extra_json TEXT NOT NULL DEFAULT '{}', content_hash TEXT);
 CREATE INDEX IF NOT EXISTS idx_approvals_task ON approvals(task);
 CREATE TABLE IF NOT EXISTS audit(
   seq INTEGER PRIMARY KEY, ts REAL NOT NULL, event TEXT NOT NULL,
-  employee TEXT, payload_json TEXT NOT NULL);
+  employee TEXT, payload_json TEXT NOT NULL, content_hash TEXT);
 CREATE INDEX IF NOT EXISTS idx_audit_employee ON audit(employee, seq);
 CREATE TABLE IF NOT EXISTS ledger(
   id INTEGER PRIMARY KEY AUTOINCREMENT, employee TEXT NOT NULL,
   tool TEXT NOT NULL, credits INTEGER NOT NULL, ts REAL NOT NULL, day TEXT,
-  extra_json TEXT NOT NULL DEFAULT '{}');
+  extra_json TEXT NOT NULL DEFAULT '{}', content_hash TEXT);
 CREATE INDEX IF NOT EXISTS idx_ledger_employee_day ON ledger(employee, day);
 """
 
@@ -69,6 +72,23 @@ _APPR_KEYS = ("id", "task", "status", "draft", "version", "action",
 _LEDGER_KEYS = ("employee", "tool", "credits", "ts", "day")
 _STATE_KEYS = ("employees", "tasks", "approvals", "audit", "ledger",
                "downstream_calls", "seq")
+_EMP_COLS = ("id", "name", "template_id", "template_name", "status", "version",
+             "created_at", "grant_json", "exam_json", "badcases_json",
+             "version_history_json", "extra_json")
+_TASK_COLS = ("id", "employee", "message", "draft", "draft_source", "citations_json",
+              "confidence", "escalated", "events_json", "status", "created_at",
+              "approval_id", "approval_version", "human_edited", "extra_json")
+_APPR_COLS = ("id", "task", "status", "draft", "version", "action",
+              "content_digest", "decided_by", "decided_at", "extra_json")
+_AUDIT_COLS = ("seq", "ts", "event", "employee", "payload_json")
+_LEDGER_COLS = ("employee", "tool", "credits", "ts", "day", "extra_json")
+_HASH_TABLES = ("employees", "tasks", "approvals", "audit", "ledger")
+
+
+def _row_hash(row: tuple) -> str:
+    # 行元组规范 JSON 哈希：比对 DB 现值决定是否写，避免进程缓存过期漏写。
+    return hashlib.sha256(json.dumps(
+        list(row), ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()
 
 
 class StoreError(RuntimeError):
@@ -131,6 +151,7 @@ class Store:
         self.db_path = Path(db_path)
         self.json_path = Path(json_path) if json_path else self.db_path.parent / "state.json"
         self.migration_warning: str | None = None
+        self.last_save_stats: dict[str, int] | None = None
         self._lock = threading.RLock()
         self._depth = 0
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
@@ -314,66 +335,181 @@ class Store:
             state.update(json.loads(meta["extra_state_json"]))
         return state
 
-    def save_state(self, state: dict[str, Any]) -> None:
-        """单事务全量 upsert（过渡实现：先正确，增量写为第二步）。"""
+    # ---------------------------------------------------------------- 行构建
+    @staticmethod
+    def _employee_row(emp: dict) -> tuple:
+        return (emp["id"], emp.get("name") or "", emp.get("template_id") or "",
+                emp.get("template_name") or "", emp.get("status") or "",
+                emp.get("version") or "", float(emp.get("created_at") or 0),
+                _dumps(emp.get("grant") or {}),
+                _dumps(emp["exam"]) if emp.get("exam") is not None else None,
+                _dumps(emp["badcases"]) if emp.get("badcases") is not None else None,
+                _dumps(emp["version_history"]) if emp.get("version_history") is not None else None,
+                _pack_extra(emp, _EMP_KEYS))
+
+    @staticmethod
+    def _task_row(task: dict) -> tuple:
+        return (task["id"], task["employee"], task.get("message") or "",
+                task.get("draft") or "", task.get("draft_source"),
+                _dumps(task.get("citations") or []), task.get("confidence") or "partial",
+                1 if task.get("escalated") else 0, _dumps(task.get("events") or []),
+                task.get("status") or "", float(task.get("created_at") or 0),
+                task.get("approval_id"), task.get("approval_version"),
+                1 if task.get("human_edited") else 0, _pack_extra(task, _TASK_KEYS))
+
+    @staticmethod
+    def _approval_row(state: dict, appr: dict) -> tuple:
+        version = int(appr.get("version") or 1)  # 旧数据无 version 默认 1
+        digest = appr.get("content_digest")
+        if not digest:  # 旧数据迁移时按 approvals._digest 规则补算
+            task = state["tasks"].get(appr.get("task"))
+            if task is not None:
+                digest = _approval_digest(task, {**appr, "version": version})
+        return (appr["id"], appr["task"], appr.get("status") or "",
+                appr.get("draft") or "", version,
+                appr.get("action") or _APPROVAL_ACTION, digest,
+                appr.get("decided_by"), appr.get("decided_at"),
+                _pack_extra({**appr, "version": version,
+                             "action": appr.get("action") or _APPROVAL_ACTION,
+                             "content_digest": digest}, _APPR_KEYS))
+
+    @staticmethod
+    def _audit_row(index: int, entry: dict) -> tuple:
+        return (int(entry.get("seq") or index + 1), float(entry.get("ts") or 0),
+                entry.get("event") or "", entry.get("employee"), _dumps(entry))
+
+    @staticmethod
+    def _ledger_row(entry: dict) -> tuple:
+        return (entry.get("employee") or "", entry.get("tool") or "",
+                int(entry.get("credits") or 0), float(entry.get("ts") or 0),
+                entry.get("day"), _pack_extra(entry, _LEDGER_KEYS))
+
+    def _ensure_hash_columns(self) -> None:
+        # 旧库无 content_hash：ALTER 加列，NULL 哈希在差异写时视为变化回填。
+        for table in _HASH_TABLES:
+            cols = {r[1] for r in self._conn.execute(f"PRAGMA table_info({table})")}
+            if cols and "content_hash" not in cols:
+                self._conn.execute(f"ALTER TABLE {table} ADD COLUMN content_hash TEXT")
+
+    def _upsert(self, table: str, cols: tuple, key: str, row: tuple) -> None:
+        names = ",".join((*cols, "content_hash"))
+        marks = ",".join("?" * (len(cols) + 1))
+        updates = ",".join(f"{c}=excluded.{c}" for c in (*cols, "content_hash") if c != key)
+        self._conn.execute(
+            f"INSERT INTO {table}({names}) VALUES({marks}) "
+            f"ON CONFLICT({key}) DO UPDATE SET {updates}", (*row, _row_hash(row)))
+
+    def save_state(self, state: dict[str, Any]) -> dict[str, int]:
+        """增量写（v2.4）：全量快照入参，单事务内只写变化行。
+
+        返回 stats（written/deleted/skipped/total_rows）；旧调用方忽略返回值即可。
+        """
         state = _validate_state(state, "save_state")
+        stats = {"written_rows": 0, "deleted_rows": 0, "skipped_rows": 0, "total_rows": 0}
         with self.transaction():
             self._create_schema()
-            for table in ("approvals", "tasks", "employees", "audit", "ledger"):
-                self._conn.execute(f"DELETE FROM {table}")
-            self._write_state(state)
-            self._set_meta("schema_version", str(SCHEMA_VERSION))
+            self._ensure_hash_columns()
+            desired = {
+                "employees": (_EMP_COLS, {e["id"]: self._employee_row(e)
+                                          for e in state["employees"].values()}),
+                "tasks": (_TASK_COLS, {t["id"]: self._task_row(t)
+                                       for t in state["tasks"].values()}),
+                "approvals": (_APPR_COLS, {a["id"]: self._approval_row(state, a)
+                                           for a in state["approvals"].values()}),
+            }
+            existing = {t: {r[0]: r[1] for r in self._conn.execute(
+                f"SELECT id,content_hash FROM {t}")} for t in desired}
+            # 删除反序守外键；upsert 正序（员工→任务→审批）
+            for table in ("approvals", "tasks", "employees"):
+                for row_id in existing[table].keys() - desired[table][1].keys():
+                    self._conn.execute(f"DELETE FROM {table} WHERE id=?", (row_id,))
+                    stats["deleted_rows"] += 1
+            for table in ("employees", "tasks", "approvals"):
+                cols, rows = desired[table]
+                stats["total_rows"] += len(rows)
+                for row_id, row in rows.items():
+                    if existing[table].get(row_id) == _row_hash(row):
+                        stats["skipped_rows"] += 1
+                    else:
+                        self._upsert(table, cols, "id", row)
+                        stats["written_rows"] += 1
+            # audit 按 seq 差异
+            audit_rows = {}
+            for i, entry in enumerate(state["audit"]):
+                row = self._audit_row(i, entry)
+                if row[0] in audit_rows:
+                    raise StoreError(f"审计 seq 重复（{row[0]}），已回滚未写入。")
+                audit_rows[row[0]] = row
+            existing_audit = {r[0]: r[1] for r in self._conn.execute(
+                "SELECT seq,content_hash FROM audit")}
+            for seq in existing_audit.keys() - audit_rows.keys():
+                self._conn.execute("DELETE FROM audit WHERE seq=?", (seq,))
+                stats["deleted_rows"] += 1
+            stats["total_rows"] += len(audit_rows)
+            for seq, row in audit_rows.items():
+                if existing_audit.get(seq) == _row_hash(row):
+                    stats["skipped_rows"] += 1
+                else:
+                    self._upsert("audit", _AUDIT_COLS, "seq", row)
+                    stats["written_rows"] += 1
+            # ledger 无业务主键：公共前缀跳过，追加只写尾部，中段变化重写后缀
+            ledger_rows = [self._ledger_row(e) for e in state["ledger"]]
+            existing_ledger = [(r[0], r[1]) for r in self._conn.execute(
+                "SELECT id,content_hash FROM ledger ORDER BY id")]
+            prefix = 0
+            while (prefix < min(len(ledger_rows), len(existing_ledger))
+                   and existing_ledger[prefix][1] == _row_hash(ledger_rows[prefix])):
+                prefix += 1
+            stats["total_rows"] += len(ledger_rows)
+            stats["skipped_rows"] += prefix
+            for row_id, _ in existing_ledger[prefix:]:
+                self._conn.execute("DELETE FROM ledger WHERE id=?", (row_id,))
+                stats["deleted_rows"] += 1
+            for row in ledger_rows[prefix:]:
+                names = ",".join((*_LEDGER_COLS, "content_hash"))
+                self._conn.execute(
+                    f"INSERT INTO ledger({names}) VALUES({','.join('?' * 7)})",
+                    (*row, _row_hash(row)))
+                stats["written_rows"] += 1
+            # meta 只写变化键
+            extra = {k: v for k, v in state.items() if k not in _STATE_KEYS}
+            wanted_meta = {"schema_version": str(SCHEMA_VERSION),
+                           "downstream_calls": str(int(state.get("downstream_calls") or 0)),
+                           "seq": str(int(state.get("seq") or 0)),
+                           "extra_state_json": _dumps(extra)}
+            current_meta = {r[0]: r[1] for r in self._conn.execute(
+                "SELECT key,value FROM meta")}
+            for key, value in wanted_meta.items():
+                if current_meta.get(key) != value:
+                    self._set_meta(key, value)
+                    stats["written_rows"] += 1
+        self.last_save_stats = stats
+        return stats
 
     def _write_state(self, state: dict) -> None:
+        """迁移期全量写（空表）：复用行构建，含 content_hash 供后续增量比对。"""
         conn = self._conn
         for emp in state["employees"].values():
-            conn.execute(
-                "INSERT INTO employees VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
-                (emp["id"], emp.get("name") or "", emp.get("template_id") or "",
-                 emp.get("template_name") or "", emp.get("status") or "",
-                 emp.get("version") or "", float(emp.get("created_at") or 0),
-                 _dumps(emp.get("grant") or {}),
-                 _dumps(emp["exam"]) if emp.get("exam") is not None else None,
-                 _dumps(emp["badcases"]) if emp.get("badcases") is not None else None,
-                 _dumps(emp["version_history"]) if emp.get("version_history") is not None else None,
-                 _pack_extra(emp, _EMP_KEYS)))
+            row = self._employee_row(emp)
+            conn.execute(f"INSERT INTO employees VALUES({','.join('?' * 13)})",
+                         (*row, _row_hash(row)))
         for task in state["tasks"].values():
-            conn.execute(
-                "INSERT INTO tasks VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                (task["id"], task["employee"], task.get("message") or "",
-                 task.get("draft") or "", task.get("draft_source"),
-                 _dumps(task.get("citations") or []), task.get("confidence") or "partial",
-                 1 if task.get("escalated") else 0, _dumps(task.get("events") or []),
-                 task.get("status") or "", float(task.get("created_at") or 0),
-                 task.get("approval_id"), task.get("approval_version"),
-                 1 if task.get("human_edited") else 0, _pack_extra(task, _TASK_KEYS)))
+            row = self._task_row(task)
+            conn.execute(f"INSERT INTO tasks VALUES({','.join('?' * 16)})",
+                         (*row, _row_hash(row)))
         for appr in state["approvals"].values():
-            version = int(appr.get("version") or 1)  # 旧数据无 version 默认 1
-            digest = appr.get("content_digest")
-            if not digest:  # 旧数据迁移时按 approvals._digest 规则补算
-                task = state["tasks"].get(appr.get("task"))
-                if task is not None:
-                    digest = _approval_digest(task, {**appr, "version": version})
-            conn.execute(
-                "INSERT INTO approvals VALUES(?,?,?,?,?,?,?,?,?,?)",
-                (appr["id"], appr["task"], appr.get("status") or "",
-                 appr.get("draft") or "", version,
-                 appr.get("action") or _APPROVAL_ACTION, digest,
-                 appr.get("decided_by"), appr.get("decided_at"),
-                 _pack_extra({**appr, "version": version,
-                              "action": appr.get("action") or _APPROVAL_ACTION,
-                              "content_digest": digest}, _APPR_KEYS)))
+            row = self._approval_row(state, appr)
+            conn.execute(f"INSERT INTO approvals VALUES({','.join('?' * 11)})",
+                         (*row, _row_hash(row)))
         for i, entry in enumerate(state["audit"]):
-            conn.execute(
-                "INSERT INTO audit(seq,ts,event,employee,payload_json) VALUES(?,?,?,?,?)",
-                (int(entry.get("seq") or i + 1), float(entry.get("ts") or 0),
-                 entry.get("event") or "", entry.get("employee"), _dumps(entry)))
+            row = self._audit_row(i, entry)
+            conn.execute(f"INSERT INTO audit VALUES({','.join('?' * 6)})",
+                         (*row, _row_hash(row)))
         for entry in state["ledger"]:
+            row = self._ledger_row(entry)
             conn.execute(
-                "INSERT INTO ledger(employee,tool,credits,ts,day,extra_json) VALUES(?,?,?,?,?,?)",
-                (entry.get("employee") or "", entry.get("tool") or "",
-                 int(entry.get("credits") or 0), float(entry.get("ts") or 0),
-                 entry.get("day"), _pack_extra(entry, _LEDGER_KEYS)))
+                f"INSERT INTO ledger({','.join((*_LEDGER_COLS, 'content_hash'))}) "
+                f"VALUES({','.join('?' * 7)})", (*row, _row_hash(row)))
         self._set_meta("downstream_calls", str(int(state.get("downstream_calls") or 0)))
         self._set_meta("seq", str(int(state.get("seq") or 0)))
         extra = {k: v for k, v in state.items() if k not in _STATE_KEYS}
@@ -405,6 +541,7 @@ class JsonStore:
     def __init__(self, json_path: Path | str):
         self.json_path = Path(json_path)
         self._lock = threading.RLock()
+        self.last_save_stats: dict[str, int] | None = None
 
     def load_state(self) -> dict[str, Any]:
         with self._lock:
@@ -418,10 +555,17 @@ class JsonStore:
                     f"状态文件 {self.json_path} 已损坏（{exc}），已保留现场未做修改、未清零；"
                     "请从备份恢复后重试。") from exc
 
-    def save_state(self, state: dict[str, Any]) -> None:
+    def save_state(self, state: dict[str, Any]) -> dict[str, int]:
         from app.platform.state_support import write_snapshot  # 复用既有原子写，不重复造轮子
+        state = _validate_state(state, "save_state")
         with self._lock:
-            write_snapshot(self.json_path, _validate_state(state, "save_state"))
+            write_snapshot(self.json_path, state)
+        total = sum(len(state[k]) for k in
+                    ("employees", "tasks", "approvals", "audit", "ledger"))
+        # JSON 回滚路径仍全量快照，stats 如实报全写，不冒充增量。
+        self.last_save_stats = {"written_rows": total, "deleted_rows": 0,
+                                "skipped_rows": 0, "total_rows": total}
+        return self.last_save_stats
 
     @contextmanager
     def transaction(self) -> Iterator["JsonStore"]:
